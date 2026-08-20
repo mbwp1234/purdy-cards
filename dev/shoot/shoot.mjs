@@ -49,6 +49,11 @@ const PRESETS = {
      itself — which is opened by a press-and-hold, the one entry point a URL
      cannot express, so `napedit=` picks a session out of the card's own
      derived list. */
+  /* Away from the sensors. The patch turns on the log and away stores before
+     they are deployed, and `away=` is a live helper write away — so the away
+     face is shot by writing the helper, not by a knob. */
+  "phone-babylog":      [PHONE, SHELL + "&patch=babylog&open=baby&babylog=1"],
+  "phone-baby-away":    [PHONE, SHELL + "&patch=babylog&open=baby"],
   "phone-napedit":      [PHONE, SHELL + "&patch=napedit&open=baby"],
   "phone-napedit-sheet":[PHONE, SHELL + "&patch=napedit&open=baby&napedit=last"],
   "phone-napedit-night":[PHONE, SHELL + "&patch=napedit&open=baby&napedit=night"],
