@@ -1011,12 +1011,18 @@ const SK_STYLES = `
         -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 20px 50px -30px rgba(0,0,0,.35); }
       .sk-hweek .sk-week { margin-top: 2px; }
       :host([data-sk-w~="desk"]) .sk-homecards { grid-template-columns: repeat(12, minmax(0, 1fr)); margin-top: -48px; }
-      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-joel  { grid-column: span 7; order: 1; display: flex; flex-direction: column; }
-      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-clim  { grid-column: span 5; order: 2; display: flex; flex-direction: column; }
-      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-now   { grid-column: span 5; order: 3; }
-      :host([data-sk-w~="desk"]) .sk-homecards > .sk-tiles   { grid-column: span 7; order: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-needs { order: 5; }
-      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-truck { order: 6; }
+      /* The phone's order, laid out (2026-11-28): what needs you and what is
+         playing, then the big three — Joel and Climate side by side, the
+         Garage across — and the tiles last as ONE strip the page's width,
+         every tile the same size, instead of a 2-up block in a 7/12 column
+         with nothing beside it. */
+      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-needs { order: 0; }
+      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-now   { grid-column: 1 / -1; order: 1; }
+      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-joel  { grid-column: span 7; order: 2; display: flex; flex-direction: column; }
+      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-clim  { grid-column: span 5; order: 3; display: flex; flex-direction: column; }
+      :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-truck { order: 4; }
+      :host([data-sk-w~="desk"]) .sk-homecards > .sk-tiles   { order: 5; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+      :host([data-sk-w~="desk"]) .sk-homecards > .sk-tiles > .sk-tile.wide { grid-column: span 2; }
       :host([data-sk-w~="desk"]) #sk-c-joel .sk-st3 { margin-top: auto; padding-top: 14px; }
       :host([data-sk-w~="desk"]) #sk-c-clim .sk-rooms { margin-top: auto; padding-top: 8px; }
       :host([data-sk-w~="desk"]) #sk-c-clim .sk-dialsm { width: 156px; height: 156px; }
@@ -1032,10 +1038,11 @@ const SK_STYLES = `
       .sk-jr b { font-size: var(--pc-fs-xs); font-weight: 650; color: var(--ps-dim); }
 
       /* wide */
-      :host([data-sk-w~="wide"]) .sk-homecards > #sk-c-joel { grid-column: span 5; }
-      :host([data-sk-w~="wide"]) .sk-homecards > #sk-c-clim { grid-column: span 4; }
-      :host([data-sk-w~="wide"]) .sk-homecards > #sk-c-now  { grid-column: span 3; }
-      :host([data-sk-w~="wide"]) .sk-homecards > .sk-tiles  { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      /* Media is on Home only while something plays; then, and only then,
+         it takes the third column beside Joel and Climate. */
+      :host([data-sk-w~="wide"]) .sk-homecards:has(> #sk-c-now) > #sk-c-now  { grid-column: span 3; order: 4; }
+      :host([data-sk-w~="wide"]) .sk-homecards:has(> #sk-c-now) > #sk-c-joel { grid-column: span 5; }
+      :host([data-sk-w~="wide"]) .sk-homecards:has(> #sk-c-now) > #sk-c-clim { grid-column: span 4; }
 
       /* A pointer can hover, a thumb cannot: hover states only where they mean something. */
       @media (hover: hover) {
