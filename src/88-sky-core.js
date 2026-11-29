@@ -910,12 +910,19 @@ class PurdySkyCard extends PurdyShellCard {
   /* The picture lives in the vehicle's folder on the share, behind auth, so it
      is fetched once into a blob URL. The URL is part of the rendered string and
      never changes, so the patching renderer keeps the <img>. */
+  /* A dark (or ember) Skylight asks for the night drawing, lights on; Garage
+     falls back to the day picture when a vehicle has none. Keyed on vehicle AND
+     theme, so a theme flip fetches once and keeps the old picture until the new
+     one lands rather than flashing the empty tile. */
   _skVehImage(slot) {
     const V = slot.data && slot.data.v, h = this._hass;
-    if (!V || slot.imgFor === V.entry_id || !h || typeof h.fetchWithAuth !== "function") return;
-    slot.imgFor = V.entry_id;
-    Promise.resolve(h.fetchWithAuth("/api/garage/" + V.entry_id + "/image")).then((r) => (r && r.ok ? r.blob() : null))
-      .then((b) => { if (b && typeof URL !== "undefined") { slot.img = URL.createObjectURL(b); this._render(); } })
+    if (!V || !h || typeof h.fetchWithAuth !== "function") return;
+    const night = !!(this.getAttribute && this.getAttribute("data-sk-theme") === "dark");
+    const key = V.entry_id + (night ? ":night" : "");
+    if (slot.imgFor === key) return;
+    slot.imgFor = key;
+    Promise.resolve(h.fetchWithAuth("/api/garage/" + V.entry_id + "/image" + (night ? "?night=1" : ""))).then((r) => (r && r.ok ? r.blob() : null))
+      .then((b) => { if (b && slot.imgFor === key && typeof URL !== "undefined") { slot.img = URL.createObjectURL(b); this._render(); } })
       .catch(() => {});
   }
 
@@ -980,6 +987,7 @@ class PurdySkyCard extends PurdyShellCard {
       if (rank[i.status] == null || !hs[i.zone]) return;
       if (zones[i.zone] == null || rank[i.status] < rank[zones[i.zone]]) zones[i.zone] = i.status;
     });
+    this._skVehImage(slot);   // idempotent: refetches only when the theme flipped
     const dots = slot.img ? Object.keys(zones).map((z) =>
       `<i class="sk-vdot ${zones[z]}" style="left:${Number(hs[z][0])}%;top:${Number(hs[z][1])}%"></i>`).join("") : "";
     return slot.img ? `<span class="sk-vart"><img src="${slot.img}" alt="">${dots}</span>`
