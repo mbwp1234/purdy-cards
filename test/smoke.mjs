@@ -12523,5 +12523,14 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('the old dotted arc is gone (one arc, one stylesheet)', !/_skSunArc/.test(core) && !/sk-path/.test(fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8')));
 }
 
+{ /* v1.121.0: the sidebar button for a kiosk dashboard */
+  const core = fs.readFileSync(new URL('../src/88-sky-core.js', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
+  check('the menu button is mounted in the bar, before the title', /<div class="sk-barrow"><button class="sk-menu"[^>]*data-skmenu="1"[\s\S]*?<div class="sk-bart"/.test(core));
+  check('the menu button is BOUND and fires HA\'s own toggle event', /_each\("\[data-skmenu\]"[\s\S]{0,200}hass-toggle-menu", \{ bubbles: true, composed: true/.test(core));
+  check('the menu is opt-in: hidden unless the host carries data-sk-menu', /\.sk-menu \{ display: none;/.test(css) && /:host\(\[data-sk-menu\]\) \.sk-menu \{ display: grid; \}/.test(css));
+  check('only menu: true turns it on', /toggleAttribute\("data-sk-menu", \(config \|\| \{\}\)\.menu === true\)/.test(core));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);
