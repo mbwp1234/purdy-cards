@@ -12399,6 +12399,19 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       return b.asked.length === 2;
     });
 
+    /* ---- v1.122.0: the night picture on a dark Skylight ------------------- */
+    check('a dark Skylight asks for the night picture, a light one the day one, and only on a flip', () => {
+      const s2 = b.s2, got = [];
+      let theme = 'dark';
+      s2.getAttribute = (k) => (k === 'data-sk-theme' ? theme : null);
+      s2._hass.fetchWithAuth = (u) => { got.push(u); return Promise.resolve({ ok: false }); };
+      const slot = { data: { v: { entry_id: 'e9', items: [] }, settings: {} }, img: null, imgFor: null };
+      s2._skVehImage(slot); s2._skVehImage(slot);
+      theme = 'light'; s2._skVehImage(slot);
+      return got.length === 2 && got[0] === '/api/garage/e9/image?night=1' && got[1] === '/api/garage/e9/image';
+    });
+    check('the art renderer asks for the picture, so a theme flip reaches it', /this\._skVehImage\(slot\)/.test(b.s2._skVehArt.toString()));
+
     /* ---- v1.100.0: two vehicles, one Garage card ------------------------- */
     const KONA = {
       entry_id: 'e2', name: 'Kona', tank_l: 50, fuel_entity: null, odometer: 60850,

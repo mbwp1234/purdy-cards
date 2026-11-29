@@ -352,7 +352,7 @@ const server = http.createServer(async (req, res) => {
      * does not exist. Images only, and GET only. */
     if (u.pathname.startsWith("/api/")) {
       const p = u.pathname.slice(5) + (u.search || "");
-      const isImage = /^(image\/|media_player_proxy\/|camera_proxy\/|tts_proxy\/|person\/|garage\/[^/?]+\/image$)/.test(p);
+      const isImage = /^(image\/|media_player_proxy\/|camera_proxy\/|tts_proxy\/|person\/|garage\/[^/?]+\/image(\?night=1)?$)/.test(p);
       if (req.method !== "GET" || !isImage) { noteRefusal(`${req.method} /api/${p}`); return send(res, 403, "text/plain", "read-only harness"); }
       const r = await fetch(`${HA}/api/${p}`, { headers: { authorization: "Bearer " + TOKEN } });
       const buf = Buffer.from(await r.arrayBuffer());
