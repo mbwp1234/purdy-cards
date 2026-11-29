@@ -151,6 +151,10 @@ class PurdySkyCard extends PurdyShellCard {
     super.setConfig({ ...(config || {}), sections: Array.isArray((config || {}).sections) ? config.sections : [] });
     const t = (config || {}).theme;
     this._skThemeCfg = t === "light" || t === "dark" ? t : "auto";
+    /* `menu: true` draws HA's sidebar button in the bar, for a dashboard
+       whose own header Kiosk Mode hides. Off by default: under a visible
+       header it would be a second hamburger. */
+    if (this.toggleAttribute) this.toggleAttribute("data-sk-menu", (config || {}).menu === true);
   }
 
   connectedCallback() {
@@ -212,7 +216,7 @@ class PurdySkyCard extends PurdyShellCard {
         <div class="sk-safepad"></div>
         <header class="sk-bar" id="sk-bar">
           <div class="sk-barbg"></div>
-          <div class="sk-barrow"><div class="sk-bart" id="sk-bart"></div><div class="sk-barr" id="sk-barr"></div></div>
+          <div class="sk-barrow"><button class="sk-menu" type="button" data-skmenu="1" aria-label="Menu"><svg viewBox="0 0 24 24" class="ps-ico"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="sk-bart" id="sk-bart"></div><div class="sk-barr" id="sk-barr"></div></div>
           <div class="sk-pills" id="sk-pills"></div>
         </header>
         <section class="sk-view" data-v="home"><div class="sk-hero" id="sk-hero"><div class="sk-heroslot" id="sk-herob"></div><div class="sk-fx" id="sk-fx"></div></div><div class="sk-stack sk-homecards" id="sk-home"></div></section>
@@ -1286,6 +1290,14 @@ class PurdySkyCard extends PurdyShellCard {
          House has no NAS card to land on: back goes to the tab you were on. */
       if (!this._skHas("tab")) { this._skGo(this._skTab || "home"); return; }
       this._skGo("house", { to: "sk-c-nas" });
+    }));
+    /* HA's own ha-menu-button fires exactly this; home-assistant-main opens
+       the drawer on a narrow screen and docks/undocks the sidebar on a wide one. */
+    this._each("[data-skmenu]", (el) => el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const ev = new Event("hass-toggle-menu", { bubbles: true, composed: true });
+      ev.detail = {};
+      this.dispatchEvent(ev);
     }));
     this._each("[data-skbell]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();

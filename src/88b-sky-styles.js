@@ -145,6 +145,14 @@ const SK_STYLES = `
                  background: color-mix(in srgb, var(--sk-card) 72%, transparent); color: var(--ps-text);
                  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--sk-shadow); }
       .sk-bell .ps-ico { width: 20px; height: 20px; }
+      /* The bell's twin on the left. Hidden unless the config asks for it. */
+      .sk-menu { display: none; pointer-events: auto; flex: none; width: 42px; height: 42px; margin-left: -4px; border-radius: 21px; place-items: center;
+                 background: color-mix(in srgb, var(--sk-card) 72%, transparent); color: var(--ps-text);
+                 -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--sk-shadow); }
+      :host([data-sk-menu]) .sk-menu { display: grid; }
+      .sk-menu .ps-ico { width: 20px; height: 20px; }
+      /* A page's first row shares the bar's row; with the menu there it starts after it. */
+      :host([data-sk-menu]) .sk-view:not([data-v="home"]) > .sk-stack > :first-child { margin-left: 50px; }
       .sk-bell i { position: absolute; top: -2px; right: -2px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
                    font-style: normal; font-size: var(--pc-fs-xs); font-weight: 750; line-height: 19px; text-align: center; color: #fff;
                    background: var(--ps-dim); border: 2px solid var(--sk-bg); }
