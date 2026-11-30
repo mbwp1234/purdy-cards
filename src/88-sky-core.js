@@ -443,6 +443,7 @@ class PurdySkyCard extends PurdyShellCard {
       this._patch("sk-herob", this._skHero(now, faults));
       /* Its own slot: the seasons animate, and the hero repaints every tick. */
       this._patch("sk-fx", this._skFx(this._skClock(now)));
+      this._skPaintLake(now);
       const home = this._skHome(faults);
       this._patch("sk-home", home.html);
       this._patch("sk-pills", home.pills);
@@ -689,7 +690,7 @@ class PurdySkyCard extends PurdyShellCard {
     const who = this._who();
     const chips = this._skFaultChips(faults) + this._skWetChip();
     return `
-      <div class="sk-sky sky-${band}"><div class="sk-stars"></div>${this._skArc(sky)}</div>
+      <div class="sk-sky sky-${band}"><div class="sk-stars"></div>${this._skLake(sky)}</div>
       <div class="sk-heroin sky-${band}" id="sk-heroin">
         <div class="sk-htop"><div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
         <div class="sk-greet" id="sk-greet"><div class="sk-hi">${this._skGreeting(now)}${who ? `, ${psEsc(who)}` : ""}</div>
