@@ -123,7 +123,12 @@ function buildHass(states) {
     language: "en",
     themes: { darkMode: true, theme: "default" },
     locale: { language: "en", number_format: "language", time_format: "12", first_weekday: "language" },
-    config: { unit_system: { temperature: "°F", length: "mi" }, time_zone: "America/New_York" },
+    /* HA's own config carries the home's location; zone.home is the same
+       point, and is already in the state dump (the sky card's lake draws the
+       real sun and moon from it). */
+    config: { unit_system: { temperature: "°F", length: "mi" }, time_zone: "America/New_York",
+      latitude: byId["zone.home"] ? byId["zone.home"].attributes.latitude : undefined,
+      longitude: byId["zone.home"] ? byId["zone.home"].attributes.longitude : undefined },
     user: { id: "harness", name: "Brian", is_admin: true },
 
     callApi: (method, apiPath) => tracked(async () => {
