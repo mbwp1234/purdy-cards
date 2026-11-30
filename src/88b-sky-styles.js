@@ -822,6 +822,14 @@ const SK_STYLES = `
       .sk-vrooms { margin-top: 4px; }
       .sk-opts + .sk-bigbtn.vac { margin-top: 12px; }
       .sk-ctiles.one { grid-template-columns: minmax(0, 1fr); }
+      /* Climate on Home when the GTTC panel is its page (sec.app). */
+      .sk-goalrow.sm { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; flex: 1; width: auto; }
+      .sk-goalrow.sm .sk-pm { width: 44px; height: 44px; border-radius: 22px; }
+      .sk-goalrow.sm .sk-pm:disabled { opacity: .35; }
+      .sk-goalrow.sm .g b { font-size: var(--pc-fs-3xl); white-space: nowrap; }
+      .sk-hstrip { margin-top: 14px; }
+      .sk-hstrip + .ps-hold, .sk-climrow + .ps-hold { margin-top: 10px; }
+      .sk-hd .sk-go { --mdc-icon-size: 22px; color: var(--ps-dim); margin-left: auto; flex: none; }
       .sk-ttap { text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
       .sk-ttap.armed { background: color-mix(in srgb, var(--ps-warn) 22%, var(--sk-card2)); }
       .st3 span.warn, .sk-warntx { color: var(--ps-warn); }

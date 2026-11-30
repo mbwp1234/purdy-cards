@@ -265,6 +265,7 @@ Object.assign(PurdySkyCard.prototype, {
     const vals = rooms.filter((x) => x.t != null).map((x) => x.t);
     const spread = vals.length > 1 ? Math.max(...vals) - Math.min(...vals) : null;
     const goalTxt = band ? `${band[0]}–${band[1]}°` : goal == null ? "—" : `${goal}°`;
+    if (sec.app) return this._skClimateHomeApp(C, goalTxt);
     return `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-heat)"><ha-icon icon="mdi:fire"></ha-icon></span><span class="sk-hn">${psEsc(sec.title || "Climate")}</span>
         <span class="sk-status ${action === "heating" ? "heat" : action === "cooling" ? "cool" : ""}">${psEsc(this._humanize(mode))} · ${psEsc(this._humanize(action))}</span></div>
       <div class="sk-climrow">
@@ -275,6 +276,32 @@ Object.assign(PurdySkyCard.prototype, {
           <div class="st3"><b>${spread == null ? "—" : spread.toFixed(1) + "°"}</b><span>Room spread</span></div>
         </div>
       </div>
+      <div class="sk-rooms">${rooms.map((x) => `<div class="sk-crow" style="--c:${x.col}"><span class="sw${x.t == null ? " off" : ""}"></span><span class="nm">${psEsc(x.r.name)}</span>${this._skSpark(x, 72, 22)}${this._skRoomVal(x)}</div>`).join("")}</div>`;
+  },
+
+  /* With `app:` the card is Climate's whole presence on the dashboard, so it
+     carries the everyday jobs itself — the goal, the next step of the plan,
+     a hold to cancel — and everything else is one tap away in the app. The
+     steppers, the strip and the hold stop their own taps (data-step,
+     data-sheet, data-arm), so only the rest of the card navigates. */
+  _skClimateHomeApp(C, goalTxt) {
+    const { sec, cur, mode, action, rooms } = C;
+    const off = mode === "off";
+    const strip = sec.schedule ? this._schedStripHtml(sec) : "";
+    return `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-heat)"><ha-icon icon="mdi:fire"></ha-icon></span><span class="sk-hn">${psEsc(sec.title || "Climate")}</span>
+        <span class="sk-status ${action === "heating" ? "heat" : action === "cooling" ? "cool" : ""}">${psEsc(this._humanize(mode))} · ${psEsc(this._humanize(action))}</span>
+        <ha-icon class="sk-go" icon="mdi:chevron-right"></ha-icon></div>
+      <div class="sk-climrow">
+        <div class="sk-dialsm">${this._skGauge(132, 10, { inside: cur, goal: C.goal, mode, noGoal: true, pad: 10 })}
+          <div class="sk-dialc"><b>${cur == null ? "—" : cur.toFixed(1) + "°"}</b><span>${psEsc(this._climateSource(sec, cur))}</span></div></div>
+        <div class="sk-goalrow sm">
+          <button class="sk-pm" type="button" data-step="-1" aria-label="Lower goal"${off ? " disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
+          <div class="g"><b>${psEsc(off ? "Off" : goalTxt)}</b><span>Goal</span></div>
+          <button class="sk-pm" type="button" data-step="1" aria-label="Raise goal"${off ? " disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button>
+        </div>
+      </div>
+      ${strip ? `<div class="sk-hstrip">${strip}</div>` : ""}
+      ${this._holdHtml(sec)}
       <div class="sk-rooms">${rooms.map((x) => `<div class="sk-crow" style="--c:${x.col}"><span class="sw${x.t == null ? " off" : ""}"></span><span class="nm">${psEsc(x.r.name)}</span>${this._skSpark(x, 72, 22)}${this._skRoomVal(x)}</div>`).join("")}</div>`;
   },
 
