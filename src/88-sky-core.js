@@ -514,6 +514,17 @@ class PurdySkyCard extends PurdyShellCard {
     return `<span>${psEsc(this._skTabName(view))}</span>`;
   }
 
+  /* The tabs this install draws: a tab whose section is absent is dropped,
+     and Climate is dropped when its section names an `app:` — the GTTC panel
+     is then Climate's page, reached from the Home card like the Garage. */
+  _skTabs() {
+    return SK_TABS.filter((t) => {
+      if (!t.type) return true;
+      const sec = this._skSec(t.type);
+      return !!sec && !(t.type === "climate" && sec.app);
+    });
+  }
+
   _skTabName(key) {
     if (key === "joel") { const s = this._skSec("nursery"); return (s && (s.name || s.title)) || "Joel"; }
     const t = SK_TABS.find((x) => x.key === key);
@@ -522,7 +533,7 @@ class PurdySkyCard extends PurdyShellCard {
 
   _skDock(view) {
     const cur = view === "sys" ? "house" : view;
-    const tabs = SK_TABS.filter((t) => !t.type || this._skSec(t.type));
+    const tabs = this._skTabs();
     const i = Math.max(0, tabs.findIndex((t) => t.key === cur));
     /* The sidebar's roll-ups are drawn only where they show. On the phone
        they would be hidden text that still changes the dock's string, and a
@@ -628,7 +639,7 @@ class PurdySkyCard extends PurdyShellCard {
       return;
     }
     if (!/^[1-9]$/.test(e.key)) return;
-    const tabs = SK_TABS.filter((x) => !x.type || this._skSec(x.type));
+    const tabs = this._skTabs();
     const tab = tabs[Number(e.key) - 1];
     if (!tab) return;
     e.preventDefault();
@@ -652,7 +663,7 @@ class PurdySkyCard extends PurdyShellCard {
     if (!h || this._skHashDone === h) return;
     this._skHashDone = h;
     if (h === "nas" && this._sysCfg && this._sysCfg()) { this._skTab = "house"; this._mode = "systems"; return; }
-    const tab = SK_TABS.find((x) => x.key === h && (!x.type || this._skSec(x.type)));
+    const tab = this._skTabs().find((x) => x.key === h);
     if (tab) { this._skTab = tab.key; this._mode = null; }
   }
 
@@ -793,8 +804,11 @@ class PurdySkyCard extends PurdyShellCard {
   _skCard(key, body, pill, extra) {
     if (!body) return "";
     const tab = { joel: "joel", clim: "climate" }[key];
-    return `<div class="sk-card ${extra || ""}" id="sk-c-${key}" data-skc="${key}"${pill ? ` data-pill="${psEsc(pill)}"` : ""}${
-      tab && /sk-tap/.test(extra || "") ? ` data-sktab="${tab}" role="button" tabindex="0"` : ""}>${body}</div>`;
+    const csec = key === "clim" ? this._skSec("climate") : null;
+    const nav = csec && csec.app ? String(csec.app) : null;
+    const go = !/sk-tap/.test(extra || "") ? "" : nav ? ` data-sknav="${psEsc(nav)}" role="link" tabindex="0"`
+      : tab ? ` data-sktab="${tab}" role="button" tabindex="0"` : "";
+    return `<div class="sk-card ${extra || ""}" id="sk-c-${key}" data-skc="${key}"${pill ? ` data-pill="${psEsc(pill)}"` : ""}${go}>${body}</div>`;
   }
 
   _skHome(faults) {
