@@ -11793,6 +11793,24 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const d = s2._skDock('home');
     return !/data-sktab="joel"/.test(d) && /data-sktab="climate"/.test(d);
   })());
+  /* Climate with `app:` (v1.124.0): the GTTC panel is Climate's page, so the
+     tab goes and the Home card carries the goal and links out, like Garage. */
+  {
+    const appCfg = () => { const c = skCfg(); c.sections = c.sections.map((x) => x.type === 'climate' ? { ...x, app: '/gttc-schedule' } : x); return c; };
+    const sa = new SK(); sa.setConfig(appCfg()); sa._hass = d2Hass();
+    const dock = sa._skDock('home'), home = sa._skHome([]).html;
+    const card = (home.match(/<div class="sk-card[^>]*id="sk-c-clim"[^>]*>/) || [''])[0];
+    check('app: the dock has no Climate tab', !/data-sktab="climate"/.test(dock) && /data-sktab="joel"/.test(dock));
+    check('app: the Home card links to the app instead of a tab', /data-sknav="\/gttc-schedule"/.test(card) && !/data-sktab=/.test(card));
+    check('app: the Home card carries both goal steppers', (home.match(/data-step="-?1"/g) || []).length === 2);
+    check('app: a #climate bookmark does not open a tab that is gone', (() => {
+      const s3 = new SK(); s3.setConfig(appCfg()); s3._hass = d2Hass(); s3._skTab = 'home';
+      const was = globalThis.location; globalThis.location = { hash: '#climate' };
+      try { s3._skFromHash(); } finally { globalThis.location = was; }
+      return s3._skTab === 'home';
+    })());
+    check('without app: the Climate tab and its Home link are unchanged', /data-sktab="climate"/.test(sk._skDock('home')) && /id="sk-c-clim"[^>]*data-sktab="climate"/.test(sk._skHome([]).html));
+  }
   /* Scroll effects never render: the frame writes styles, never calls _render. */
   check('the scroll frame never calls _render', (() => {
     const f = skSrc.slice(skSrc.indexOf('  _skFrame() {'), skSrc.indexOf('  getCardSize() {'));
