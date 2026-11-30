@@ -12267,7 +12267,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const out = s2._skFaultChips([{ key: 'off', severity: 'warn', title: 'A + B offline', short: 'A + B offline · 44h', tag: '2 · 44h', icon: 'mdi:wifi-off' }]);
     return /mdi:wifi-off/.test(out) && /<span>2 · 44h<\/span>/.test(out) && !/solo/.test(out);
   });
-  check('the arc has its own floor: the hero reserves the arc and its sun', /\.sk-heroin \{ position: relative; z-index: 1; padding: 0 18px 140px;/.test(SK.styles));
+  check('the arc has its own floor: the hero reserves the arc and its sun', /\.sk-heroin \{ position: relative; z-index: 2; padding: 0 18px 140px;/.test(SK.styles));
   check('Skylight faces close the steps ring; the shell keeps its horseshoe', () => {
     const sh = psh();
     const sky = sh._hdrPeople({ sky: true }), shell = sh._hdrPeople();
@@ -12476,6 +12476,9 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     h.states['sun.sun'] = { state: 'below_horizon', attributes: {
       next_rising: new Date(2026, 10, 26, 7, 5).toISOString(), next_setting: new Date(2026, 10, 26, 16, 56).toISOString() } };
     if (weather) h.states[c.weather] = { state: weather, attributes: {} };
+    /* A placeholder place (the repo is public): New York, on Eastern time
+       like the test runner. */
+    h.config = { latitude: 40.7, longitude: -74.0 };
     s._hass = h;
     return s;
   };
@@ -12493,47 +12496,80 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('Santa flies the nights of Dec 23-25, and 1 AM still belongs to the night before', season(2026, 11, 23, 21).santa && season(2026, 11, 25, 1).santa && season(2026, 11, 25, 21).santa && !season(2026, 11, 26, 21).santa && !season(2026, 11, 24, 12).santa);
   check('fireworks: the Fourth week after dark, New Year\'s Eve in gold', season(2026, 6, 3, 22).fireworks === 'usa' && season(2026, 6, 4, 12).fireworks === '' && season(2026, 11, 31, 23).fireworks === 'gold' && season(2027, 0, 1, 1).fireworks === 'gold');
   check('the greeting changes on the day itself, and only then', /Happy <b>Thanksgiving<\/b>/.test(s._skGreeting(at(2026, 10, 26, 9))) && !/Thanksgiving/.test(s._skGreeting(at(2026, 10, 25, 9))) && /Merry <b>Christmas Eve<\/b>/.test(s._skGreeting(at(2026, 11, 24, 9))));
-  check('sky.seasons: false turns every season and holiday greeting off', () => {
+  check('sky.seasons: false turns every season and holiday greeting off, and keeps the lake', () => {
     const t = mk({ seasons: false });
-    return t._skFx(at(2026, 11, 24, 23)) === '' && !/Christmas/.test(t._skGreeting(at(2026, 11, 24, 9)));
+    const f = t._skFx(at(2026, 11, 24, 23));
+    return !/lk-tree|lk-big|sk-bat|sk-leaf|#FF5A5F/.test(f) && /lk-dock/.test(f) && !/Christmas/.test(t._skGreeting(at(2026, 11, 24, 9)));
   });
 
-  const day = s._skArc(at(2026, 10, 25, 14, 47)), night = s._skArc(at(2026, 10, 25, 22, 58));
-  check('by day the sun rides the arc and the moon the trough below', /<span class="sk-sun" /.test(day) && /<span class="sk-moon lo" /.test(day) && !/sk-arc night/.test(day));
-  check('after dark they swap: the moon above, the sun below', /<span class="sk-moon" /.test(night) && /<span class="sk-sun lo" /.test(night) && /sk-arc night/.test(night));
-  check('the end you are heading for carries the countdown (sunset by day, sunrise by night)', /class="sk-st r"><span class="sk-stn">in 2h 9m<\/span><b>4:56<\/b>/.test(day) && /class="sk-st r"><span class="sk-stn">in 8h 7m<\/span><b>7:05<\/b>/.test(night) && !/class="sk-st l"><span class="sk-stn">/.test(day));
-  check('the travelled part is solid and the rest dashed', /class="sk-done"/.test(day) && /class="sk-ahead"/.test(day) && /\.sk-arc \.sk-ahead \{[^}]*stroke-dasharray/.test(src));
+  /* v1.123.0: Lakeshore — the real sun and moon over the lake. */
+  const day = s._skLake(at(2026, 10, 25, 14, 47)), night = s._skLake(at(2026, 10, 25, 22, 58));
+  const F = s._skLakeFrame(at(2026, 10, 25, 14, 47));
+  const hm = (ms) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+  check('the period is the COMPUTED sunrise-to-sunset: New York, Nov 25, 6:55 AM to 4:31 PM (±4 min)',
+    F && !F.night && Math.abs(hm(F.a) - (6 * 60 + 55)) <= 4 && Math.abs(hm(F.b) - (16 * 60 + 31)) <= 4);
+  check('... so the sun\'s track meets the shore exactly at the labelled ends', Math.abs(s._skAlt(F.a, 'sun') + 0.833) < 0.05 && Math.abs(s._skAlt(F.b, 'sun') + 0.833) < 0.05);
+  check('by day the sun is up and its track is drawn, travelled part solid, the rest dashed',
+    /<span class="sk-sun" /.test(day) && /class="lk-sd"/.test(day) && /class="lk-sa"/.test(day) && !/sk-lake night/.test(day) && /\.lk-sa \{[^}]*stroke-dasharray/.test(src));
+  check('after dark there is no sun track and no sun', /sk-lake night/.test(night) && !/lk-sd|lk-sa|class="sk-sun"/.test(night));
+  check('the end you are heading for carries the countdown (sunset by day, sunrise by night)',
+    /class="sk-st r"><span class="sk-stn">in 1h 4\dm<\/span><b>4:3\d<\/b>/.test(day) && /class="sk-st r"><span class="sk-stn">in 7h 5\dm<\/span><b>6:5\d<\/b>/.test(night) && !/class="sk-st l"><span class="sk-stn">/.test(day));
+  check('THE MOON IS REAL: Nov 29 at 8:27 PM it is below the horizon, and rises around 10 PM inside the night', () => {
+    const t = s._skLake(at(2026, 10, 29, 20, 27)), L = s._skLakeFrame(at(2026, 10, 29, 20, 27));
+    const r = L.rise && new Date(L.rise);
+    return L.moon < 0 && !/class="sk-moon" /.test(t) && /class="sk-moon rise"/.test(t) && r && r.getHours() >= 21 && r.getHours() <= 23;
+  });
+  check('... and at 11:30 PM it is up, on its track', () => { const t = s._skLake(at(2026, 10, 29, 23, 30)); return s._skLakeFrame(at(2026, 10, 29, 23, 30)).moon > 0 && /class="sk-moon" /.test(t) && !/sk-moon rise/.test(t); });
   check('the moon\'s phase is real: a full moon draws a full disc, a new moon none', () => {
     /* 2024-01-25 17:54 UTC full, 2024-02-09 22:59 UTC new */
     const full = s._skMoonSvg(new Date(Date.UTC(2024, 0, 25, 17, 54))), nw = s._skMoonSvg(new Date(Date.UTC(2024, 1, 9, 22, 59)));
-    /* Lit region = a semicircle plus the terminator half-ellipse. When both
-       arcs turn the same way the region is the whole disc; opposite ways, none. */
     const sw = (x) => { const m = x.match(/A9 9 0 0 ([01]) 0 9 A([\d.]+) 9 0 0 ([01]) 0 -9/); return m && { same: m[1] === m[3], rx: +m[2] }; };
     const f = sw(full), n = sw(nw);
     return f && n && f.same && !n.same && f.rx > 8.5 && n.rx > 8.5;
   });
-  check('Halloween tints the moon; Santa nights swap the arc\'s moon for a star', /#FFB066/.test(s._skArc(at(2026, 9, 28, 22))) && /#FFE066/.test(s._skArc(at(2026, 11, 24, 23))) && !/#FFE066/.test(night));
+  check('Halloween tints the moon and its track', /class="sk-lake night hv"/.test(s._skLake(at(2026, 9, 28, 22))) && /#FFB066/.test(s._skLake(at(2026, 9, 28, 22))) && !/ hv"/.test(night));
+  check('Santa flies across the REAL moon (Dec 24 2026 is full): drawn big, the small one stands down', () => {
+    const t = at(2026, 11, 24, 21);
+    return /class="lk-big"/.test(s._skFx(t)) && /class="lk-ref big"/.test(s._skFx(t)) && !/class="sk-moon/.test(s._skLake(t)) && s._skLakeVars(t)['--lk-mt'];
+  });
+  check('... and no Santa while the moon is down', () => { const t = at(2026, 11, 23, 5); return s._skLakeFrame(t).moon > 0 ? true : !/lk-big/.test(s._skFx(t)); });
+  check('without a location there are no tracks, and the lake still stands', () => { const t = mk(); delete t._hass.config; return t._skLake(at(2026, 10, 25, 14)) === '' && /class="lk-dock/.test(t._skFx(at(2026, 10, 25, 14))); });
 
   check('the seasons live in their OWN slot, so the hero\'s tick cannot restart them',
     /id="sk-fx"/.test(core) && /this\._patch\("sk-fx", this\._skFx\(/.test(core) && /this\._patch\("sk-herob", this\._skHero\(/.test(core));
-  check('... and the season layer carries nothing that changes on the tick', s._skFx(at(2026, 11, 10, 18, 1)) === s._skFx(at(2026, 11, 10, 18, 31)) && s._skFx(at(2026, 11, 10, 18, 1)) !== '');
-  check('snow is the WEATHER, never the date', /sk-flake/.test(mk(null, 'snowy')._skFx(at(2026, 6, 10, 12))) && !/sk-flake/.test(s._skFx(at(2026, 11, 10, 12))));
-  check('it does not rain leaves in a snowstorm', !/sk-leaf/.test(mk(null, 'snowy')._skFx(at(2026, 10, 20, 12))) && /sk-leaf/.test(s._skFx(at(2026, 10, 20, 12))));
-  check('the tree stands all season; its lights go on the sun\'s path only after dark', () => {
-    const d = s._skFx(at(2026, 11, 10, 12)), n = s._skFx(at(2026, 11, 10, 19));
-    return /class="sk-tree lit"/.test(d) && !/sk-bulb/.test(d) && /sk-bulb/.test(n) && /sk-wire/.test(n);
+  check('... and the season layer carries nothing that changes on the tick', s._skFx(at(2026, 11, 10, 19, 1)) === s._skFx(at(2026, 11, 10, 19, 31)) && /lk-tree/.test(s._skFx(at(2026, 11, 10, 19, 1))));
+  check('... the things that move AND animate are placed by variables instead, and those do move',
+    s._skLakeVars(at(2026, 11, 10, 19, 1))['--lk-bx'] !== s._skLakeVars(at(2026, 11, 10, 19, 31))['--lk-bx'] && /this\._skPaintLake\(now\);/.test(core) && /left: var\(--lk-bx/.test(src));
+  check('what is reflected is what is up: the sun by day, the moon by night, nothing when both are down',
+    /lk-ref sun/.test(s._skFx(at(2026, 10, 25, 12))) && /lk-ref moon/.test(s._skFx(at(2026, 10, 29, 23, 30))) && !/lk-ref/.test(s._skFx(at(2026, 10, 29, 20, 27))));
+  check('snow is the WEATHER, never the date — on the shore, the dock and in the air', /sk-flake/.test(mk(null, 'snowy')._skFx(at(2026, 6, 10, 12))) && /class="sn"/.test(mk(null, 'snowy')._skFx(at(2026, 6, 10, 12))) && !/sk-flake|class="sn"/.test(s._skFx(at(2026, 11, 10, 12))));
+  check('leaves fall and float on the lake, but not in a snowstorm', !/sk-leaf|lk-float/.test(mk(null, 'snowy')._skFx(at(2026, 10, 20, 12))) && /sk-leaf/.test(s._skFx(at(2026, 10, 20, 12))) && /lk-float/.test(s._skFx(at(2026, 10, 20, 12))));
+  check('the dock lights light only after dark', /class="lk-dock off"/.test(s._skFx(at(2026, 1, 10, 12))) && /class="lk-dock"/.test(s._skFx(at(2026, 1, 10, 21))));
+  check('the dock lights follow the calendar: warm all year, Christmas colours, Halloween, the Fourth, gold on NYE', () => {
+    const bulbs = (t) => (s._skFx(t).match(/fill="(#[0-9A-F]{6})" class="eb lk-tw0"/) || [])[1];
+    return bulbs(at(2027, 1, 10, 21)) === '#FFE3B0' && bulbs(at(2026, 11, 10, 21)) === '#FF5A5F' && bulbs(at(2026, 9, 27, 21)) === '#FF8A3D'
+      && bulbs(at(2027, 6, 3, 22)) === '#FF5A5F' && bulbs(at(2026, 11, 31, 22)) === '#FFD43B';
   });
+  check('pumpkins sit on the dock all Halloween week, glowing only after dark; bunting hangs Jul 1-5', () => {
+    const d = s._skFx(at(2026, 9, 27, 12)), n = s._skFx(at(2026, 9, 27, 21));
+    const pk = /<ellipse rx="7\.5" ry="6" fill="#E8590C"\/>/;
+    return pk.test(d) && !/lk-flick/.test(d) && /lk-flick/.test(n) && !pk.test(s._skFx(at(2026, 9, 20, 21)))
+      && /#E03131/.test(s._skFx(at(2027, 6, 3, 12))) && !/#E03131/.test(s._skFx(at(2027, 6, 8, 12)));
+  });
+  check('the tree stands on the dock all season, day and night', /class="lk-tree"/.test(s._skFx(at(2026, 11, 10, 12))) && /class="lk-tree"/.test(s._skFx(at(2026, 11, 10, 19))) && !/lk-tree/.test(s._skFx(at(2027, 1, 10, 19))));
   check('an unplugged tree is not an OFF tree: unavailable keeps the season, "off" draws it dark', () => {
     const t = mk({ tree: 'light.tree' });
     t._hass.states['light.tree'] = { state: 'unavailable', attributes: {} };
     const un = t._skFx(at(2026, 11, 10, 19));
     t._hass.states['light.tree'] = { state: 'off', attributes: {} };
     const off = t._skFx(at(2026, 11, 10, 19));
-    return /sk-tree lit/.test(un) && /class="sk-tree"/.test(off) && !/sk-bulb/.test(off);
+    return /class="lk-tree"/.test(un) && /class="lk-tree off"/.test(off);
   });
   check('the tree switch is watched', () => { const t = mk({ tree: 'light.tree' }); return t._collectWatched().indexOf('light.tree') >= 0; });
+  check('fireworks burst over the lake and again in it', () => { const f = s._skFx(at(2026, 6, 4, 22)); return (f.match(/class="lk-fw"/g) || []).length === 4 && (f.match(/class="lk-fw r"/g) || []).length === 4; });
   check('everything stops under reduced motion', /prefers-reduced-motion: reduce\) \{\s*\.sk-fx \*, \.sk-fx \{ animation: none !important; \}/.test(src));
-  check('the old dotted arc is gone (one arc, one stylesheet)', !/_skSunArc/.test(core) && !/sk-path/.test(fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8')));
+  check('the old arc is gone (one arc, one stylesheet)', !/_skArc|sk-arc|_skSunArc/.test(core + src) && !/sk-path/.test(fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8')));
+  check('the hero\'s text stays above every lake layer', /\.sk-heroin \{ position: relative; z-index: 2;/.test(fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8')) && !/\.sk-fx \{[^}]*z-index/.test(src));
 }
 
 { /* v1.121.0: the sidebar button for a kiosk dashboard */

@@ -211,7 +211,7 @@ const SK_STYLES = `
           radial-gradient(1.2px 1.2px at 78% 9%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 88% 46%, #fff 50%, transparent 51%),
           radial-gradient(1px 1px at 6% 60%, #fff 50%, transparent 51%), radial-gradient(1.3px 1.3px at 54% 58%, #fff 50%, transparent 51%),
           radial-gradient(1px 1px at 35% 70%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 93% 66%, #fff 50%, transparent 51%); }
-      .sk-heroin { position: relative; z-index: 1; padding: 0 18px 140px; color: var(--si); display: flex; flex-direction: column; gap: 2px; will-change: transform; }
+      .sk-heroin { position: relative; z-index: 2; padding: 0 18px 140px; color: var(--si); display: flex; flex-direction: column; gap: 2px; will-change: transform; }
       /* v1.109.0: the people sit at the RIGHT, beside the bell, so the
          greeting owns the top-left; 46px faces, a full steps ring. */
       .sk-htop { display: flex; align-items: center; justify-content: flex-end; height: 48px; margin: -52px 0 10px; padding-right: 56px; }
@@ -949,7 +949,7 @@ const SK_STYLES = `
       /* Home: the sky across the page, the cards in a grid under it. */
       :host([data-sk-w~="tab"]) .sk-hero { min-height: 400px; }
       :host([data-sk-w~="tab"]) .sk-heroin { padding-left: var(--sk-padx); padding-right: var(--sk-padx); padding-bottom: 164px; }
-      :host([data-sk-w~="tab"]) .sk-st.l { left: var(--sk-padx); } :host([data-sk-w~="tab"]) .sk-st.r { right: var(--sk-padx); }
+      :host([data-sk-w~="tab"]) .sk-st.l { left: var(--sk-padx); } :host([data-sk-w~="tab"]) .sk-st.r { right: calc(212px * var(--lk-s) + 6px); }
       :host([data-sk-w~="tab"]) .sk-homecards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; grid-auto-flow: row dense;
         max-width: calc(var(--sk-maxw) + 2 * var(--sk-gut)); margin: -40px auto 0; padding: 0 var(--sk-gut); }
       :host([data-sk-w~="tab"]) .sk-homecards > * { grid-column: 1 / -1; }
