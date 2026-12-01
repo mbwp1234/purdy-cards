@@ -841,6 +841,8 @@ class PurdySkyCard extends PurdyShellCard {
       }
       const C = this._skClim();
       if (C) push("clim", this._skClimateHome(), { icon: "mdi:thermostat", text: C.cur == null ? "Climate" : `${C.cur.toFixed(1)}°`, tab: "climate", color: "var(--ps-heat)" }, "sk-pad sk-tap");
+      const tireRow = this._skTireAlert();
+      if (tireRow) out.push(tireRow);
       const veh = this._skVehicleHome();
       if (veh) push("truck", veh.html, veh.pill, "sk-pad sk-veh");
       const tiles = this._skTiles();
@@ -908,7 +910,11 @@ class PurdySkyCard extends PurdyShellCard {
     if (!h || typeof h.callWS !== "function") return;
     this._skVehCfgs().forEach((v, i) => {
       const slot = this._skVehSlot(i);
-      const sig = [v.entity, v.next].map((id) => { const s = id && h.states[id]; return s ? s.state + "@" + s.last_updated : ""; }).join("|");
+      /* The tire sensors too (named in the vehicle's own settings), so a drive's
+         first reading reaches the card without waiting for a service to change. */
+      const tp = slot.data && slot.data.settings && slot.data.settings.tires && slot.data.settings.tires.psi;
+      const tids = tp && typeof tp === "object" ? Object.keys(tp).sort().map((k) => tp[k]) : [];
+      const sig = [v.entity, v.next].concat(tids).map((id) => { const s = id && h.states[id]; return s ? s.state + "@" + s.last_updated : ""; }).join("|");
       if (slot.busy || (slot.data && slot.sig === sig)) return;
       slot.busy = true;
       const msg = { type: "garage/get" };
@@ -1048,14 +1054,14 @@ class PurdySkyCard extends PurdyShellCard {
       const chip = nx && when ? `<span class="ps-chip"><ha-icon icon="mdi:clock-outline"></ha-icon>${psEsc(nx.short)} ≈ ${psEsc(when)}</span>` : "";
       const html = `<div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-truck)"><ha-icon icon="mdi:car-wrench"></ha-icon></span><span class="sk-hn">${psEsc(V.name || "Vehicle")}</span>${chip}</div>
       <div class="sk-vbody" data-sknav="${psEsc(this._skVehPath(cfg, V, false))}" role="button" tabindex="0" aria-label="${psEsc(this._skVehAria(V, st))}">
-        ${this._skVehNum(st, false)}${this._skVehArt(slot)}</div>${this._skVehFuel(cfg, V, slot.data.settings)}`;
+        ${this._skVehNum(st, false)}${this._skVehArt(slot)}</div>${this._skVehFuel(cfg, V, slot.data.settings)}${this._skVehTires(V)}`;
       return { html, pill: { icon: "mdi:car-wrench", text: st.pill, color: st.color } };
     }
     const cols = rows.map(({ cfg, slot }) => {
       const V = slot.data.v, st = this._skVehStatus(slot);
       return `<div class="sk-vcol" data-sknav="${psEsc(this._skVehPath(cfg, V, true))}" role="button" tabindex="0" aria-label="${psEsc(this._skVehAria(V, st))}">
         ${this._skVehArt(slot)}<span class="sk-vname">${psEsc(V.name || "Vehicle")}</span>
-        ${this._skVehNum(st, true)}${this._skVehFuel(cfg, V, slot.data.settings)}</div>`;
+        ${this._skVehNum(st, true)}${this._skVehFuel(cfg, V, slot.data.settings)}${this._skVehTires(V)}</div>`;
     }).join("");
     const sum = (k) => rows.reduce((a, r) => a + ((r.slot.data.v.summary || {})[k] || 0), 0);
     const over = sum("over"), soon = sum("soon");
@@ -1065,6 +1071,68 @@ class PurdySkyCard extends PurdyShellCard {
     const html = `<div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-truck)"><ha-icon icon="mdi:car-wrench"></ha-icon></span><span class="sk-hn">Garage</span></div>
       <div class="sk-vgrid">${cols}</div>`;
     return { html, pill };
+  }
+
+  /* Tires: Garage learns them (cold vs warm, a leak judged against the other
+     three tires) and garage/get carries the verdict in `V.tires`; this only draws
+     it. A vehicle with no tire sensors draws NO strip — a picture that can never
+     carry a reading — and one whose sensors have not reported yet draws its tires
+     hatched with a dash, never 0 psi. The strip says which tire when one is low,
+     else the spread; it never repeats the alert row above it word for word. */
+  _skTireBad(T) {
+    if (!T || !T.configured) return null;
+    const P = ["fl", "fr", "rl", "rr"];
+    const flat = P.find((p) => (T.flat || []).indexOf(p) >= 0);
+    const lk = T.leak && T.leak.pos;
+    const low = P.find((p) => (T.low || []).indexOf(p) >= 0);
+    const pos = flat || lk || low;
+    return pos ? { pos, flat: !!flat, r: T.now && T.now[pos] } : null;
+  }
+
+  _skVehTires(V) {
+    const T = V && V.tires;
+    if (!T || !T.configured) return "";
+    const P = ["fl", "fr", "rl", "rr"];
+    const bad = this._skTireBad(T);
+    const vals = P.map((p) => T.now && T.now[p] ? Math.round(T.now[p].psi) : null);
+    const have = vals.filter((x) => x != null);
+    const box = [[1, 6], [17, 6], [1, 21], [17, 21]];
+    const tire = (p, i) => {
+      const hot = bad && bad.pos === p, none = vals[i] == null;
+      const fill = hot ? (bad.flat ? "var(--ps-bad)" : "var(--ps-warn)") : none ? "none" : "var(--ps-dim)";
+      return `<rect x="${box[i][0]}" y="${box[i][1]}" width="4" height="7" rx="1.5" fill="${fill}"${none && !hot ? ' stroke="var(--ps-dim)" stroke-width="1" stroke-dasharray="1.5 1.5"' : ""}/>`;
+    };
+    const svg = `<svg width="22" height="34" viewBox="0 0 22 34" aria-hidden="true"><rect x="5" y="2" width="12" height="30" rx="4" fill="none" stroke="var(--ps-dim)" stroke-width="1.2"/>${P.map(tire).join("")}</svg>`;
+    let txt;
+    if (bad) txt = `<span class="${bad.flat ? "bad" : "warn"}">${bad.pos.toUpperCase()} ${bad.r ? Math.round(bad.r.psi) + " psi" : "—"}</span>`;
+    else if (!have.length) txt = `<span>Tires —</span>`;
+    else {
+      const lo = Math.min(...have), hi = Math.max(...have);
+      txt = `<span>Tires ${lo === hi ? lo : lo + "–" + hi}${have.length < 4 ? " · " + (4 - have.length) + " not read" : ""}</span>`;
+    }
+    const aria = bad ? `${bad.pos.toUpperCase()} tire low` : have.length ? "Tires fine" : "No tire readings yet";
+    return `<span class="sk-vtires" role="img" aria-label="${psEsc(aria)}">${svg}${txt}</span>`;
+  }
+
+  /* One row above the Garage card for the tire that needs air — its pressure
+     against the placard, and the drop that makes it a leak rather than weather.
+     Nothing at all while every tire is fine. */
+  _skTireAlert() {
+    const cfgs = this._skVehCfgs();
+    if (!cfgs.length) return "";
+    const many = cfgs.length > 1;
+    const NM = { fl: "front left", fr: "front right", rl: "rear left", rr: "rear right" };
+    return cfgs.map((cfg, i) => {
+      const slot = this._skVehSlot(i), V = slot.data && slot.data.v;
+      const T = V && V.tires, bad = this._skTireBad(T);
+      if (!bad) return "";
+      const sub = [bad.r ? `${Math.round(bad.r.psi)} psi` : null, T.placard ? `placard ${Math.round(T.placard)}` : null].filter(Boolean).join(" · ");
+      const lk = T.leak && T.leak.pos === bad.pos ? T.leak : null;
+      const chip = lk ? `<span class="ps-chip ${bad.flat ? "bad" : "warn"}">−${Math.abs(Math.round(lk.drop))} in ${lk.days} day${lk.days === 1 ? "" : "s"}</span>` : "";
+      return `<button class="sk-card sk-rowcard sk-tirerow${bad.flat ? " bad" : ""}" type="button" data-sknav="${psEsc(this._skVehPath(cfg, V, many))}">
+        <span class="sk-ico" style="--c:${bad.flat ? "var(--ps-bad)" : "var(--ps-warn)"}"><ha-icon icon="mdi:tire"></ha-icon></span>
+        <span class="ps-grow"><b>${psEsc((V.name || "Vehicle") + " " + NM[bad.pos] + " tire")}</b><small>${psEsc(sub)}</small></span>${chip}</button>`;
+    }).join("");
   }
 
   /* The House rows: the same front doors, one row per vehicle. */

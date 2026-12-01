@@ -311,6 +311,11 @@ const SK_STYLES = `
       .sk-vcap { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--ps-track); overflow: hidden; }
       .sk-vcap i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--sk-truck); }
       .sk-vcap.none { background-image: repeating-linear-gradient(135deg, var(--ps-track) 0 2px, transparent 2px 6px); }
+      .sk-vtires { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ps-track); font-size: var(--pc-fs-sm); font-weight: 600; color: var(--ps-muted); }
+      .sk-vtires svg { flex: none; }
+      .sk-vtires .warn { color: var(--ps-warn); }
+      .sk-vtires .bad { color: var(--ps-bad); }
+      .sk-tirerow { margin-bottom: 0; }
       .sk-rowcard { display: flex; align-items: center; gap: 12px; padding: 14px 18px; text-align: left; width: 100%; }
       .sk-rowcard b { display: block; font-size: var(--pc-fs-lg); font-weight: 650; }
       .sk-rowcard small { display: block; font-size: var(--pc-fs-sm); color: var(--ps-dim); }
