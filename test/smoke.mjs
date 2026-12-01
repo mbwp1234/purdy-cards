@@ -12402,6 +12402,28 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const lo = mkVeh({ 'sensor.fuel': { state: '5', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
     lo.s2._skHome([]); await settle(); await settle();
     check('under 30 mi of range the gauge turns amber (the fill-up automation\'s line)', /class="sk-vfuel low"/.test(lo.s2._skHome([]).html) && /≈24 mi/.test(lo.s2._skHome([]).html));
+    {
+      const T0 = { configured: true, placard: 30, light: 22, now: { fl: { psi: 31, cold: true }, fr: { psi: 31, cold: true }, rl: { psi: 30, cold: true }, rr: { psi: 24, cold: true } },
+        low: ['rr'], flat: [], leak: { pos: 'rr', drop: -6, days: 9 } };
+      const tl = mkVeh({ 'sensor.fuel': { state: '40', attributes: {} } }, Object.assign({}, VEH, { tires: T0 }));
+      tl.s2._skHome([]); await settle(); await settle();
+      const th = tl.s2._skHome([]).html;
+      check('a leaking tire raises one row above the Garage card: tire, psi vs placard, the drop as a chip',
+        /sk-tirerow/.test(th) && /rear right tire<\/b><small>24 psi · placard 30<\/small><\/span><span class="ps-chip warn">−6 in 9 days/.test(th) &&
+        th.indexOf('sk-tirerow') < th.indexOf('id="sk-c-truck"'));
+      check('the Garage card strip names the low tire, not the spread', /class="sk-vtires"[^>]*aria-label="RR tire low"/.test(th) && /<span class="warn">RR 24 psi<\/span>/.test(th));
+      const ok = mkVeh({ 'sensor.fuel': { state: '40', attributes: {} } }, Object.assign({}, VEH, { tires: Object.assign({}, T0, { now: Object.assign({}, T0.now, { rr: { psi: 31, cold: true } }), low: [], leak: null }) }));
+      ok.s2._skHome([]); await settle(); await settle();
+      const oh = ok.s2._skHome([]).html;
+      check('all fine: no row, and the strip reads the spread', !/sk-tirerow/.test(oh) && /<span>Tires 30–31<\/span>/.test(oh));
+      const none = mkVeh({ 'sensor.fuel': { state: '40', attributes: {} } }, Object.assign({}, VEH, { tires: Object.assign({}, T0, { now: { fl: null, fr: null, rl: null, rr: null }, low: [], leak: null }) }));
+      none.s2._skHome([]); await settle(); await settle();
+      const nh = none.s2._skHome([]).html;
+      check('sensors that have not reported draw a dash, never 0 psi', /<span>Tires —<\/span>/.test(nh) && !/0 psi/.test(nh) && !/sk-tirerow/.test(nh));
+      const unconf = mkVeh({ 'sensor.fuel': { state: '40', attributes: {} } }, Object.assign({}, VEH, { tires: Object.assign({}, T0, { configured: false }) }));
+      unconf.s2._skHome([]); await settle(); await settle();
+      check('a vehicle with no tire sensors draws no strip at all', !/sk-vtires/.test(unconf.s2._skHome([]).html));
+    }
     check('the truck lives on Home only: House draws no vehicle row, and the Home card opens the same panel', !/data-sknav/.test(skHouseAll(a.s2)) && /data-sknav="\/garage"/.test(a.s2._skHome([]).html));
     check('the vehicle sensors are watched (a top-level key the section walk never sees)', () => {
       const w = a.s2._collectWatched();
