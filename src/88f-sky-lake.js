@@ -236,7 +236,7 @@ Object.assign(PurdySkyCard.prototype, {
     return `<div class="ps-scrim" id="ps-scrim"></div>
       <div class="ps-sheet">
         <div class="ps-sheeth"><span class="ps-lbl">${psEsc(c.name || "Lake")}</span>${close}</div>
-        <div class="sk-lake">
+        <div class="sk-lkbody">
           <div class="sk-lktop" data-readout="lake"><div class="sk-tv">${v == null ? `<b class="ps-nodata">—</b>` : `<b>${v.toFixed(2)}</b><small>ft</small>`}</div>${chip}</div>
           ${seg}
           ${this._skLakeChart(rk, c)}
