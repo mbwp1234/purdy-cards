@@ -11678,6 +11678,61 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       ids.forEach((id, i) => { if (saved[i]) st[id] = saved[i]; else delete st[id]; });
     }
   })());
+  check('dinner: the tile draws the dish, and every state says what it is', () => {
+    const cfg = sk._config, st = sk._hass.states, id = 'sensor.t_dinner', was = sk._testNow;
+    const art = { vessel: 'skillet', color: 'hot', fill: '#7A3A22', steam: true, items: [{ k: 'crumble', c: '#5A2A18', n: 6 }] };
+    const put = (state, attrs, lu) => { st[id] = { entity_id: id, state, attributes: { date: '2026-09-23', ...attrs }, last_changed: '', last_updated: lu || 'a' }; };
+    sk._config = { ...cfg, dinner: { entity: id, app: '/kitchen-app' } };
+    const out = {};
+    try {
+      sk._testNow = new Date(2026, 8, 23, 17, 0).getTime();
+      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: false,
+        tomorrow: { recipe: 'ramen', name: 'Chicken Ramen', short: 'Chicken ramen', time: '1 hr 5 min', art: { vessel: 'bowl', fill: '#EED' } }, planned: 3 });
+      out.tonight = sk._skDinnerTile(); out.again = sk._skDinnerTile(); out.tiles = sk._skTiles();
+      out.watched = sk._collectWatched(); out.sigA = sk._sigExtra(sk._hass);
+      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: true, tomorrow: null, planned: 3 }, 'b');
+      out.made = sk._skDinnerTile(); out.sigB = sk._sigExtra(sk._hass);
+      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: false,
+        tomorrow: { recipe: 'ramen', name: 'Chicken Ramen', short: 'Chicken ramen', time: '1 hr 5 min', art: { vessel: 'bowl', fill: '#EED', steam: true } }, planned: 3 });
+      sk._testNow = new Date(2026, 8, 23, 20, 30).getTime();
+      out.later = sk._skDinnerTile();
+      sk._testNow = new Date(2026, 8, 23, 17, 0).getTime();
+      put('Nothing planned', { recipe: null, tomorrow: null, planned: 0 });
+      out.empty = sk._skDinnerTile();
+      put('Nothing planned', { recipe: null, tomorrow: null, planned: 2 });
+      out.gap = sk._skDinnerTile();
+      put('Nothing planned', { recipe: null, tomorrow: null, planned: 0, date: '2026-09-22' });
+      out.stale = sk._skDinnerTile();
+      st[id] = { entity_id: id, state: 'unavailable', attributes: {}, last_changed: '', last_updated: '' };
+      out.off = sk._skDinnerTile();
+      put('Mystery', { recipe: 'mystery', short: null, time: null, art: null, cooked: false, tomorrow: null, planned: 1 });
+      out.bare = sk._skDinnerTile();
+    } finally { sk._config = cfg; sk._testNow = was; delete st[id]; }
+    out.unconfigured = sk._skDinnerTile();
+    const ok = {
+      tonight: /<b>30<\/b><small>min<\/small>/.test(out.tonight) && />Sloppy joes</.test(out.tonight) && /<svg class="dish-svg"/.test(out.tonight)
+        && /a-steam/.test(out.tonight) && /data-sknav="\/kitchen-app"/.test(out.tonight) && !/sk-dnck|Tomorrow</.test(out.tonight),
+      stable: out.tonight === out.again && /clipPath id="skdn-sloppyjoes"/.test(out.tonight),
+      inGrid: /sk-dntile/.test(out.tiles) && out.tiles.indexOf('sk-lktile') < 0 || out.tiles.indexOf('sk-lktile') < out.tiles.indexOf('sk-dntile'),
+      watched: out.watched.includes(id) && out.sigA !== out.sigB,
+      made: /sk-dnck/.test(out.made) && /, made"/.test(out.made),
+      later: /Tomorrow</.test(out.later) && /<b>65<\/b>/.test(out.later) && />Chicken ramen</.test(out.later) && !/a-steam/.test(out.later),
+      empty: /<b>0<\/b><small>planned/.test(out.empty) && /Plan the week/.test(out.empty) && !/ps-nodata/.test(out.empty),
+      gap: /<b>2<\/b>/.test(out.gap) && /Nothing tonight/.test(out.gap),
+      stale: /ps-nodata/.test(out.stale) && !/Plan the week|planned</.test(out.stale),
+      off: /ps-nodata/.test(out.off) && /no reading/.test(out.off),
+      bare: /<svg class="dish-svg"/.test(out.bare) && /ps-nodata/.test(out.bare) && />Mystery</.test(out.bare),
+      unconfigured: out.unconfigured === '',
+    };
+    const bad = Object.keys(ok).filter((k) => !ok[k]);
+    if (bad.length) console.log('    dinner: ' + bad.join(' '));
+    return !bad.length;
+  });
+  check('dinner: the dish renderer is sealed in a closure, no counter id, no globals', () => {
+    const src = fs.readFileSync(new URL('../src/88i-sky-dinner.js', import.meta.url), 'utf8');
+    const open = src.search(/^const skDish = \(\(\) => \{/m), shape = src.search(/^const SHAPE=/m), close = src.search(/^return dish;\n\}\)\(\);/m);
+    return open >= 0 && open < shape && shape < close && !/dishN/.test(src);
+  });
   check('lake: the Home tile is the gap to full pond on a depth post, and opens the lake sheet', (() => {
     const cfg = sk._config, st = sk._hass.states;
     const ids = ['sensor.t_lake', 'sensor.t_lee'];
