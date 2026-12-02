@@ -380,6 +380,29 @@ const SK_STYLES = `
       .sk-tv b { font-size: var(--pc-fs-4xl); font-weight: 300; letter-spacing: -.035em; line-height: 1; }
       .sk-tv small { font-size: var(--pc-fs-lg); color: var(--ps-dim); font-weight: 500; margin-left: 2px; }
       .sk-tlab { font-size: var(--pc-fs-sm); color: var(--ps-dim); font-weight: 550; overflow-wrap: anywhere; }
+      /* Dinner: the dish is the picture. Week Kitchen's art reads its own
+         palette tokens, so the tile carries them — light and dark from the app. */
+      .sk-dntile { overflow: hidden; --panel: #FFFFFF; --ink: #15181D; --muted: #5A6170; --flame: #3F5BE0; --flame-soft: #E3E8FD;
+        --kid: #0F7A55; --hot: #D9480F; --h1: #2E6BE6; --h3: #E0A21A; --h4: #E86A1C; --h5: #D12B1F; }
+      :host([data-sk-theme="dark"]) .sk-dntile { --panel: #1C212B; --ink: #F4F1EA; --muted: #A7ADBA; --flame: #8295FF; --flame-soft: #232A45;
+        --kid: #7FD3A8; --hot: #FF7A59; --h1: #5B8CFF; --h3: #F0B43A; --h4: #FF8A4C; --h5: #FF6A5A; }
+      .sk-tile > .sk-dnart { position: absolute; left: 4px; right: 4px; top: -2px; height: 88px; pointer-events: none; }
+      .sk-dnart svg { display: block; width: 100%; height: 100%; }
+      .sk-dntile .sk-trow { min-height: 62px; align-items: flex-start; }
+      .sk-dntile.tomorrow .sk-dnart { opacity: .55; filter: saturate(.7); }
+      .sk-dnchip { font-size: var(--pc-fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ps-dim);
+        background: var(--pc-fill-2); border-radius: var(--pc-r-pill); padding: 3px 8px; }
+      .sk-dnck { margin: 52px 6px 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--kid); color: #fff; display: grid; place-items: center;
+        box-shadow: 0 0 0 2px var(--panel); --mdc-icon-size: 13px; }
+      .sk-dnplate ellipse, .sk-dnplate path { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; opacity: .5; }
+      .sk-dnplate ellipse { stroke-dasharray: 7 7; }
+      .sk-dnplate .in { stroke-width: 2.5; stroke-dasharray: 5 6; opacity: .38; }
+      .sk-dntile .a-steam { opacity: .6; }
+      @keyframes sk-dnsteam { 0%, 100% { opacity: .25; transform: translateY(4px); } 50% { opacity: .9; transform: translateY(-3px); } }
+      @media screen and (prefers-reduced-motion: no-preference) {
+        .sk-dntile .a-steam { animation: sk-dnsteam 2.6s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+        .sk-dntile .a-steam.d2 { animation-delay: .5s; } .sk-dntile .a-steam.d3 { animation-delay: 1s; }
+      }
       .sk-pips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
       .sk-pips i { width: 8px; height: 8px; border-radius: 4px; background: var(--ps-track); }
       .sk-pips i.on { background: var(--g); box-shadow: 0 0 6px var(--g); }
