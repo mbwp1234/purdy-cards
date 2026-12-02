@@ -893,7 +893,7 @@ class PurdySkyCard extends PurdyShellCard {
     const lake = this._config.lake || {};
     [lake.entity].concat((Array.isArray(lake.also) ? lake.also : []).map((a) => a && a.entity)).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     const din = this._skDinCfg();
-    if (din && ids.indexOf(din.entity) < 0) ids.push(din.entity);
+    if (din) [din.entity, din.tomorrow].forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     return ids;
   }
 
@@ -903,8 +903,8 @@ class PurdySkyCard extends PurdyShellCard {
      last_updated, so this moves only when something the tile draws did. */
   _sigExtra(hass) {
     const din = this._skDinCfg();
-    const st = din && hass && hass.states[din.entity];
-    return super._sigExtra(hass) + (st ? `|dn:${st.last_updated}` : "");
+    const at = (id) => { const st = id && hass && hass.states[id]; return st ? st.last_updated : "~"; };
+    return super._sigExtra(hass) + (din ? `|dn:${at(din.entity)}:${at(din.tomorrow)}` : "");
   }
 
   /* One slot per configured vehicle: what garage/get last said, and its picture. */
