@@ -892,7 +892,19 @@ class PurdySkyCard extends PurdyShellCard {
     [sit.mode, sit.log, sit.opens, sit.arrived].forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     const lake = this._config.lake || {};
     [lake.entity].concat((Array.isArray(lake.also) ? lake.also : []).map((a) => a && a.entity)).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    const din = this._skDinCfg();
+    if (din && ids.indexOf(din.entity) < 0) ids.push(din.entity);
     return ids;
+  }
+
+  /* The dinner tile draws ATTRIBUTES — "made", tomorrow's dish — that move
+     while the state (tonight's name) stands still, so they would wait for the
+     30s clock. Week Kitchen re-posts an unchanged body without touching
+     last_updated, so this moves only when something the tile draws did. */
+  _sigExtra(hass) {
+    const din = this._skDinCfg();
+    const st = din && hass && hass.states[din.entity];
+    return super._sigExtra(hass) + (st ? `|dn:${st.last_updated}` : "");
   }
 
   /* One slot per configured vehicle: what garage/get last said, and its picture. */
@@ -1222,6 +1234,8 @@ class PurdySkyCard extends PurdyShellCard {
     }
     const lake = this._skLakeTile();
     if (lake) T.lake = lake;
+    const dinner = this._skDinnerTile();
+    if (dinner) T.dinner = dinner;
     const w = crew && crew.washer;
     if (w && w.entity) {
       const ws = String(pcState(h, w.entity) || "").toLowerCase();
@@ -1234,9 +1248,9 @@ class PurdySkyCard extends PurdyShellCard {
               <span class="sk-tlab" style="margin-left:10px">${psEsc(w.name || "Washer")}</span><span class="ps-chip ${/done|finish|complete/.test(ws) ? "warn" : "cool"}" style="margin-left:auto"><span class="ps-dot"></span>${psEsc(this._humanize(ws))}</span></span></button>`);
       }
     }
-    /* Your order: lights, server, vacuum, litter, lake, sitter. A running
-       washer is the one wide tile and closes the grid. */
-    return ["lights", "nas", "vac", "litter", "lake", "sit", "washer"].map((k) => T[k] || "").join("");
+    /* Your order: lights, server, vacuum, litter, lake, dinner, sitter. A
+       running washer is the one wide tile and closes the grid. */
+    return ["lights", "nas", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");
   }
 
   /* ------------------------------------------------------------------ pages --- */
