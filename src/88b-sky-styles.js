@@ -380,8 +380,8 @@ const SK_STYLES = `
       .sk-tv b { font-size: var(--pc-fs-4xl); font-weight: 300; letter-spacing: -.035em; line-height: 1; }
       .sk-tv small { font-size: var(--pc-fs-lg); color: var(--ps-dim); font-weight: 500; margin-left: 2px; }
       .sk-tlab { font-size: var(--pc-fs-sm); color: var(--ps-dim); font-weight: 550; overflow-wrap: anywhere; }
-      /* Dinner: the dish is the picture. Week Kitchen's art reads its own
-         palette tokens, so the tile carries them — light and dark from the app. */
+      /* Dinner: the dish is the picture, drawn by Week Kitchen. Its SVG reads the
+         app's palette tokens, so the tile carries them — light and dark from the app. */
       .sk-dntile { overflow: hidden; --panel: #FFFFFF; --ink: #15181D; --muted: #5A6170; --flame: #3F5BE0; --flame-soft: #E3E8FD;
         --kid: #0F7A55; --hot: #D9480F; --h1: #2E6BE6; --h3: #E0A21A; --h4: #E86A1C; --h5: #D12B1F; }
       :host([data-sk-theme="dark"]) .sk-dntile { --panel: #1C212B; --ink: #F4F1EA; --muted: #A7ADBA; --flame: #8295FF; --flame-soft: #232A45;
@@ -390,6 +390,7 @@ const SK_STYLES = `
       .sk-dnart svg { display: block; width: 100%; height: 100%; }
       .sk-dntile .sk-trow { min-height: 62px; align-items: flex-start; }
       .sk-dntile.tomorrow .sk-dnart { opacity: .55; filter: saturate(.7); }
+      .sk-dntile.tomorrow .a-steam { display: none; }
       .sk-dnchip { font-size: var(--pc-fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ps-dim);
         background: var(--pc-fill-2); border-radius: var(--pc-r-pill); padding: 3px 8px; }
       .sk-dnck { margin: 52px 6px 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--kid); color: #fff; display: grid; place-items: center;
