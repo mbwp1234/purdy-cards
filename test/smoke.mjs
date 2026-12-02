@@ -11678,60 +11678,80 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       ids.forEach((id, i) => { if (saved[i]) st[id] = saved[i]; else delete st[id]; });
     }
   })());
-  check('dinner: the tile draws the dish, and every state says what it is', () => {
-    const cfg = sk._config, st = sk._hass.states, id = 'sensor.t_dinner', was = sk._testNow;
-    const art = { vessel: 'skillet', color: 'hot', fill: '#7A3A22', steam: true, items: [{ k: 'crumble', c: '#5A2A18', n: 6 }] };
-    const put = (state, attrs, lu) => { st[id] = { entity_id: id, state, attributes: { date: '2026-09-23', ...attrs }, last_changed: '', last_updated: lu || 'a' }; };
+  check('dinner: the tile shows the app picture, and every state says what it is', () => {
+    const cfg = sk._config, st = sk._hass.states, id = 'sensor.t_dinner_tonight', tid = 'sensor.t_dinner_tomorrow', was = sk._testNow;
+    const pic = (n) => `<svg class="dish-svg" viewBox="0 0 200 156" role="img" aria-label="${n}"><defs><clipPath id="wkd-x"><path d="M0 0h9z"/></clipPath></defs><path class="a-steam d1" d="M1 1"/><g clip-path="url(#wkd-x)"><circle r="3" fill="#a55"/></g></svg>`;
+    const put = (eid, state, attrs, lu) => { st[eid] = { entity_id: eid, state, attributes: { date: '2026-09-23', ...attrs }, last_changed: '', last_updated: lu || 'a' }; };
+    const TM = { recipe: 'ramen', name: 'Chicken Ramen', short: 'Chicken ramen', time: '1 hr 5 min' };
     sk._config = { ...cfg, dinner: { entity: id, app: '/kitchen-app' } };
     const out = {};
     try {
       sk._testNow = new Date(2026, 8, 23, 17, 0).getTime();
-      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: false,
-        tomorrow: { recipe: 'ramen', name: 'Chicken Ramen', short: 'Chicken ramen', time: '1 hr 5 min', art: { vessel: 'bowl', fill: '#EED' } }, planned: 3 });
-      out.tonight = sk._skDinnerTile(); out.again = sk._skDinnerTile(); out.tiles = sk._skTiles();
+      put(tid, 'Chicken Ramen', { recipe: 'ramen', svg: pic('Ramen'), date: '2026-09-24' });
+      put(id, 'Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', svg: pic('Joes'), cooked: false, tomorrow: TM, planned: 3 });
+      out.tonight = sk._skDinnerTile(); out.tiles = sk._skTiles();
       out.watched = sk._collectWatched(); out.sigA = sk._sigExtra(sk._hass);
-      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: true, tomorrow: null, planned: 3 }, 'b');
+      put(id, 'Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', svg: pic('Joes'), cooked: true, tomorrow: null, planned: 3 }, 'b');
       out.made = sk._skDinnerTile(); out.sigB = sk._sigExtra(sk._hass);
-      put('Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', art, cooked: false,
-        tomorrow: { recipe: 'ramen', name: 'Chicken Ramen', short: 'Chicken ramen', time: '1 hr 5 min', art: { vessel: 'bowl', fill: '#EED', steam: true } }, planned: 3 });
+      put(tid, 'Chicken Ramen', { recipe: 'ramen', svg: pic('Ramen'), date: '2026-09-24' }, 'c');
+      out.sigC = sk._sigExtra(sk._hass);
+      put(id, 'Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', svg: pic('Joes'), cooked: false, tomorrow: TM, planned: 3 });
       sk._testNow = new Date(2026, 8, 23, 20, 30).getTime();
       out.later = sk._skDinnerTile();
+      put(tid, 'Salmon', { recipe: 'salmon', svg: pic('Salmon'), date: '2026-09-24' });
+      out.mismatch = sk._skDinnerTile();
       sk._testNow = new Date(2026, 8, 23, 17, 0).getTime();
-      put('Nothing planned', { recipe: null, tomorrow: null, planned: 0 });
+      put(id, 'Sloppy Joes', { recipe: 'sloppyjoes', short: 'Sloppy joes', time: '30 min', svg: '<svg onload="alert(1)"></svg>', cooked: false, tomorrow: null, planned: 3 });
+      out.hostile = sk._skDinnerTile();
+      put(id, 'Nothing planned', { recipe: null, tomorrow: null, planned: 0 });
       out.empty = sk._skDinnerTile();
-      put('Nothing planned', { recipe: null, tomorrow: null, planned: 2 });
+      put(id, 'Nothing planned', { recipe: null, tomorrow: null, planned: 2 });
       out.gap = sk._skDinnerTile();
-      put('Nothing planned', { recipe: null, tomorrow: null, planned: 0, date: '2026-09-22' });
+      put(id, 'Nothing planned', { recipe: null, tomorrow: null, planned: 0, date: '2026-09-22' });
       out.stale = sk._skDinnerTile();
       st[id] = { entity_id: id, state: 'unavailable', attributes: {}, last_changed: '', last_updated: '' };
       out.off = sk._skDinnerTile();
-      put('Mystery', { recipe: 'mystery', short: null, time: null, art: null, cooked: false, tomorrow: null, planned: 1 });
+      put(id, 'Mystery', { recipe: 'mystery', short: null, time: null, svg: null, cooked: false, tomorrow: null, planned: 1 });
       out.bare = sk._skDinnerTile();
-    } finally { sk._config = cfg; sk._testNow = was; delete st[id]; }
+    } finally { sk._config = cfg; sk._testNow = was; delete st[id]; delete st[tid]; }
     out.unconfigured = sk._skDinnerTile();
     const ok = {
-      tonight: /<b>30<\/b><small>min<\/small>/.test(out.tonight) && />Sloppy joes</.test(out.tonight) && /<svg class="dish-svg"/.test(out.tonight)
-        && /a-steam/.test(out.tonight) && /data-sknav="\/kitchen-app"/.test(out.tonight) && !/sk-dnck|Tomorrow</.test(out.tonight),
-      stable: out.tonight === out.again && /clipPath id="skdn-sloppyjoes"/.test(out.tonight),
-      inGrid: /sk-dntile/.test(out.tiles) && out.tiles.indexOf('sk-lktile') < 0 || out.tiles.indexOf('sk-lktile') < out.tiles.indexOf('sk-dntile'),
-      watched: out.watched.includes(id) && out.sigA !== out.sigB,
+      tonight: /<b>30<\/b><small>min<\/small>/.test(out.tonight) && />Sloppy joes</.test(out.tonight) && /aria-label="Joes"/.test(out.tonight)
+        && /data-sknav="\/kitchen-app"/.test(out.tonight) && !/sk-dnck|Tomorrow<|mdi:silverware/.test(out.tonight),
+      inGrid: /sk-dntile/.test(out.tiles) && (out.tiles.indexOf('sk-lktile') < 0 || out.tiles.indexOf('sk-lktile') < out.tiles.indexOf('sk-dntile')),
+      watched: out.watched.includes(id) && out.watched.includes(tid) && out.sigA !== out.sigB && out.sigB !== out.sigC,
       made: /sk-dnck/.test(out.made) && /, made"/.test(out.made),
-      later: /Tomorrow</.test(out.later) && /<b>65<\/b>/.test(out.later) && />Chicken ramen</.test(out.later) && !/a-steam/.test(out.later),
+      later: /Tomorrow</.test(out.later) && /<b>65<\/b>/.test(out.later) && />Chicken ramen</.test(out.later) && /aria-label="Ramen"/.test(out.later),
+      mismatch: /Tomorrow</.test(out.mismatch) && !/aria-label="Salmon"/.test(out.mismatch) && /mdi:silverware/.test(out.mismatch),
+      hostile: !/onload/.test(out.hostile) && /mdi:silverware/.test(out.hostile),
       empty: /<b>0<\/b><small>planned/.test(out.empty) && /Plan the week/.test(out.empty) && !/ps-nodata/.test(out.empty),
       gap: /<b>2<\/b>/.test(out.gap) && /Nothing tonight/.test(out.gap),
       stale: /ps-nodata/.test(out.stale) && !/Plan the week|planned</.test(out.stale),
       off: /ps-nodata/.test(out.off) && /no reading/.test(out.off),
-      bare: /<svg class="dish-svg"/.test(out.bare) && /ps-nodata/.test(out.bare) && />Mystery</.test(out.bare),
+      bare: /mdi:silverware/.test(out.bare) && /ps-nodata/.test(out.bare) && />Mystery</.test(out.bare),
       unconfigured: out.unconfigured === '',
     };
     const bad = Object.keys(ok).filter((k) => !ok[k]);
     if (bad.length) console.log('    dinner: ' + bad.join(' '));
     return !bad.length;
   });
-  check('dinner: the dish renderer is sealed in a closure, no counter id, no globals', () => {
+  check('dinner: the card draws no dishes of its own, the picture is the app one', () => {
     const src = fs.readFileSync(new URL('../src/88i-sky-dinner.js', import.meta.url), 'utf8');
-    const open = src.search(/^const skDish = \(\(\) => \{/m), shape = src.search(/^const SHAPE=/m), close = src.search(/^return dish;\n\}\)\(\);/m);
-    return open >= 0 && open < shape && shape < close && !/dishN/.test(src);
+    return !/SHAPE|HEROES|function dish\(/.test(src) && /function skDinSvg\(/.test(src);
+  });
+  check('dinner: the picture check keeps a real dish and refuses anything active', () => {
+    const real = '<svg class="dish-svg" viewBox="0 0 200 156"><defs><clipPath id="wkd-tonight"><path d="M1 1"/></clipPath></defs><g clip-path="url(#wkd-tonight)"></g></svg>';
+    const nope = ['<svg><script>x</script></svg>', '<svg onload="x"></svg>', '<svg><image href="http://x"/></svg>', '<svg><path style="fill:url(http://x)"/></svg>',
+      '<svg><foreignObject></foreignObject></svg>', '<div></div>', '<svg><a xlink:href="javascript:x"></a></svg>', null, 42];
+    const cfg = sk._config, st = sk._hass.states, id = 'sensor.t_dn2_tonight', was = sk._testNow;
+    sk._config = { ...cfg, dinner: { entity: id } };
+    sk._testNow = new Date(2026, 8, 23, 17, 0).getTime();
+    const tile = (svg) => { st[id] = { entity_id: id, state: 'Soup', attributes: { date: '2026-09-23', recipe: 'soup', time: '10 min', svg }, last_changed: '', last_updated: '' }; return sk._skDinnerTile(); };
+    try {
+      const kept = tile(real).includes(real);
+      const refused = nope.map(tile).every((h) => /mdi:silverware/.test(h) && !/<script|onload|foreignObject|javascript:|http:\/\/x/.test(h));
+      return kept && refused;
+    } finally { sk._config = cfg; sk._testNow = was; delete st[id]; }
   });
   check('lake: the Home tile is the gap to full pond on a depth post, and opens the lake sheet', (() => {
     const cfg = sk._config, st = sk._hass.states;
