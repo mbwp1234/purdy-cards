@@ -410,7 +410,7 @@ const SK_STYLES = `
       .sk-lkpost .full { stroke: var(--ps-text); stroke-width: 2; stroke-linecap: round; }
       .sk-lkpost .fl { stroke: var(--ps-warn); stroke-width: 2; stroke-linecap: round; }
       .sk-lktile.high .sk-tv b { color: var(--ps-warn); }
-      .sk-lake { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 6px; }
+      .sk-lkbody { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 6px; }
       .sk-lktop { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
       .sk-lkchip ha-icon { --mdc-icon-size: 14px; }
       .sk-lkseg { align-self: stretch; }
