@@ -11734,7 +11734,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
         /<b>791\.79<\/b>/.test(sheet) && /sk-lkchip/.test(sheet) && />1\.6 ft · 2d/.test(sheet) && /FULL 795/.test(sheet) && /NORMAL 794\.2/.test(sheet) &&
         /Leesville/.test(sheet) && /−9\.4<small>ft/.test(sheet) && /\+0\.03<small>ft\/h/.test(sheet) && !/\+1\.6 ft/.test(sheet) && /class="ln"/.test(sheet) &&
         /data-sklkr="y" aria-selected="true"/.test(year) && /sk-lkchart wait/.test(year) &&
-        /sk-lake/.test(via) &&
+        /sk-lkbody/.test(via) && !/class="sk-lake[" ]/.test(sheet) && /* the Lakeshore hero owns .sk-lake (absolute, bottom strip) */
         /sk-lkchart wait/.test(allWait) && /data-sklkr="y5"[^>]*>5Y</.test(allWait) && /data-sklkr="all"[^>]*>All</.test(allWait) &&
         /class="ar band"/.test(all) && /data-scrub="lake"><div class="ps-cross" hidden>/.test(all) && /viewBox="0 -4 326 176"/.test(all) && /class="tk"/.test(all) && /sk-lkrefs[^]*FULL 795/.test(all) &&
         (all.match(/class="ax"/g) || []).length <= 8 && /data-readout="lake"/.test(sheet) && /FULL 795/.test(sheet) &&
