@@ -12474,6 +12474,13 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     check('Night sheet: last night, its tiles, the week with a hand-logged night as "?"', />Last night</.test(nsh) && /<span>Up<\/span>/.test(nsh) && /<span>Longest<\/span>/.test(nsh) && /<s>\?<\/s>/.test(nsh) && /sk-jbar/.test(nsh));
     check('Nap sheet: today, seven rows, a day with no nap on record is hatched "—", never 0m', />Naps</.test(zsh) && (zsh.match(/class="sk-jnr/g) || []).length === 8 &&
       /sk-jnt hatch/.test(zsh) && !/>0m</.test(zsh) && /<span>First nap<\/span>/.test(zsh));
+    const deskOf = (now, o) => { const x = mk(now, o); x._skW = 'tab split desk'; return x._skJoelHome(); };
+    const deskFaces = [deskOf(at(23, 7, 40), { sessions: [...OLD, NIGHT], stats: { wakeWindowMin: 27, wakeSince: NIGHT.to } }),
+      deskOf(at(23, 11, 50), { sessions: [...OLD, NIGHT, live] }), deskOf(at(23, 22, 4), { sessions: [...OLD, NIGHT, NAP, tn] })];
+    check('Joel card on desk: every face carries the nap week under Nap and the night week under Night, doors without their glyphs', () =>
+      deskFaces.every((h) => /class="sk-jwkp"><div><div class="sk-jnaps"/.test(h) && /sk-jbars/.test(h) && !/sk-jspark|sk-jdots|sk-jwk"/.test(h)));
+    check('Joel card on the phone: no week panels, doors keep their glyphs', () =>
+      [up, napping, asleep].every((h) => !/sk-jwkp/.test(h) && /sk-jspark/.test(h) && /sk-jdots/.test(h)));
     check('Joel sheets are dispatched and styled', /this\._sheet === "sknap"\) return this\._skJoelNapSheet\(\)/.test(skSrc) && /this\._sheet === "sknight"\) return this\._skJoelNightSheet\(\)/.test(skSrc) && /SK_JCARD_STYLES;/.test(skSrc));
   }
 

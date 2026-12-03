@@ -120,16 +120,6 @@ Object.assign(PurdySkyCard.prototype, {
 
   /* _skJoelHome moved to 88j-sky-joelcard.js (v1.128.0): five faces by time of day. */
 
-  /* From 1100px the Joel card is as tall as the Climate card beside it, and
-     the room under its rail holds the six nights before, small — so the
-     shape of the week sits under the night it is compared with. */
-  _skJoelWeekStrip(n, past) {
-    const prev = past.filter((s) => s.from !== n.from).slice(-6);
-    if (!prev.length) return "";
-    return `<div class="sk-jwk" aria-label="The nights before">${prev.map((s) => `<span class="sk-jr"><b>${psEsc(skDayName(s.from, true).slice(0, 2))}</b>${
-      this._skRail(s, false, { w: 560 }).svg}</span>`).join("")}</div>`;
-  },
-
   /* Columns for the two- and three-pane layouts. Each is its own flex stack,
      so a tall card in one never stretches a row in another. The phone never
      calls this: its markup is exactly what it was. */
