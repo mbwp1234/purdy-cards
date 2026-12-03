@@ -12244,7 +12244,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   /* v1.116.0: person, weather and notifications are Skylight's own sheets. */
   check('the person, weather and notification sheets are dispatched, bound and styled', () =>
     /this\._sheet === "person"\) return this\._skPersonSheet\(\)/.test(skSrc) && /this\._sheet === "wx"\) return this\._skWxSheet\(\)/.test(skSrc) &&
-    /this\._sheet === "notifications"\) return this\._skNotesSheet\(\)/.test(skSrc) && /this\._skSheetsBind\(\);/.test(skSrc) && /SK_SHEETS_STYLES;/.test(skSrc));
+    /this\._sheet === "notifications"\) return this\._skNotesSheet\(\)/.test(skSrc) && /this\._skSheetsBind\(\);/.test(skSrc) && /SK_SHEETS_STYLES[ ;]/.test(skSrc));
   check('person sheet: the face carries the ring and opens the device page; a missing reading is a dash', () => {
     const c = skCfg();
     c.people = [{ entity: 'person.b', name: 'Bo', steps: 'sensor.st', distance: 'sensor.di', floors: 'sensor.fl', battery: 'sensor.bt' }];
@@ -12427,7 +12427,55 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('the document fallback is not cached for the life of the card', /if \(this\._skScDoc && now - this\._skScDocAt < 1000\) return this\._skScDoc;/.test(skSrc) && !/this\._skSc = \(typeof document/.test(skSrc));
   check('the bar title is painted on its own node and hidden at zero (iOS stale-paint guard)',
     /bt\.style\.opacity = op;/.test(skSrc) && /bt\.style\.visibility = title > 0 \? "visible" : "hidden";/.test(skSrc));
-  check('Home\'s Joel tiles never repeat the big number', /n\.longestStretch !== n\.asleepMinutes/.test(pgSrc) && !/Still asleep/.test(pgSrc));
+  const jcSrc = fs.readFileSync(new URL('../src/88j-sky-joelcard.js', import.meta.url), 'utf8');
+  check('Joel\'s night tiles never repeat the big number', /n\.longestStretch !== n\.asleepMinutes/.test(jcSrc) && !/Still asleep/.test(jcSrc + pgSrc));
+
+  /* ---- v1.128.0: the Joel card by time of day ---------------------------- */
+  {
+    const at = (d, h, mi) => new Date(2026, 8, d, h, mi).getTime();
+    const NIGHT = { night: true, from: at(22, 19, 24), to: at(23, 7, 13), wokeAt: at(23, 7, 13), settledAt: at(22, 19, 54), minutes: 708, asleepMinutes: 679,
+      settleMinutes: 30, interventions: 1, events: [at(23, 3, 52)], doorAt: [], hadExit: true, longestStretch: 478, day: '2026-09-22' };
+    const OLD = [{ night: false, from: at(22, 10, 0), to: at(22, 11, 30), asleepMinutes: 85, minutes: 90, settledAt: at(22, 10, 5), hadExit: true, interventions: 0, events: [], day: '2026-09-22' },
+      { night: false, from: at(22, 14, 20), to: at(22, 15, 23), asleepMinutes: 61, minutes: 63, settledAt: at(22, 14, 22), hadExit: true, interventions: 0, events: [], day: '2026-09-22' }];
+    const NAP = { night: false, from: at(23, 11, 32), to: at(23, 12, 32), asleepMinutes: 60, minutes: 60, settledAt: at(23, 11, 32), hadExit: true, interventions: 0, events: [], day: '2026-09-23' };
+    const mk = (now, o) => {
+      const x = new SK(); x.setConfig(skCfg()); x._hass = d2Hass(); x._testNow = now;
+      const sessions = o.sessions;
+      const m = { loaded: true, sessions, all: sessions, live: sessions.find((q) => q.active) || null,
+        lastNight: [...sessions].reverse().find((q) => q.night && !q.active) || null, todayNaps: sessions.filter((q) => !q.night && q.day === '2026-09-23'),
+        stats: Object.assign({ bedMean: 401 }, o.stats || {}), away: !!o.away, awayLabel: 'Nanny day' };
+      x._skNurse = () => ({ sec: x._skSec('nursery'), m, past: sessions.filter((q) => q.night && !q.active) });
+      x._isAwayDay = () => false;
+      return x;
+    };
+    const face = (h) => (/sk-jwash (\w+)/.exec(h) || [])[1];
+    const up = mk(at(23, 7, 40), { sessions: [...OLD, NIGHT], stats: { wakeWindowMin: 27, wakeSince: NIGHT.to } })._skJoelHome();
+    const awake = mk(at(23, 10, 10), { sessions: [...OLD, NIGHT], stats: { wakeWindowMin: 177, wakeSince: NIGHT.to, napDueAt: at(23, 10, 45) } })._skJoelHome();
+    const live = Object.assign({}, NAP, { active: true, to: at(23, 11, 50), asleepMinutes: 18, minutes: 18 });
+    const napping = mk(at(23, 11, 50), { sessions: [...OLD, NIGHT, live] })._skJoelHome();
+    const bed = mk(at(23, 15, 5), { sessions: [...OLD, NIGHT, NAP], stats: { wakeWindowMin: 153, wakeSince: NAP.to, napDueAt: at(23, 17, 30) } })._skJoelHome();
+    const tn = { night: true, active: true, from: at(23, 18, 14), to: at(23, 22, 4), settledAt: at(23, 18, 37), minutes: 230, asleepMinutes: 207, interventions: 0, events: [], hadExit: true, day: '2026-09-23' };
+    const asleep = mk(at(23, 22, 4), { sessions: [...OLD, NIGHT, NAP, tn] })._skJoelHome();
+    const away = mk(at(23, 15, 5), { sessions: [...OLD, NIGHT], away: true, stats: { wakeWindowMin: 472, wakeSince: NIGHT.to } })._skJoelHome();
+    check('Joel card: five faces by time of day', face(up) === 'up' && face(awake) === 'awake' && face(napping) === 'napping' && face(bed) === 'bed' && face(asleep) === 'asleep');
+    check('Joel card: up leads with last night; asleep shows tonight with its wake-ups', />last night</.test(up) && /mdi:door-open/.test(up) && />asleep</.test(asleep) && /mdi:door-open/.test(asleep));
+    check('Joel card: awake and bed show the wake window and a dashed ghost; napping shows its minutes live', />awake</.test(awake) && /class="gh"/.test(awake) &&
+      />awake</.test(bed) && /class="gh"/.test(bed) && />napping</.test(napping) && /class="live"/.test(napping) && /class="now"/.test(napping));
+    check('Joel card: no countdowns on any face', [up, awake, napping, bed, asleep].every((h) => !/ in ~|left<| left|due/.test(h)));
+    check('Joel card: an away day keeps to last night instead of a runaway wake window', face(away) === 'up');
+    check('Joel card: every face carries Nap and Night, and lights the one that matters next', [up, awake, napping, bed, asleep].every((h) => /data-sheet="sknap"/.test(h) && /data-sheet="sknight"/.test(h)) &&
+      /sk-jdoor hot" type="button" data-sheet="sknap"/.test(awake) && /sk-jdoor hot" type="button" data-sheet="sknight"/.test(asleep));
+    const OLD2 = { night: false, from: at(21, 10, 30), to: at(21, 11, 40), asleepMinutes: 70, minutes: 70, settledAt: at(21, 10, 30), hadExit: true, interventions: 0, events: [], day: '2026-09-21' };
+    const sh = mk(at(23, 15, 5), { sessions: [OLD2, ...OLD, Object.assign({}, NIGHT, { manual: true, interventions: null, from: at(21, 19, 0), to: at(22, 7, 0), wokeAt: null, day: '2026-09-21' }), NIGHT, NAP] });
+    sh._sheet = 'sknight';
+    const nsh = sh._sheetHtml([]);
+    sh._sheet = 'sknap';
+    const zsh = sh._sheetHtml([]);
+    check('Night sheet: last night, its tiles, the week with a hand-logged night as "?"', />Last night</.test(nsh) && /<span>Up<\/span>/.test(nsh) && /<span>Longest<\/span>/.test(nsh) && /<s>\?<\/s>/.test(nsh) && /sk-jbar/.test(nsh));
+    check('Nap sheet: today, seven rows, a day with no nap on record is hatched "—", never 0m', />Naps</.test(zsh) && (zsh.match(/class="sk-jnr/g) || []).length === 8 &&
+      /sk-jnt hatch/.test(zsh) && !/>0m</.test(zsh) && /<span>First nap<\/span>/.test(zsh));
+    check('Joel sheets are dispatched and styled', /this\._sheet === "sknap"\) return this\._skJoelNapSheet\(\)/.test(skSrc) && /this\._sheet === "sknight"\) return this\._skJoelNightSheet\(\)/.test(skSrc) && /SK_JCARD_STYLES;/.test(skSrc));
+  }
 
   /* ---- v1.99.0: the vehicle (Garage integration) ------------------------- */
   {
