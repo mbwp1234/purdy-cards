@@ -23,6 +23,7 @@
  *
  *   theme: auto | light | dark
  *   sky: { media_face: watch | listen }   # which Media face opens by default
+ *   apps: [{ name, icon, path, color?, admin? }]   # the phone dock's Apps fan
  *
  * `dock:` is ignored: the tabs are the dock. Every destination the phone dock
  * had is still reachable — Lights and Jeeves are on House, PurdyNAS opens from
@@ -226,7 +227,7 @@ class PurdySkyCard extends PurdyShellCard {
         <section class="sk-view" data-v="house"><div class="sk-stack" id="sk-house"></div></section>
         <section class="sk-view sk-sys" data-v="sys"><div class="sk-stack" id="sk-sys"></div></section>
         <footer class="sk-foot" id="sk-foot"><div class="sk-brand" id="sk-brand"></div><div class="sk-mini" id="sk-mini"></div><button class="sk-fanx" type="button" data-skfanx="1" tabindex="-1" aria-label="Close"></button><nav class="sk-dock" id="sk-dock" aria-label="Tabs"></nav><div class="sk-fan" id="sk-fan">${
-          SK_HGROUPS.map((g, n) => `<button class="sk-fanb" type="button" ${g.mode ? `data-skmode="${g.mode}"` : `data-skhg="${g.key}"`} style="--c:${g.c};--dx:${g.dx}px;--dy:${g.dy}px;--d:${n}" tabindex="-1"><span class="orb"><span class="sk-ico"><ha-icon icon="${g.icon}"></ha-icon></span></span><span class="sk-fanl">${g.name}</span></button>`).join("")}</div></footer>
+          SK_HGROUPS.map((g, n) => `<button class="sk-fanb" type="button" ${g.mode ? `data-skmode="${g.mode}"` : `data-skhg="${g.key}"`} style="--c:${g.c};--dx:${g.dx}px;--dy:${g.dy}px;--d:${n}" tabindex="-1"><span class="orb"><span class="sk-ico"><ha-icon icon="${g.icon}"></ha-icon></span></span><span class="sk-fanl">${g.name}</span></button>`).join("")}</div><div class="sk-fan sk-appfan" id="sk-apps"></div></footer>
       </div>
       <div id="ps-sheetslot"></div>`;
     this._mounted = true;
@@ -437,6 +438,8 @@ class PurdySkyCard extends PurdyShellCard {
     this._patch("sk-barr", this._skBell(faults));
     this._patch("sk-brand", this._skHas("tab") ? this._skBrand(now) : "");
     this._patch("sk-dock", this._skDock(view));
+    this._patch("sk-apps", this._skAppsFan());
+    this._skFanAnchors();
     this._patch("sk-mini", view === "media" ? "" : this._miniHtml());
 
     if (view === "home") {
@@ -544,12 +547,62 @@ class PurdySkyCard extends PurdyShellCard {
     const vals = this._skHas("desk") ? this._skTabVals() : null;
     const keys = tabs.map((t, n) => n < 9 ? ` aria-keyshortcuts="${n + 1}"` : "");
     const fan = !this._skHas("tab");
-    return `<span class="sk-lens" style="--n:${tabs.length};--i:${i}"></span>` + tabs.map((t, n) => `
+    const open = this._skFanOpen();
+    /* Apps rides the end of the phone dock only. From the tab tier up the
+       sidebar is the way out, as it is on every other page. */
+    const apps = fan && this._skApps().length > 0;
+    const n0 = tabs.length + (apps ? 1 : 0);
+    return `<span class="sk-lens" style="--n:${n0};--i:${i}"></span>` + tabs.map((t, n) => `
       <button class="sk-db ${t.key === cur ? "on" : ""}${fan && t.key === "house" ? " sk-dbfan" : ""}" type="button" ${
-        fan && t.key === "house" ? `data-skfan="1" aria-haspopup="true" aria-expanded="${this._skFanOpen()}"` : `data-sktab="${t.key}"`}${t.key === cur ? ` aria-current="page"` : ""}${vals ? keys[n] : ""}>
+        fan && t.key === "house" ? `data-skfan="house" aria-haspopup="true" aria-expanded="${open === "house"}"` : `data-sktab="${t.key}"`}${t.key === cur ? ` aria-current="page"` : ""}${vals ? keys[n] : ""}>
         ${fan && t.key === "house" ? `<span class="sk-swap"><ha-icon class="g" icon="${t.icon}"></ha-icon><ha-icon class="x" icon="mdi:close"></ha-icon></span>` : `<ha-icon icon="${t.icon}"></ha-icon>`}<span>${psEsc(t.key === "joel" ? this._skTabName("joel") : t.name)}</span>${
-          vals && vals[t.key] ? `<span class="sk-dv">${psEsc(vals[t.key])}</span>` : ""}</button>`).join("");
+          vals && vals[t.key] ? `<span class="sk-dv">${psEsc(vals[t.key])}</span>` : ""}</button>`).join("") + (apps ? `
+      <button class="sk-db sk-dbfan" type="button" data-skfan="apps" aria-haspopup="true" aria-expanded="${open === "apps"}"><span class="sk-swap"><ha-icon class="g" icon="mdi:apps"></ha-icon><ha-icon class="x" icon="mdi:close"></ha-icon></span><span>Apps</span></button>` : "");
   }
+  /* `apps:` — the house's other apps, fanned out of the dock's Apps slot on
+     a curve like House's. An entry is {name, icon, path, color?, admin?};
+     `admin: true` hides it from anyone HA would refuse it to. */
+  _skApps() {
+    const list = Array.isArray(this._config && this._config.apps) ? this._config.apps : [];
+    const user = this._hass && this._hass.user;
+    return list.filter((a) => a && a.name && a.path && !(a.admin && user && user.is_admin === false));
+  }
+
+  /* One arc out of the right-hand slot: 162° round to 95°, the radius
+     growing until neighbours stand ~87px apart, so five apps clear each
+     other's labels where House's four sit tighter. */
+  _skAppsFan() {
+    const apps = this._skHas("tab") ? [] : this._skApps();
+    const k = apps.length;
+    if (!k) return "";
+    const step = k > 1 ? 67 / (k - 1) : 0;
+    const r = k > 1 ? Math.max(200, Math.round(87 / (2 * Math.sin((step / 2) * Math.PI / 180)))) : 200;
+    return apps.map((a, n) => {
+      const ang = (k > 1 ? 162 - n * step : 120) * Math.PI / 180;
+      const dx = Math.round(r * Math.cos(ang)), dy = Math.round(-r * Math.sin(ang));
+      return `<button class="sk-fanb" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-deep)")};--dx:${dx}px;--dy:${dy}px;--d:${n}" tabindex="${this._skFanOpen() === "apps" ? 0 : -1}"><span class="orb"><span class="sk-ico"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon></span></span><span class="sk-fanl">${psEsc(a.name)}</span></button>`;
+    }).join("");
+  }
+
+  /* Each fan stands over its own button: the slot count changes with the
+     config (Joel, Climate-as-an-app, Apps), so the anchor is written, not
+     assumed. Paint only — the House fan is a static slot. */
+  _skFanAnchors() {
+    const root = this.shadowRoot;
+    if (!root || typeof root.getElementById !== "function") return;
+    const tabs = this._skTabs();
+    const apps = !this._skHas("tab") && this._skApps().length > 0;
+    const n = tabs.length + (apps ? 1 : 0);
+    const set = (id, i) => {
+      const el = root.getElementById(id);
+      if (!el || !el.style || typeof el.style.setProperty !== "function") return;
+      if (el.style.getPropertyValue("--fn") !== String(n)) el.style.setProperty("--fn", String(n));
+      if (el.style.getPropertyValue("--fi") !== String(i)) el.style.setProperty("--fi", String(i));
+    };
+    set("sk-fan", Math.max(0, tabs.findIndex((t) => t.key === "house")));
+    set("sk-apps", n - 1);
+  }
+
 
   /* ------------------------------------------------------------- widths --- */
 
@@ -616,18 +669,20 @@ class PurdySkyCard extends PurdyShellCard {
      order, Escape closes a sheet. Never while typing, never with a modifier,
      and only once the layout is a desktop's — a phone's Bluetooth keyboard
      is not a reason to change how the phone behaves. */
+  /* Which fan is open: "house", "apps" or "" — truthy when either is. */
   _skFanOpen() {
-    return typeof this.hasAttribute === "function" && this.hasAttribute("data-sk-fan");
+    return (typeof this.getAttribute === "function" && this.getAttribute("data-sk-fan")) || "";
   }
 
-  _skFan(open) {
-    const on = !!open;
-    if (on === this._skFanOpen() || typeof this.toggleAttribute !== "function") return;
-    this.toggleAttribute("data-sk-fan", on);
+  _skFan(which) {
+    const w = which === "apps" ? "apps" : which ? "house" : "";
+    if (w === this._skFanOpen() || typeof this.toggleAttribute !== "function") return;
+    if (w) this.setAttribute("data-sk-fan", w); else this.removeAttribute("data-sk-fan");
     const root = this.shadowRoot;
-    const b = root && root.querySelector("[data-skfan]");
-    if (b) b.setAttribute("aria-expanded", String(on));
-    if (root) root.querySelectorAll(".sk-fanb").forEach((x) => x.setAttribute("tabindex", on ? "0" : "-1"));
+    if (!root) return;
+    root.querySelectorAll("[data-skfan]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.skfan === w)));
+    root.querySelectorAll("#sk-fan .sk-fanb").forEach((x) => x.setAttribute("tabindex", w === "house" ? "0" : "-1"));
+    root.querySelectorAll("#sk-apps .sk-fanb").forEach((x) => x.setAttribute("tabindex", w === "apps" ? "0" : "-1"));
   }
 
   _skKey(e) {
@@ -1372,11 +1427,18 @@ class PurdySkyCard extends PurdyShellCard {
        a repaint never restarts the bubbles' flight. */
     this._each("[data-skfan]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
-      this._skFan(!this._skFanOpen());
+      const w = el.dataset.skfan === "apps" ? "apps" : "house";
+      this._skFan(this._skFanOpen() === w ? false : w);
     }));
     this._each("[data-skfanx]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
       this._skFan(false);
+    }));
+    this._each("[data-skapp]", (el) => el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const a = this._skApps()[Number(el.dataset.skapp)];
+      this._skFan(false);
+      if (a) pcNavigate(this, String(a.path));
     }));
     this._each("[data-skhg]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
