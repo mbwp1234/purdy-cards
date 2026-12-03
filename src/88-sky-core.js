@@ -480,6 +480,8 @@ class PurdySkyCard extends PurdyShellCard {
   _sheetHtml(faults) {
     if (this._sheet === "skpart") return this._skPartSheet();
     if (this._sheet === "lake") return this._skLakeSheet();
+    if (this._sheet === "sknap") return this._skJoelNapSheet();
+    if (this._sheet === "sknight") return this._skJoelNightSheet();
     if (this._sheet === "litter") return this._skLitterSheet();
     if (this._sheet === "person") return this._skPersonSheet();
     if (this._sheet === "wx") return this._skWxSheet();
@@ -1794,6 +1796,6 @@ class PurdySkyCard extends PurdyShellCard {
   static get styles() {
     /* The shell's sheet speaks white-alpha; rewritten once so the same rules
        read on paper. */
-    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_JOEL_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES;
+    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_JOEL_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES + SK_JCARD_STYLES;
   }
 }

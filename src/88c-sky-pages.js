@@ -118,44 +118,7 @@ Object.assign(PurdySkyCard.prototype, {
     return `<span class="ps-chip ${d >= 0 ? "good" : "warn"}">${d >= 0 ? "+" : "−"}${psHM(Math.abs(d))} vs avg</span>`;
   },
 
-  _skJoelHome() {
-    const N = this._skNurse();
-    if (!N) return "";
-    const { sec, m, past } = N;
-    const n = m.nightSession;
-    const status = m.chipTxt ? `<span class="sk-status ${m.chipCls || ""}">${psEsc(m.chipTxt)}</span>` : "";
-    const head = `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-deep)"><ha-icon icon="mdi:weather-night"></ha-icon></span>
-        <span class="sk-hn">${psEsc(sec.name || sec.title || "Joel")}</span>${status}${n ? this._skNightDelta(n, past) : ""}</div>`;
-    if (!n) {
-      return `${head}<div class="sk-empty">${m.loaded ? "No night recorded yet" : "Loading the nights…"}</div>`;
-    }
-    const rail = this._skRail(n, true);
-    /* Each tile carries a fact the big number does not. With no wake-up the
-       longest stretch IS the night, so it gives way to when he went down; a
-       night still running has no "Up" yet, so that tile is not drawn rather
-       than drawn empty. */
-    const longest = n.interventions > 0 && !n.blindMin && n.longestStretch != null && n.longestStretch !== n.asleepMinutes;
-    const tiles = [
-      n.active || !longest ? `<div class="st3"><b>${skClkHtml(n.from)}</b><span>Put down</span></div>` : "",
-      /* A hand-logged night has no settling to report: its start is when he
-         went down, and calling that "Settled" claims a door nobody watched. */
-      n.manual ? "" : `<div class="st3"><b>${skClkHtml(n.settledAt)}</b><span>Settled</span></div>`,
-      longest ? `<div class="st3"><b>${psHM(n.longestStretch)}</b><span>Longest sleep</span></div>` : "",
-      n.active ? "" : `<div class="st3"><b>${skClkHtml(n.wokeAt || n.to)}</b><span>Up</span></div>`,
-    ].filter(Boolean);
-    /* The status line is the live session's put-down and settle — the tiles
-       above say both when that session is this night. It stays for a live
-       nap, which this card does not otherwise show. */
-    const line = (m.statusL || m.statusR) && !(m.live && m.live.from === n.from);
-    return `${head}
-      <div class="sk-big"><span class="sk-num">${skHMHtml(n.asleepMinutes)}</span>
-        <span class="sk-wk ${n.interventions == null ? "q" : ""}"><ha-icon icon="mdi:door-open"></ha-icon>${skjWakes(n)}</span>
-        <span class="sk-cap2">${n.active ? "tonight" : "last night"}</span></div>
-      <div class="sk-railbox">${rail.svg}</div>
-      ${this._skHas("desk") ? this._skJoelWeekStrip(n, past) : ""}
-      <div class="sk-st3" style="--n:${tiles.length}">${tiles.join("")}</div>
-      ${line ? `<div class="sk-line"><span>${psEsc(m.statusL || "")}</span><span>${psEsc(m.statusR || "")}</span></div>` : ""}`;
-  },
+  /* _skJoelHome moved to 88j-sky-joelcard.js (v1.128.0): five faces by time of day. */
 
   /* From 1100px the Joel card is as tall as the Climate card beside it, and
      the room under its rail holds the six nights before, small — so the
