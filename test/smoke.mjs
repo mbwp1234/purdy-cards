@@ -12147,7 +12147,37 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const phone = p._skDock('home');
     p._skSize(1600);
     const desk = p._skDock('home');
-    return /data-skfan="1"/.test(phone) && !/data-sktab="house"/.test(phone) && /data-sktab="house"/.test(desk) && !/data-skfan/.test(desk);
+    return /data-skfan="house"/.test(phone) && !/data-sktab="house"/.test(phone) && /data-sktab="house"/.test(desk) && !/data-skfan/.test(desk);
+  });
+  check('the phone dock gains an Apps slot only when apps are configured, and never from the tab tier up', () => {
+    const c = skCfg(); c.apps = [{ name: 'Climate', icon: 'mdi:thermostat', path: '/gttc' }, { name: 'Kitchen', path: '/k' }];
+    const p = new SK(); p.setConfig(c); p._hass = d2Hass();
+    const phone = p._skDock('home');
+    const bare = new SK(); bare.setConfig(skCfg()); bare._hass = d2Hass();
+    const none = bare._skDock('home');
+    p._skSize(1600); const desk = p._skDock('home');
+    const n = (phone.match(/class="sk-db/g) || []).length;
+    return /data-skfan="apps"/.test(phone) && new RegExp(`--n:${n};`).test(phone) && !/data-skfan="apps"/.test(none) && !/data-skfan="apps"/.test(desk) && p._skAppsFan() === '';
+  });
+  check('the Apps fan draws one bubble per app on a curve, skips admin-only apps for non-admins, and opens the path', () => {
+    const c = skCfg(); c.apps = [
+      { name: 'Climate', icon: 'mdi:thermostat', path: '/gttc', color: '#E8743B' }, { name: 'Kitchen', path: '/k' }, { name: 'Garage', path: '/g' },
+      { name: 'Words', path: '/w' }, { name: 'School', path: '/s', admin: true }, { name: 'No path' }];
+    const p = new SK(); p.setConfig(c); const h = d2Hass(); h.user = { is_admin: false }; p._hass = h;
+    const f = p._skAppsFan();
+    const ds = [...f.matchAll(/--dx:(-?\d+)px;--dy:(-?\d+)px/g)].map((m) => [+m[1], +m[2]]);
+    const h2 = d2Hass(); h2.user = { is_admin: true }; p._hass = h2;
+    const all = (p._skAppsFan().match(/data-skapp=/g) || []).length;
+    const apart = ds.slice(1).every((d, i) => Math.hypot(d[0] - ds[i][0], d[1] - ds[i][1]) >= 80);
+    return ds.length === 4 && all === 5 && apart && ds.every((d) => d[1] < -60) && ds[0][0] < ds[3][0] && /--c:#E8743B/.test(f) &&
+      /this\._skFan\(false\);\s*if \(a\) pcNavigate\(this, String\(a\.path\)\)/.test(skSrc);
+  });
+  check('only one fan opens at a time, and each anchors over its own slot', () => {
+    const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
+    const attrs = {}; p.setAttribute = (k, v) => { attrs[k] = v; }; p.removeAttribute = (k) => { delete attrs[k]; }; p.getAttribute = (k) => attrs[k] ?? null; p.toggleAttribute = () => {};
+    p._skFan('apps'); const a = p._skFanOpen(); p._skFan(true); const b = p._skFanOpen(); p._skFan(false); const c2 = p._skFanOpen();
+    return a === 'apps' && b === 'house' && c2 === '' && /set\("sk-fan", Math\.max\(0, tabs\.findIndex\(\(t\) => t\.key === "house"\)\)\)/.test(skSrc) &&
+      /set\("sk-apps", n - 1\)/.test(skSrc) && /var\(--fi, 4\) \+ \.5\) \/ var\(--fn, 5\)/.test(skSrc + fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8'));
   });
   check('a Home tile lands on its own House page, and a fan pick opens that page at the top', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
@@ -12159,7 +12189,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     return a === 'pets' && b === 'clean' && c2 === 'pets' && d === 'clean' && /SK_HGROUP_OF\[o\.to\]/.test(skSrc);
   });
   check('the fan is a static slot: its markup is in the mounted skeleton, opened by a host attribute, never by a render', () =>
-    /<div class="sk-fan" id="sk-fan">/.test(skSrc) && /this\.toggleAttribute\("data-sk-fan", on\)/.test(skSrc) && !/_patch\("sk-fan"/.test(skSrc));
+    /<div class="sk-fan" id="sk-fan">/.test(skSrc) && /this\.setAttribute\("data-sk-fan", w\)/.test(skSrc) && !/_patch\("sk-fan"/.test(skSrc));
   check('the week is the last card on Home', () => {
     const src = skSrc.slice(skSrc.indexOf('  _skHome(faults) {'), skSrc.indexOf('} finally {', skSrc.indexOf('  _skHome(faults) {')));
     return src.indexOf('push("week"') > src.indexOf('const tiles = this._skTiles();') && src.indexOf('push("truck"') < src.indexOf('const tiles = this._skTiles();');

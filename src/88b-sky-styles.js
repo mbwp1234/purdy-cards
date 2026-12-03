@@ -550,21 +550,25 @@ const SK_STYLES = `
                  opacity: 0; pointer-events: none; transition: opacity .25s; }
       :host([data-sk-fan]) .sk-fanx { opacity: 1; pointer-events: auto; }
       .sk-fan { position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 2; pointer-events: none; }
-      .sk-fanb { position: absolute; right: calc((100% - 8px) / 10 + 4px - 32px); bottom: 4px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      .sk-fanb { position: absolute; left: calc(4px + (100% - 8px) * (var(--fi, 4) + .5) / var(--fn, 5) - 32px); bottom: 4px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px;
                  border: 0; padding: 0; background: none; color: var(--ps-text); opacity: 0; pointer-events: none;
                  transform: scale(.3); transition: transform .42s cubic-bezier(.2,.9,.25,1.2), opacity .2s; transition-delay: calc(var(--d) * 35ms); }
-      :host([data-sk-fan]) .sk-fanb { opacity: 1; pointer-events: auto; transform: translate(var(--dx), var(--dy)); }
+      :host([data-sk-fan="house"]) #sk-fan .sk-fanb, :host([data-sk-fan="apps"]) #sk-apps .sk-fanb { opacity: 1; pointer-events: auto; transform: translate(var(--dx), var(--dy)); }
       .sk-fanb .orb { width: 56px; height: 56px; border-radius: 28px; display: grid; place-items: center; background: var(--sk-dock); border: 1px solid var(--sk-edge);
                       box-shadow: 0 14px 30px -14px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
       .sk-fanb .sk-ico { width: 40px; height: 40px; border-radius: 14px; }
       .sk-fanb .sk-ico ha-icon { --mdc-icon-size: 22px; }
-      .sk-fanl { font-size: var(--pc-fs-sm); font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+      /* A pill, not bare white text: on the light sky the fan's labels land on
+         cards, and a shadow alone is not a reading surface. */
+      .sk-fanl { white-space: nowrap; font-size: var(--pc-fs-sm); font-weight: 700; color: var(--ps-text); padding: 3px 9px; border-radius: var(--pc-r-pill);
+                 background: var(--sk-dock); border: 1px solid var(--sk-edge); box-shadow: 0 6px 16px -10px rgba(0,0,0,.4);
+                 -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
       .sk-swap { position: relative; width: 22px; height: 22px; }
       .sk-swap ha-icon { position: absolute; inset: 0; transition: transform .3s cubic-bezier(.2,.9,.25,1.15), opacity .2s; }
       .sk-swap .x { opacity: 0; transform: rotate(-90deg) scale(.6); }
-      :host([data-sk-fan]) .sk-swap .g { opacity: 0; transform: rotate(90deg) scale(.6); }
-      :host([data-sk-fan]) .sk-swap .x { opacity: 1; transform: none; }
-      :host([data-sk-fan]) .sk-dbfan { color: var(--ps-deep); }
+      :host([data-sk-fan="house"]) [data-skfan="house"] .sk-swap .g, :host([data-sk-fan="apps"]) [data-skfan="apps"] .sk-swap .g { opacity: 0; transform: rotate(90deg) scale(.6); }
+      :host([data-sk-fan="house"]) [data-skfan="house"] .sk-swap .x, :host([data-sk-fan="apps"]) [data-skfan="apps"] .sk-swap .x { opacity: 1; transform: none; }
+      :host([data-sk-fan="house"]) [data-skfan="house"], :host([data-sk-fan="apps"]) [data-skfan="apps"] { color: var(--ps-deep); }
       /* A page's single tile spans the row rather than sitting half-empty. */
       .sk-housetiles > .sk-tile:only-child { grid-column: 1 / -1; }
       /* Explanations of what a control does, not what is happening: the
