@@ -149,10 +149,10 @@ const SK_STYLES = `
       .sk-menu { display: none; pointer-events: auto; flex: none; width: 42px; height: 42px; margin-left: -4px; border-radius: 21px; place-items: center;
                  background: color-mix(in srgb, var(--sk-card) 72%, transparent); color: var(--ps-text);
                  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--sk-shadow); }
-      :host([data-sk-menu]) .sk-menu { display: grid; }
+      :host([data-sk-menu]:not([data-sk-rapps])) .sk-menu { display: grid; }
       .sk-menu .ps-ico { width: 20px; height: 20px; }
       /* A page's first row shares the bar's row; with the menu there it starts after it. */
-      :host([data-sk-menu]) .sk-view:not([data-v="home"]) > .sk-stack > :first-child { margin-left: 50px; }
+      :host([data-sk-menu]:not([data-sk-rapps])) .sk-view:not([data-v="home"]) > .sk-stack > :first-child { margin-left: 50px; }
       .sk-bell i { position: absolute; top: -2px; right: -2px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
                    font-style: normal; font-size: var(--pc-fs-xs); font-weight: 750; line-height: 19px; text-align: center; color: #fff;
                    background: var(--ps-dim); border: 2px solid var(--sk-bg); }
@@ -981,6 +981,16 @@ const SK_STYLES = `
       :host([data-sk-w~="tab"]) .sk-lens { top: 5px; left: 5px; right: 5px; bottom: auto; width: auto; height: var(--sk-dbh); border-radius: 22px;
         transform: translateY(calc(var(--i) * var(--sk-dbh))); }
       :host([data-sk-w~="tab"]) .sk-db { border-radius: 22px; }
+      /* The rail's apps, under the tabs. Shorter rows than the tabs (a tablet
+         rail has to fit eleven), each app's icon in its own colour. */
+      .sk-rapps { display: none; }
+      :host([data-sk-w~="tab"]) .sk-rapps:not(:empty) { display: flex; flex-direction: column; position: relative; z-index: 1; padding: 0 5px 5px; }
+      :host([data-sk-w~="tab"]) .sk-rapps::before { content: ""; height: 1px; margin: 6px 14px 6px; background: var(--sk-edge); }
+      :host([data-sk-w~="tab"]) .sk-rapp { height: 52px; flex: none; min-width: 0; }
+      :host([data-sk-w~="tab"]) .sk-rapp > span:not(.sk-dv) { font-size: var(--pc-fs-micro); white-space: nowrap; letter-spacing: -.01em; }
+      :host([data-sk-w~="tab"]) .sk-rapp ha-icon { color: var(--c); }
+      :host([data-sk-w~="tab"]) .sk-rha ha-icon { color: var(--ps-dim); }
+      .sk-rlbl { display: none; }
 
       /* The mini player floats bottom-right of the page, and stays put: there
          is no thumb to step aside from. */
@@ -1051,6 +1061,14 @@ const SK_STYLES = `
       :host([data-sk-w~="desk"]) .sk-dv { display: block; margin-left: auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         font-size: var(--pc-fs-sm); font-weight: 600; color: var(--ps-dim); font-variant-numeric: tabular-nums; }
       :host([data-sk-w~="desk"]) .sk-db.on .sk-dv { color: var(--ps-deep); }
+      :host([data-sk-w~="desk"]) .sk-rapps:not(:empty) { padding: 0 11px 6px; }
+      :host([data-sk-w~="desk"]) .sk-rapps::before { margin: 6px 14px 4px; }
+      :host([data-sk-w~="desk"]) .sk-rlbl { display: block; margin: 10px 14px 6px; font-size: var(--pc-fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ps-dim); }
+      :host([data-sk-w~="desk"]) .sk-rapp { height: var(--sk-dbh); }
+      :host([data-sk-w~="desk"]) .sk-rapp > span:not(.sk-dv) { color: var(--ps-text); font-size: inherit; letter-spacing: 0; }
+      /* A dish is data and can be long: it wraps to a second line rather than
+         lose its end. */
+      :host([data-sk-w~="desk"]) .sk-rapp .sk-dv { max-width: 60%; white-space: normal; text-align: right; line-height: 1.2; overflow: visible; }
       :host([data-sk-w~="desk"]) .sk-mini { position: relative; right: auto; bottom: auto; width: auto; order: 3; margin: auto 11px 11px; z-index: 1; }
       :host([data-sk-w~="desk"]) .sk-mini .ps-mini { background: var(--sk-card); }
 
