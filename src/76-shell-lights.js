@@ -508,8 +508,10 @@ Object.assign(PurdyShellCard.prototype, {
       </div>`;
   },
 
+  /* A row may be a plain switch (the Scentsy warmer): the service follows the
+     entity's own domain, since light.toggle on a switch is refused. */
   _lightToggle(id) {
-    this._hass.callService("light", "toggle", { entity_id: id });
+    this._hass.callService(id.split(".")[0], "toggle", { entity_id: id });
   },
 
   /* The real lamp follows the finger.
@@ -583,7 +585,7 @@ Object.assign(PurdyShellCard.prototype, {
       }
     });
     (m.off || []).filter(allowed).forEach((id) => {
-      this._hass.callService("light", "turn_off", { entity_id: id });
+      this._hass.callService(id.split(".")[0], "turn_off", { entity_id: id });
     });
     this._mood = i;
   },

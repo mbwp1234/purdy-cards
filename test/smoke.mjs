@@ -11831,6 +11831,14 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       ids.forEach((id, i) => { if (saved[i]) st[id] = saved[i]; else delete st[id]; });
     }
   })());
+  check('a switch row (the Scentsy) toggles through its own domain, not light.*', (() => {
+    const SH = customElements.get('purdy-shell-card');
+    const sh = Object.create(SH.prototype), got = [];
+    sh._hass = { callService: (d, s, data) => got.push(d + '.' + s + ':' + data.entity_id) };
+    sh._lightToggle('switch.scentsy_switch');
+    sh._lightToggle('light.kitchen');
+    return got.join('|') === 'switch.toggle:switch.scentsy_switch|light.toggle:light.kitchen';
+  })());
   check('an open fan frosts the page behind it, in each theme\'s own ground', (() => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
     const base = (css.match(/\.sk-fanx \{[^}]*\}/) || [''])[0];
