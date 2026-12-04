@@ -12228,6 +12228,45 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
         b._fired.length === 0 && c2._fired.length === 0 && off._fired.length === 0;
     } finally { if (globalThis.window) globalThis.window.localStorage = had; }
   });
+  check('v1.134.0: Skylight publishes the house drawer list from the tab tier up, and only when it changes', () => {
+    const store = {}; let writes = 0; const ls = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { writes++; store[k] = String(v); } };
+    const hadW = globalThis.window && globalThis.window.localStorage; if (globalThis.window) globalThis.window.localStorage = ls;
+    const hadL = globalThis.location; globalThis.location = { pathname: '/skylight-phone/home', hash: '' };
+    try {
+      const c = skCfg(); c.apps = [{ name: 'Garage', icon: 'mdi:car-wrench', path: '/garage', color: '#6B7A8F', hint: 'sensor.g', hint_unit: ' due' }, { name: 'Admin', path: '/a', admin: true }];
+      const p = new SK(); p.setConfig(c); p._hass = d2Hass(); p._hass.user = { is_admin: false };
+      p._hass.states['sensor.g'] = { entity_id: 'sensor.g', state: '1', attributes: {} };
+      p._skPublishNav(); const phone = writes;
+      p._skSize(1600); p._skPublishNav(); p._skPublishNav();
+      const j = JSON.parse(store['purdy-house-nav']);
+      const once = writes;
+      p._hass.states['sensor.g'] = { entity_id: 'sensor.g', state: '2', attributes: {} }; p._skPublishNav();
+      return phone === 0 && once === 1 && writes === 2 && j.v === 1 && j.home === '/skylight-phone/home' && j.apps.length === 1 && j.apps[0].path === '/garage' &&
+        j.apps[0].cached === '1 due' && j.apps[0].hint === 'sensor.g' && j.tabs[0].key === 'home' && typeof j.at === 'number' &&
+        /this\._skSidebar\(\);\n    this\._skPublishNav\(\);/.test(skSrc);
+    } finally { if (globalThis.window) globalThis.window.localStorage = hadW; globalThis.location = hadL; }
+  });
+  check('v1.134.0: arriving at Skylight by a #tab link opens that tab, a bare arrival opens Home, a same-page pop does not move you', () => {
+    const hadL = globalThis.location;
+    try {
+      const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass(); p._render = () => { p._rendered = (p._rendered || 0) + 1; };
+      Object.defineProperty(p, 'isConnected', { value: true });
+      p._skHomePath = p._skLastPath = '/skylight-phone/home';
+      globalThis.location = { pathname: '/garage', hash: '' }; p._skLocChanged(); const away = p._skTab;
+      globalThis.location = { pathname: '/skylight-phone/home', hash: '#joel' }; p._skLocChanged(); const joel = p._skTab;
+      globalThis.location = { pathname: '/skylight-phone/home', hash: '' }; p._skLocChanged(); const stay = p._skTab;
+      globalThis.location = { pathname: '/garage', hash: '' }; p._skLocChanged();
+      globalThis.location = { pathname: '/skylight-phone/home', hash: '' }; p._skLocChanged(); const home = p._skTab;
+      return away === 'home' && joel === 'joel' && stay === 'joel' && home === 'home' && /addEventListener\("location-changed", this\._skOnLoc\)/.test(skSrc) && /removeEventListener\("location-changed", this\._skOnLoc\)/.test(skSrc);
+    } finally { globalThis.location = hadL; }
+  });
+  check('v1.134.0: the house drawer is one parsable block, falls back when nothing is published, and carries every rail icon', () => {
+    const d = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const icons = ['mdi:home-variant-outline', 'mdi:weather-night', 'mdi:play-box-outline', 'mdi:view-grid-outline', 'mdi:thermostat', 'mdi:chef-hat', 'mdi:car-wrench', 'mdi:account-voice', 'mdi:bell-ring-outline', 'mdi:home-assistant', 'mdi:close'];
+    let ok = true; try { new Function(d); } catch (e) { ok = false; }
+    return ok && /^\/\* house-drawer v1 BEGIN/.test(d) && /\/\* house-drawer v1 END \*\/\s*$/.test(d) && icons.every((i) => d.includes('"' + i + '"')) &&
+      /if \(!nav\) return false;/.test(d) && /"purdy-house-nav"/.test(d) && !/192\.168|homeassistant\.local/.test(d);
+  });
   check('the bar\'s menu button steps aside while the rail carries the apps', () => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
     return /:host\(\[data-sk-menu\]:not\(\[data-sk-rapps\]\)\) \.sk-view/.test(css) && /this\.toggleAttribute\("data-sk-rapps", !!rapps\)/.test(skSrc);
