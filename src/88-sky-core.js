@@ -110,6 +110,7 @@ class PurdySkyCard extends PurdyShellCard {
     this._skW = "";
     this._skRO = null;
     this._skOnKey = (e) => this._skKey(e);
+    this._skOnLoc = () => this._skLocChanged();
     /* One handler, kept on the card so disconnect removes exactly what it added. */
     this._skOnScroll = () => {
       if (this._skTick) return;
@@ -179,11 +180,19 @@ class PurdySkyCard extends PurdyShellCard {
       this._skRO.observe(this);
     }
     this._skFromHash();
+    if (typeof location !== "undefined") this._skHomePath = this._skLastPath = location.pathname;
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("location-changed", this._skOnLoc);
+      window.addEventListener("hashchange", this._skOnLoc);
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._skHashDone = null;
     if (typeof window !== "undefined" && window.removeEventListener) {
+      window.removeEventListener("location-changed", this._skOnLoc);
+      window.removeEventListener("hashchange", this._skOnLoc);
       window.removeEventListener("scroll", this._skOnScroll, { capture: true });
       window.removeEventListener("resize", this._skOnScroll);
       window.removeEventListener("keydown", this._skOnKey);
@@ -446,6 +455,7 @@ class PurdySkyCard extends PurdyShellCard {
     if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-sk-rapps") !== !!rapps) this.toggleAttribute("data-sk-rapps", !!rapps);
     this._skFanAnchors();
     this._skSidebar();
+    this._skPublishNav();
     this._patch("sk-mini", view === "media" ? "" : this._miniHtml());
 
     if (view === "home") {
@@ -619,6 +629,31 @@ class PurdySkyCard extends PurdyShellCard {
     return /^(none|nothing\b.*|)$/i.test(s) ? "" : s;
   }
 
+  /* The house drawer. Every house app's desktop ☰ draws this rail as a
+     drawer (purdy-cards/house/house-drawer.js, pasted into each app), and
+     the list comes from here: the tabs, the apps and the hints, written to
+     localStorage, which every app shares because they are all same-origin.
+     Written when the list changes, and at most every 5 minutes otherwise.
+     The drawer drops the cached hints once they are 15 minutes old: a stale
+     hint is a wrong one. */
+  _skPublishNav() {
+    if (!this._skHas("tab") || !this._hass || typeof window === "undefined" || !window.localStorage || typeof location === "undefined") return;
+    const vals = this._skTabVals();
+    const body = {
+      v: 1,
+      title: "Skylight",
+      home: location.pathname,
+      tabs: this._skTabs().map((t) => ({ key: t.key, name: t.key === "joel" ? this._skTabName("joel") : t.name, icon: t.icon, hint: vals[t.key] || "" })),
+      apps: this._skApps().map((a) => ({ name: a.name, icon: a.icon || "", path: String(a.path), color: a.color || "", hint: a.hint || null, hint_unit: a.hint_unit || "", hint_attr: a.hint_attr || "", cached: this._skAppHint(a) })),
+    };
+    const sig = JSON.stringify(body);
+    const now = Date.now();
+    if (sig === this._skNavSig && now - (this._skNavAt || 0) < 300000) return;
+    this._skNavSig = sig;
+    this._skNavAt = now;
+    try { window.localStorage.setItem("purdy-house-nav", JSON.stringify(Object.assign(body, { at: now }))); } catch (e) { /* no storage: the apps fall back to HA's drawer */ }
+  }
+
   /* `ha_sidebar: hidden` — HA's own "Always hide the sidebar" (Profile; a
      per-browser setting), switched on the first time a wide Skylight opens in
      a browser. Then no page docks it and every app's ☰ opens it as a drawer.
@@ -781,6 +816,26 @@ class PurdySkyCard extends PurdyShellCard {
     const want = this._mode === "systems" ? "#nas" : this._skTab === "home" ? "" : "#" + this._skTab;
     if ((location.hash || "") === want) return;
     try { history.replaceState(history.state, "", location.pathname + location.search + want); } catch (e) { /* a sandboxed frame */ }
+  }
+
+  /* The house drawer links Skylight's tabs as `<path>#joel`. The card may
+     still be mounted when it lands, so a navigation onto this page re-reads
+     the hash: a bare path means Home. */
+  _skLocChanged() {
+    if (typeof location === "undefined" || !this._config || !this.isConnected) return;
+    const seg = (p) => String(p || "").split("/")[1] || "";
+    const was = this._skLastPath;
+    this._skLastPath = location.pathname;
+    if (seg(location.pathname) !== seg(this._skHomePath)) return;
+    const arrived = seg(was) !== seg(location.pathname);
+    const h = String(location.hash || "").replace(/^#/, "");
+    /* Only an ARRIVAL with a bare path means Home. A dialog closing pops
+       history on this same page, and that must not throw you off your tab. */
+    if (!h && !arrived) return;
+    const before = this._skTab + "/" + this._mode;
+    this._skHashDone = null;
+    if (!h) { this._skTab = "home"; this._mode = null; } else this._skFromHash();
+    if (this._skTab + "/" + this._mode !== before) this._render();
   }
 
   _skFromHash() {
