@@ -23,7 +23,9 @@
  *
  *   theme: auto | light | dark
  *   sky: { media_face: watch | listen }   # which Media face opens by default
- *   apps: [{ name, icon, path, color?, admin? }]   # the phone dock's Apps fan
+ *   apps: [{ name, icon, path, color?, admin?, hint?, hint_unit?, hint_attr? }]
+ *                    # the phone dock's Apps fan; the rail's Apps group from the tab tier up
+ *   ha_sidebar: hidden   # switch on HA's "Always hide the sidebar", once per browser
  *
  * `dock:` is ignored: the tabs are the dock. Every destination the phone dock
  * had is still reachable — Lights and Jeeves are on House, PurdyNAS opens from
@@ -226,7 +228,7 @@ class PurdySkyCard extends PurdyShellCard {
         <section class="sk-view" data-v="media"><div class="sk-stack" id="sk-media"></div></section>
         <section class="sk-view" data-v="house"><div class="sk-stack" id="sk-house"></div></section>
         <section class="sk-view sk-sys" data-v="sys"><div class="sk-stack" id="sk-sys"></div></section>
-        <footer class="sk-foot" id="sk-foot"><div class="sk-brand" id="sk-brand"></div><div class="sk-mini" id="sk-mini"></div><button class="sk-fanx" type="button" data-skfanx="1" tabindex="-1" aria-label="Close"></button><nav class="sk-dock" id="sk-dock" aria-label="Tabs"></nav><div class="sk-fan" id="sk-fan">${
+        <footer class="sk-foot" id="sk-foot"><div class="sk-brand" id="sk-brand"></div><div class="sk-mini" id="sk-mini"></div><button class="sk-fanx" type="button" data-skfanx="1" tabindex="-1" aria-label="Close"></button><nav class="sk-dock" id="sk-dock" aria-label="Tabs"></nav><nav class="sk-rapps" id="sk-rapps" aria-label="Apps"></nav><div class="sk-fan" id="sk-fan">${
           SK_HGROUPS.map((g, n) => `<button class="sk-fanb" type="button" ${g.mode ? `data-skmode="${g.mode}"` : `data-skhg="${g.key}"`} style="--c:${g.c};--dx:${g.dx}px;--dy:${g.dy}px;--d:${n}" tabindex="-1"><span class="orb"><span class="sk-ico"><ha-icon icon="${g.icon}"></ha-icon></span></span><span class="sk-fanl">${g.name}</span></button>`).join("")}</div><div class="sk-fan sk-appfan" id="sk-apps"></div></footer>
       </div>
       <div id="ps-sheetslot"></div>`;
@@ -439,7 +441,11 @@ class PurdySkyCard extends PurdyShellCard {
     this._patch("sk-brand", this._skHas("tab") ? this._skBrand(now) : "");
     this._patch("sk-dock", this._skDock(view));
     this._patch("sk-apps", this._skAppsFan());
+    const rapps = this._skRailApps();
+    this._patch("sk-rapps", rapps);
+    if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-sk-rapps") !== !!rapps) this.toggleAttribute("data-sk-rapps", !!rapps);
     this._skFanAnchors();
+    this._skSidebar();
     this._patch("sk-mini", view === "media" ? "" : this._miniHtml());
 
     if (view === "home") {
@@ -566,6 +572,69 @@ class PurdySkyCard extends PurdyShellCard {
     const list = Array.isArray(this._config && this._config.apps) ? this._config.apps : [];
     const user = this._hass && this._hass.user;
     return list.filter((a) => a && a.name && a.path && !(a.admin && user && user.is_admin === false));
+  }
+
+  /* From the tab tier up the rail carries the apps under the tabs, and a last
+     row opens HA's sidebar (as a drawer once it is always hidden) — the way to
+     everything else HA has, so hiding the sidebar strands nothing. The bar's
+     ☰ goes while this is drawn: one way out, not two. On the desk each app
+     carries one fact (`hint:`), as the tabs do. */
+  _skRailApps() {
+    if (!this._skHas("tab")) return "";
+    const apps = this._skApps();
+    if (!apps.length) return "";
+    const desk = this._skHas("desk");
+    return `<div class="sk-rlbl">Apps</div>` + apps.map((a, n) => {
+      const v = desk ? this._skAppHint(a) : "";
+      return `<button class="sk-db sk-rapp" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-dim)")}"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon><span>${psEsc(a.name)}</span>${
+        v ? `<span class="sk-dv">${psEsc(v)}</span>` : ""}</button>`;
+    }).join("") + `<button class="sk-db sk-rapp sk-rha" type="button" data-skmenu="1"><ha-icon icon="mdi:home-assistant"></ha-icon><span>${desk ? "Home Assistant" : "HA"}</span></button>`;
+  }
+
+  /* `hint:` — an entity id, or a list of them. A thermostat gives its goal; a
+     number (or the sum of several) shows only when it is above zero, with
+     `hint_unit` after it; anything else shows its state, or `hint_attr` of
+     it (a short name where the state is a sentence: a truncated hint is a
+     missing one). A missing reading shows nothing — a nudge, not a gauge. */
+  _skAppHint(a) {
+    const H = this._hass;
+    if (!a || !a.hint || !H) return "";
+    const st = [].concat(a.hint).map((id) => H.states[id]).filter((s) => s && !/^(unknown|unavailable)$/.test(s.state));
+    if (!st.length) return "";
+    if (a.hint_attr) {
+      const v = st[0].attributes ? st[0].attributes[a.hint_attr] : null;
+      return v === null || v === undefined ? "" : String(v).trim();
+    }
+    const cl = st.find((s) => s.entity_id.startsWith("climate."));
+    if (cl) {
+      const t = Number(cl.attributes.temperature);
+      return Number.isFinite(t) && cl.attributes.temperature !== null ? Math.round(t) + "°" + (a.hint_unit || "") : "";
+    }
+    const nums = st.map((s) => Number(s.state));
+    if (nums.every((x) => Number.isFinite(x))) {
+      const sum = nums.reduce((p, x) => p + x, 0);
+      return sum > 0 ? Math.round(sum) + (a.hint_unit || "") : "";
+    }
+    const s = String(st[0].state).trim();
+    return /^(none|nothing\b.*|)$/i.test(s) ? "" : s;
+  }
+
+  /* `ha_sidebar: hidden` — HA's own "Always hide the sidebar" (Profile; a
+     per-browser setting), switched on the first time a wide Skylight opens in
+     a browser. Then no page docks it and every app's ☰ opens it as a drawer.
+     Once per browser: turning it back off in Profile sticks. */
+  _skSidebar() {
+    const H = this._hass;
+    if (this._skSbDone || !H || (this._config || {}).ha_sidebar !== "hidden" || !this._skHas("tab")) return;
+    this._skSbDone = true;
+    if (H.dockedSidebar === "always_hidden") return;
+    try {
+      if (window.localStorage.getItem("purdy-sky-sidebar") === "hidden") return;
+      window.localStorage.setItem("purdy-sky-sidebar", "hidden");
+    } catch (e) { /* no storage: once per page load instead */ }
+    const ev = new Event("hass-dock-sidebar", { bubbles: true, composed: true });
+    ev.detail = { dock: "always_hidden" };
+    this.dispatchEvent(ev);
   }
 
   /* One arc out of the right-hand slot: 162° round to 95°, the radius

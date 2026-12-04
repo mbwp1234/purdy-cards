@@ -11573,7 +11573,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const loose = block.split('\n').filter((l) => /^\s+\.[a-z]/.test(l)).map((l) => l.trim().split(/[ ,{:]/)[0]);
     const tierOnly = ['.sk-dv', '.sk-orb', '.sk-cols', '.sk-col', '.sk-pin', '.sk-pin.stuck', '.sk-climcols.n2', '.sk-mediacols.n2', '.sk-facehd',
       '.sk-sysbody', '.sk-sysbody.pg-docker', '.sk-sysbody.pg-storage', '.sk-hweek', '.sk-jwk', '.sk-jr', '.sk-cols.n2', '.sk-cols.n3',
-      '.sk-orb.sky-dawn', '.sk-orb.sky-day', '.sk-orb.sky-dusk', '.sk-orb.sky-night', '.sk-orb.sky-night i'];
+      '.sk-rapps', '.sk-rlbl', '.sk-orb.sky-dawn', '.sk-orb.sky-day', '.sk-orb.sky-dusk', '.sk-orb.sky-night', '.sk-orb.sky-night i'];
     const bad = loose.filter((x) => tierOnly.indexOf(x) < 0);
     if (bad.length) console.log('    ungated: ' + bad.join(' '));
     return loose.length > 10 && !bad.length;
@@ -12186,6 +12186,52 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     return ds.length === 4 && all === 5 && apart && ds.every((d) => d[1] < -60) && ds[0][0] < ds[3][0] && /--c:#E8743B/.test(f) &&
       /this\._skFan\(false\);\s*if \(a\) pcNavigate\(this, String\(a\.path\)\)/.test(skSrc);
   });
+  check('the rail carries the apps from the tab tier up, then a row that opens HA\'s sidebar; never on the phone', () => {
+    const c = skCfg(); c.apps = [{ name: 'Climate', icon: 'mdi:thermostat', path: '/gttc', color: '#E8743B' }, { name: 'School', path: '/s', admin: true }];
+    const p = new SK(); p.setConfig(c); const h = d2Hass(); h.user = { is_admin: false }; p._hass = h;
+    const phone = p._skRailApps();
+    p._skSize(800); const tab = p._skRailApps();
+    p._skSize(1600); const desk = p._skRailApps();
+    const bare = new SK(); bare.setConfig(skCfg()); bare._hass = d2Hass(); bare._skSize(1600);
+    return phone === '' && bare._skRailApps() === '' && /data-skapp="0"/.test(tab) && !/data-skapp="1"/.test(tab) && /--c:#E8743B/.test(tab) &&
+      /data-skmenu="1"><ha-icon icon="mdi:home-assistant">/.test(desk) && /class="sk-rlbl">Apps</.test(desk) &&
+      /<nav class="sk-rapps" id="sk-rapps"/.test(skSrc) && /this\._patch\("sk-rapps", rapps\)/.test(skSrc);
+  });
+  check('an app hint: a thermostat\'s goal, a sum only above zero, a state; nothing for a missing reading, and only on the desk', () => {
+    const p = new SK(); p.setConfig(skCfg()); const h = d2Hass(); p._hass = h;
+    h.states['climate.x'] = { entity_id: 'climate.x', state: 'heat', attributes: { temperature: 69.6 } };
+    h.states['sensor.a'] = { entity_id: 'sensor.a', state: '2', attributes: {} };
+    h.states['sensor.b'] = { entity_id: 'sensor.b', state: '1', attributes: {} };
+    h.states['sensor.z'] = { entity_id: 'sensor.z', state: '0', attributes: {} };
+    h.states['sensor.d'] = { entity_id: 'sensor.d', state: 'Tacos', attributes: { short: 'Taco night' } };
+    h.states['sensor.n'] = { entity_id: 'sensor.n', state: 'Nothing planned', attributes: {} };
+    h.states['sensor.u'] = { entity_id: 'sensor.u', state: 'unavailable', attributes: {} };
+    const H = (hint, hint_unit) => p._skAppHint({ hint, hint_unit });
+    const c = skCfg(); c.apps = [{ name: 'Kitchen', path: '/k', hint: 'sensor.d' }];
+    const q = new SK(); q.setConfig(c); q._hass = h; q._skSize(800); const tab = q._skRailApps(); q._skSize(1600); const desk = q._skRailApps();
+    return H('climate.x', ' goal') === '70° goal' && H(['sensor.a', 'sensor.b'], ' due') === '3 due' && H('sensor.z', ' due') === '' &&
+      H('sensor.d') === 'Tacos' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'short' }) === 'Taco night' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'nope' }) === '' && H('sensor.n') === '' && H('sensor.u') === '' && H('sensor.missing') === '' && H(undefined) === '' &&
+      !/sk-dv/.test(tab) && /<span class="sk-dv">Tacos<\/span>/.test(desk);
+  });
+  check('ha_sidebar: hidden switches HA to always-hidden once per browser, from the tab tier up only', () => {
+    const store = {}; const ls = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+    const had = globalThis.window && globalThis.window.localStorage; if (globalThis.window) globalThis.window.localStorage = ls;
+    try {
+      const mk = () => { const c = skCfg(); c.ha_sidebar = 'hidden'; const p = new SK(); p.setConfig(c); p._hass = d2Hass(); p._fired = []; p.dispatchEvent = (e) => p._fired.push(e); return p; };
+      const a = mk(); a._skSidebar(); const phone = a._fired.length;
+      a._skSize(1600); a._skSidebar(); a._skSidebar();
+      const ev = a._fired[0];
+      const b = mk(); b._skSize(1600); b._skSidebar();
+      const c2 = mk(); c2._hass.dockedSidebar = 'always_hidden'; delete store['purdy-sky-sidebar']; c2._skSize(1600); c2._skSidebar();
+      const off = new SK(); off.setConfig(skCfg()); off._hass = d2Hass(); off._fired = []; off.dispatchEvent = (e) => off._fired.push(e); off._skSize(1600); off._skSidebar();
+      return phone === 0 && a._fired.length === 1 && ev.type === 'hass-dock-sidebar' && ev.detail.dock === 'always_hidden' && /new Event\("hass-dock-sidebar", \{ bubbles: true, composed: true \}\)/.test(skSrc) &&
+        b._fired.length === 0 && c2._fired.length === 0 && off._fired.length === 0;
+    } finally { if (globalThis.window) globalThis.window.localStorage = had; }
+  });
+  check('the bar\'s menu button steps aside while the rail carries the apps', () => {
+    const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
+    return /:host\(\[data-sk-menu\]:not\(\[data-sk-rapps\]\)\) \.sk-view/.test(css) && /this\.toggleAttribute\("data-sk-rapps", !!rapps\)/.test(skSrc);
+  });
   check('only one fan opens at a time, and each anchors over its own slot', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
     const attrs = {}; p.setAttribute = (k, v) => { attrs[k] = v; }; p.removeAttribute = (k) => { delete attrs[k]; }; p.getAttribute = (k) => attrs[k] ?? null; p.toggleAttribute = () => {};
@@ -12791,7 +12837,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
   check('the menu button is mounted in the bar, before the title', /<div class="sk-barrow"><button class="sk-menu"[^>]*data-skmenu="1"[\s\S]*?<div class="sk-bart"/.test(core));
   check('the menu button is BOUND and fires HA\'s own toggle event', /_each\("\[data-skmenu\]"[\s\S]{0,200}hass-toggle-menu", \{ bubbles: true, composed: true/.test(core));
-  check('the menu is opt-in: hidden unless the host carries data-sk-menu', /\.sk-menu \{ display: none;/.test(css) && /:host\(\[data-sk-menu\]\) \.sk-menu \{ display: grid; \}/.test(css));
+  check('the menu is opt-in: hidden unless the host carries data-sk-menu', /\.sk-menu \{ display: none;/.test(css) && /:host\(\[data-sk-menu\]:not\(\[data-sk-rapps\]\)\) \.sk-menu \{ display: grid; \}/.test(css));
   check('only menu: true turns it on', /toggleAttribute\("data-sk-menu", \(config \|\| \{\}\)\.menu === true\)/.test(core));
 }
 
