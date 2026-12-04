@@ -11831,6 +11831,12 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       ids.forEach((id, i) => { if (saved[i]) st[id] = saved[i]; else delete st[id]; });
     }
   })());
+  check('an open fan frosts the page behind it, in each theme\'s own ground', (() => {
+    const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
+    const base = (css.match(/\.sk-fanx \{[^}]*\}/) || [''])[0];
+    const light = (css.match(/:host\(\[data-sk-theme="light"\]\) \.sk-fanx \{[^}]*\}/) || [''])[0];
+    return /backdrop-filter: blur\(1\dpx\)/.test(base) && /rgba\(6,8,14,\.6\d\)/.test(base) && /rgba\(236,239,245,\.6\d\)/.test(light);
+  })());
   check('the lake chart reads back through the shell scrub, not a sideways scroller', (() => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
     const lk = fs.readFileSync(new URL('../src/88f-sky-lake.js', import.meta.url), 'utf8');
