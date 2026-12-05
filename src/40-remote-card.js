@@ -1028,6 +1028,8 @@ class PurdyRemoteCard extends PcBaseCard {
         .apps::-webkit-scrollbar { display: none; }
         .apps.wrap { flex-wrap: wrap; overflow: visible; }
         .apps.wrap .app { flex: 1 0 64px; }
+        .apps.grid { display: grid; grid-template-columns: repeat(var(--apps-n, 4), minmax(0, 1fr)); overflow: visible; }
+        .apps.grid .app { min-width: 0; width: auto; }
         .app {
           /* Sized so FIVE tiles and the edge of a sixth sit in the strip, which
              is the count the mockup draws — the partly-visible tile is the only
@@ -1220,7 +1222,7 @@ class PurdyRemoteCard extends PcBaseCard {
               : '<ha-icon icon="mdi:television"></ha-icon>'}</div>
           <div class="grow">
             <div class="t trunc">${on ? (app && app !== "Idle" ? app : "Home screen") : "Off"}</div>
-            <div class="s trunc">${t.name}${on && srcNow ? " · " + srcNow : ""}</div>
+            ${!on && tvs.length > 1 ? "" : `<div class="s trunc">${t.name}${on && srcNow ? " · " + srcNow : ""}</div>`}
           </div>
           <button class="pwr ${on ? "" : "off"}" type="button" id="pwr" aria-label="Power">
             <ha-icon icon="mdi:power"></ha-icon>
@@ -1236,7 +1238,7 @@ class PurdyRemoteCard extends PcBaseCard {
           ${/* `apps_wrap: true` for a surface driven by a mouse: a wheel
                 scrolls vertically and cannot reach a sideways strip, so on the
                 desk the seventh tile sat cut in half at the edge for good. */""}
-          <div class="apps${this._config.apps_wrap ? " wrap" : ""}" id="apps">
+          <div class="apps${this._config.apps_grid ? " grid" : this._config.apps_wrap ? " wrap" : ""}" id="apps"${this._config.apps_grid ? ` style="--apps-n:${Number(this._config.apps_grid) || 4}"` : ""}>
             ${apps.map((a) => `
               <button class="app ${on && a.name && app === a.name ? "live" : ""}"
                       type="button" data-app="${a.activity}">
@@ -1245,7 +1247,7 @@ class PurdyRemoteCard extends PcBaseCard {
               </button>`).join("")}
           </div>`}
 
-        ${!on ? `<div class="off-note">${t.name} is off. Tap an app to turn it on and open it.</div>` : `
+        ${!on ? (apps.length ? "" : `<div class="off-note">${t.name} is off.</div>`) : `
           <div class="padwrap">
             <div class="pad" id="pad" tabindex="0" role="group" aria-label="Navigation trackpad">
               <div class="arw u"><ha-icon icon="mdi:chevron-up"></ha-icon></div>

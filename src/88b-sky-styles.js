@@ -311,6 +311,15 @@ const SK_STYLES = `
       .sk-vcap { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--ps-track); overflow: hidden; }
       .sk-vcap i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--sk-truck); }
       .sk-vcap.none { background-image: repeating-linear-gradient(135deg, var(--ps-track) 0 2px, transparent 2px 6px); }
+      /* Home's garage card: a thumbnail row per vehicle (2026-12-05); fuel and
+         tyres are on the vehicle's page. */
+      #sk-c-truck .sk-vcol { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+      #sk-c-truck .sk-vcol > * { grid-column: 2; }
+      #sk-c-truck .sk-vcol > .sk-vart { grid-column: 1; grid-row: 1 / span 3; height: 56px; min-height: 0; aspect-ratio: auto; border-radius: var(--pc-r-md); }
+      #sk-c-truck .sk-vfuel, #sk-c-truck .sk-vtires { display: none; }
+      #sk-c-truck .sk-vnum { margin: 0; }
+      #sk-c-truck .sk-vnum.nolog > span { display: none; }
+      #sk-c-truck .sk-vnum b, #sk-c-truck .sk-vnum.nolog b { font-size: var(--pc-fs-2xl); }
       .sk-vtires { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ps-track); font-size: var(--pc-fs-sm); font-weight: 600; color: var(--ps-muted); }
       .sk-vtires svg { flex: none; }
       .sk-vtires .warn { color: var(--ps-warn); }
@@ -718,6 +727,14 @@ const SK_STYLES = `
       .sk-dialc.big b { font-size: var(--pc-fs-5xl); font-weight: 200; line-height: 1; }
       .sk-dialc.big b sup { font-size: .42em; vertical-align: top; }
       .sk-rooms { display: flex; flex-direction: column; margin-top: 12px; }
+      .sk-rstrip { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+      .sk-rstrip .rc { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 8px; border-radius: var(--pc-r-md); background: var(--pc-fill-1); }
+      .sk-rstrip .sw { width: 6px; height: 6px; border-radius: 3px; background: var(--c); }
+      .sk-rstrip b { font-size: var(--pc-fs-md); font-weight: 620; font-variant-numeric: tabular-nums; }
+      .sk-rstrip small { font-size: var(--pc-fs-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ps-dim); white-space: nowrap; }
+      .sk-rstrip .rc.off { background: repeating-linear-gradient(135deg, var(--pc-fill-2) 0 5px, transparent 5px 10px); }
+      .sk-rstrip .rc.off .sw { background: transparent; border: 1px dashed var(--ps-dim); }
+      .sk-rstrip .rc.off b { color: var(--ps-dim); }
       .sk-crow { display: grid; grid-template-columns: 10px minmax(0, 1fr) 72px 48px; align-items: center; gap: 10px; height: 32px; }
       .sk-crow .sw, .sk-room .sw { width: 8px; height: 8px; border-radius: 4px; background: var(--c); }
       .sk-crow .sw.off, .sk-room .sw.off { background: transparent; border: 1.5px dashed var(--ps-dim); }
@@ -792,6 +809,17 @@ const SK_STYLES = `
       .sk-pile { display: flex; margin-right: 2px; }
       .sk-pile img, .sk-pile i { width: 26px; height: 26px; border-radius: 9px; border: 2px solid var(--sk-card); margin-left: -10px; object-fit: cover; background: var(--sk-card2); }
       .sk-player { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+      /* Phone: the art beside the title and transport, not a screen-wide
+         square above them (2026-12-05). */
+      :host(:not([data-sk-w~="tab"])) .sk-player { display: grid; grid-template-columns: 108px minmax(0, 1fr); column-gap: 14px; row-gap: 12px; align-items: center; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > * { grid-column: 1 / -1; min-width: 0; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > #sk-art { grid-column: 1; grid-row: 1 / span 2; width: 108px; border-radius: 22px; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > .sk-trk, :host(:not([data-sk-w~="tab"])) .sk-player > .sk-transport { grid-column: 2; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > .sk-trk { padding: 0; align-self: end; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > .sk-trk b, :host(:not([data-sk-w~="tab"])) .sk-player > .sk-trk small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      :host(:not([data-sk-w~="tab"])) .sk-player > .sk-transport { justify-content: flex-start; gap: 20px; align-self: start; }
+      :host(:not([data-sk-w~="tab"])) .sk-player .sk-art.big .sk-eq { right: 10px; bottom: 10px; height: 22px; }
+      .sk-vlive { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 4px; vertical-align: middle; background: var(--sk-media); box-shadow: 0 0 6px var(--sk-media); }
       .sk-trk { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
       .sk-trk > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .sk-trk b { font-size: var(--pc-fs-2xl); font-weight: 650; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -807,6 +835,9 @@ const SK_STYLES = `
       .sk-ladder i { flex: 1; border-radius: 3px; background: var(--ps-track); transition: background .12s; }
       .sk-ladder i.on { background: var(--sk-media); }
       .sk-volv { min-width: 30px; text-align: right; font-weight: 650; font-size: var(--pc-fs-xl); font-variant-numeric: tabular-nums; }
+      .sk-lights.two .pl-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .sk-lights.two .pl-rows > * { grid-column: 1 / -1; margin: 0; }
+      .sk-lights.two .pl-rows > .pl-row.half { grid-column: auto; }
       .sk-rms { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; }
       .sk-rm { height: 76px; border-radius: 22px; background: var(--sk-card); border: 1px solid var(--sk-edge); box-shadow: var(--sk-shadow); padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
       .sk-rm .n { font-weight: 650; font-size: var(--pc-fs-md); }
@@ -1090,6 +1121,9 @@ const SK_STYLES = `
          with nothing beside it. */
       :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-needs { order: 0; }
       :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-now   { grid-column: 1 / -1; order: 1; }
+      /* What needs you and what is playing share a row when both are up. */
+      :host([data-sk-w~="desk"]) .sk-homecards:has(> #sk-c-needs) > #sk-c-now { grid-column: span 7; }
+      :host([data-sk-w~="desk"]) .sk-homecards:has(> #sk-c-now) > #sk-c-needs { grid-column: span 5; }
       :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-joel  { grid-column: span 7; order: 2; display: flex; flex-direction: column; }
       :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-clim  { grid-column: span 5; order: 3; display: flex; flex-direction: column; }
       :host([data-sk-w~="desk"]) .sk-homecards > #sk-c-truck { order: 4; }

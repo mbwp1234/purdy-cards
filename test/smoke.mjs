@@ -1385,10 +1385,12 @@ check('off media player reads as off', rc._isOn({media_player:'media_player.br',
 rc._touched = true; rc._sel = 1; rc._render();
 const rh2 = rc.shadowRoot.innerHTML;
 check('an off TV puts the pad and the transport away',
-  rh2.includes('is off') && !rh2.includes('id="pad"') && !rh2.includes('MEDIA_PLAY_PAUSE'));
-check('an off TV still offers every app, and says what tapping one does',
+  />Off</.test(rh2) && !rh2.includes('id="pad"') && !rh2.includes('MEDIA_PLAY_PAUSE'));
+/* v1.135.0: the off-note restated the label above the apps, and the set's
+   name under "Off" restated the selector above it. */
+check('an off TV still offers every app, and says once what tapping one does',
   rh2.includes('data-app="com.netflix.ninja"') && rh2.includes('Turn on and open') &&
-  rh2.includes('turn it on and open it'));
+  !rh2.includes('turn it on and open it') && !rh2.includes('class="off-note"'));
 
 /* Every control answers a thumb. A key with no click is why a glass remote
    feels dead — the buzz is what lets you keep your eyes on the television. */
@@ -5186,6 +5188,11 @@ check('a finished washer raises a row', (() => {
   return /ps-cwneed warn/.test(h) && /has finished/.test(h) && /data-sheet="crew"/.test(h);
 })());
 
+check('a full dirty tank carries the Emptied button on its own row', (() => {
+  const h = mkCrew({ 'sensor.dirty': { state: '100', attributes: {} } })._secCrew(crewAlertCfg);
+  return /Dirty tank full/.test(h) && /class="ps-cwact" type="button" data-crewact="input_button\.press" data-target="input_button\.emptied"/.test(h);
+})());
+
 check('a full waste drawer raises a row and a very full one is critical', (() => {
   const at88 = mkCrew({ 'sensor.drawer': { state: '88', attributes: {} } })._secCrew(crewAlertCfg);
   const at97 = mkCrew({ 'sensor.drawer': { state: '97', attributes: {} } })._secCrew(crewAlertCfg);
@@ -5197,8 +5204,7 @@ check('a full waste drawer raises a row and a very full one is critical', (() =>
    are cleared by walking to the machine. */
 check('a full dirty tank raises a row, and says it is an estimate', (() => {
   const h = mkCrew({ 'sensor.dirty': { state: '85', attributes: {} } })._secCrew(crewAlertCfg);
-  return /ps-cwneed warn/.test(h) && /Empty Jeeves/.test(h) && /dirty water/.test(h)
-    && /85% full/.test(h) && /6 washes/.test(h);
+  return /ps-cwneed warn/.test(h) && /Dirty tank 85%/.test(h) && /Jeeves · 6 washes/.test(h);
 })());
 check('an overflowing dirty tank is critical', (() =>
   /ps-cwneed bad/.test(mkCrew({ 'sensor.dirty': { state: '100', attributes: {} } })
@@ -12038,10 +12044,20 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       /data-sktoggle="light\.nl"/.test(awake) && !/data-skarm=/.test(awake);
   });
   check('an armed tap can toggle as well as press', /if \(el\.dataset\.sktog\) this\._hass\.callService\(el\.dataset\.sktog\.split/.test(skSrc));
+  /* v1.135.0 */
+  check('a room read through its fallback draws as missing on the phone strip', () => {
+    const rooms = [{ r: { name: 'Living Room' }, t: 71.2, col: '#f00' }, { r: { name: 'Kitchen' }, t: 72.5, via: 'thermostat', col: '#0f0' }];
+    const html = sk._skRoomsHome(rooms);
+    return /sk-rstrip/.test(html) && /<b>71\.2°<\/b><small>Living<\/small>/.test(html) && /rc off[^>]*><span class="sw"><\/span><b>—<\/b><small>Kitchen/.test(html) && !/72\.5/.test(html);
+  });
+  check('a held light row keeps its width: half is decided by the snapshot, not by .on', () =>
+    /_lightHalf && this\._lightHalf\.has\(l\.id\)/.test(fs.readFileSync(new URL('../src/76-shell-lights.js', import.meta.url), 'utf8')) &&
+    /\.pl-row\.half \{ grid-column: auto; \}/.test(SK.styles) && !/pl-row:not\(\.on\)/.test(SK.styles));
   check('two paused rooms read "2 paused", never "2 playing"', () => {
     const p = sk._skPlayingChip([{ st: { state: 'paused' } }, { st: { state: 'paused' } }]);
     const q = sk._skPlayingChip([{ st: { state: 'playing' } }, { st: { state: 'paused' } }]);
-    return /2 paused/.test(p) && !/playing/.test(p) && /1 playing/.test(q);
+    const one = sk._skPlayingChip([{ st: { state: 'playing' } }]);
+    return /2 paused/.test(p) && !/playing/.test(p) && /1 playing/.test(q) && one === '';
   });
   /* ---- the Joel pages (v1.105.0) ---- */
   const jSrc = fs.readFileSync(new URL('../src/88e-sky-joel.js', import.meta.url), 'utf8');
@@ -12442,7 +12458,11 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const s2 = new SK(); s2.setConfig(c);
     const h = d2Hass(); h.states['light.nl'] = { state: 'on', attributes: { brightness: 10 } };
     s2._hass = h;
-    return /<b>1<\/b><small>on<\/small>/.test(s2._skTiles()) && /1 of 1 on/.test(s2._lightChip(s2._lightList(s2._skSec('lights'))));
+    /* v1.135.0: the night light counts — "0 · All off" under a glowing lamp
+       was the tile telling a lie — and the House chip counts it too. */
+    const t = s2._skTiles(), ch = s2._skLightChip(s2._lightList(s2._skSec('lights')));
+    const n = (t.match(/<b>(\d+)<\/b><small>on<\/small>/) || [])[1];
+    return n && ch.includes(`>${n} on<`) && /Night light/.test(t);
   });
   check('a tile label wraps rather than truncating', /\.sk-tlab \{[^}]*overflow-wrap: anywhere/.test(SK.styles) && !/\.sk-tlab \{[^}]*text-overflow/.test(SK.styles));
   /* v1.113.1: Joel's Weeks rows took .sk-tl, the Home tiles' label class, and

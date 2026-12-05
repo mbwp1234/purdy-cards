@@ -199,14 +199,31 @@ Object.assign(PurdySkyCard.prototype, {
   },
 
   _skSpark(r, W, H) {
-    if (r.t == null && !r.via) return `<span class="sk-spk hatch" style="width:${W}px;height:${H}px" role="img" aria-label="No reading"></span>`;
+    if (r.t == null || r.via) return `<span class="sk-spk hatch" style="width:${W}px;height:${H}px" role="img" aria-label="No reading"></span>`;
     const pts = this._skHist(r.r.temp);
     if (!pts) return `<span class="sk-spk none" style="width:${W}px;height:${H}px" role="img" aria-label="No history"></span>`;
     const poly = pcSparkPoly(pcDownsample(pts, 28), W, H, 3, null, null);
     return `<svg class="sk-spk" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline fill="none" stroke="${r.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/></svg>`;
   },
 
+  /* Home's rooms. The phone gets one strip of five cells (2026-12-05) — the
+     sparklines live in the Climate app — and the desk keeps the list. A room
+     reading through its fallback (the thermostat) is NOT that room's
+     reading: the bell already said Kitchen was offline while this row read
+     72.5° off the hallway, so it draws as missing, hatched. */
+  _skRoomsHome(rooms) {
+    if (this._skHas("desk")) {
+      return `<div class="sk-rooms">${rooms.map((x) => `<div class="sk-crow" style="--c:${x.col}"><span class="sw${x.t == null || x.via ? " off" : ""}"></span><span class="nm">${psEsc(x.r.name)}</span>${this._skSpark(x, 72, 22)}${this._skRoomVal(x)}</div>`).join("")}</div>`;
+    }
+    return `<div class="sk-rstrip" style="--n:${rooms.length}">${rooms.map((x) => {
+      const off = x.t == null || !!x.via;
+      const nm = x.r.short || String(x.r.name || "").split(/[\s']/)[0];
+      return `<div class="rc${off ? " off" : ""}" style="--c:${x.col}"><span class="sw"></span><b>${off ? "—" : x.t.toFixed(1) + "°"}</b><small>${psEsc(nm)}</small></div>`;
+    }).join("")}</div>`;
+  },
+
   _skRoomVal(r) {
+    if (r.via) return `<span class="sk-rv off">offline</span>`;
     if (r.t == null) return `<span class="sk-rv off">${r.offSince ? "offline" : "—"}</span>`;
     return `<span class="sk-rv">${r.t.toFixed(1)}°</span>`;
   },
@@ -229,7 +246,7 @@ Object.assign(PurdySkyCard.prototype, {
           <div class="st3"><b>${spread == null ? "—" : spread.toFixed(1) + "°"}</b><span>Room spread</span></div>
         </div>
       </div>
-      <div class="sk-rooms">${rooms.map((x) => `<div class="sk-crow" style="--c:${x.col}"><span class="sw${x.t == null ? " off" : ""}"></span><span class="nm">${psEsc(x.r.name)}</span>${this._skSpark(x, 72, 22)}${this._skRoomVal(x)}</div>`).join("")}</div>`;
+      ${this._skRoomsHome(rooms)}`;
   },
 
   /* With `app:` the card is Climate's whole presence on the dashboard, so it
@@ -255,7 +272,7 @@ Object.assign(PurdySkyCard.prototype, {
       </div>
       ${strip ? `<div class="sk-hstrip">${strip}</div>` : ""}
       ${this._holdHtml(sec)}
-      <div class="sk-rooms">${rooms.map((x) => `<div class="sk-crow" style="--c:${x.col}"><span class="sw${x.t == null ? " off" : ""}"></span><span class="nm">${psEsc(x.r.name)}</span>${this._skSpark(x, 72, 22)}${this._skRoomVal(x)}</div>`).join("")}</div>`;
+      ${this._skRoomsHome(rooms)}`;
   },
 
   _skClimate() {
@@ -432,9 +449,24 @@ Object.assign(PurdySkyCard.prototype, {
         ${this._skPlayingChip(live)}</div>${rows.join("")}`;
   },
 
+  _lightsBodyHalf(lsec, lights, half) {
+    this._lightHalf = half;
+    try { return this._lightsBody(lsec, lights); } finally { this._lightHalf = null; }
+  },
+
+  /* Skylight counts every lit light, the guarded one too, so this chip, the
+     Home tile and the rail say the same number (2026-12-05). */
+  _skLightChip(lights) {
+    const on = lights.filter((l) => l.on && !l.gone).length;
+    const dead = this._lightDead(lights);
+    const tail = dead ? ` · ${dead} offline` : "";
+    return on ? `<span class="ps-chip lit">${on} on${tail}</span>` : `<span class="ps-chip">All off${tail}</span>`;
+  },
+
   /* Paused is not playing: two paused rooms read "2 paused", not "2 playing". */
   _skPlayingChip(live) {
-    if (!live.length) return "";
+    /* One live player is the row under the header; the chip said it twice. */
+    if (live.length < 2) return "";
     const n = live.filter((x) => x.st.state === "playing").length;
     return n ? `<span class="ps-chip good"><span class="ps-dot"></span>${n} playing</span>` : `<span class="ps-chip">${live.length} paused</span>`;
   },
@@ -505,7 +537,7 @@ Object.assign(PurdySkyCard.prototype, {
       const pv = st && st.attributes.volume_level != null ? st.attributes.volume_level : null;
       const active = p.entity === target, joined = groupIds.indexOf(p.entity) >= 0;
       return `<div class="ps-vrow ${active ? "on" : ""} ${joined ? "joined" : ""}">
-          <button class="ps-vname" type="button" data-pick="${psEsc(p.entity)}" aria-pressed="${active}">${psEsc(p.name)}</button>
+          <button class="ps-vname" type="button" data-pick="${psEsc(p.entity)}" aria-pressed="${active}">${psEsc(p.name)}${st && st.state === "playing" ? `<span class="sk-vlive" aria-label="playing"></span>` : ""}</button>
           ${pv == null ? `<span class="sk-novol">no volume reported</span>` : `<input class="ps-vol" type="range" min="0" max="100" step="1" value="${Math.round(pv * 100)}" data-vol="${psEsc(p.entity)}" aria-label="${psEsc(p.name)} volume" />`}
           <span class="ps-vnum">${pv == null ? "—" : Math.round(pv * 100)}</span>
           ${active ? `<span class="ps-jspace"></span>` : `<button class="ps-jb ${joined ? "on" : ""}" type="button" data-join="${psEsc(p.entity)}" aria-pressed="${joined}"
@@ -527,9 +559,8 @@ Object.assign(PurdySkyCard.prototype, {
         ${this._queueHtml()}
         ${this._note ? `<div class="ps-toast">${psEsc(this._note)}</div>` : ""}
       </div>
-      <div class="sk-rms">${roomsGrid}</div>
       <div class="sk-card sk-pad">
-        <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-media)"><ha-icon icon="mdi:speaker-multiple"></ha-icon></span><span class="sk-hn">Every room</span>
+        <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-media)"><ha-icon icon="mdi:speaker-multiple"></ha-icon></span><span class="sk-hn">Rooms</span>
           ${groupIds.length ? `<span class="ps-chip">${groupIds.length + 1} grouped</span>` : ""}</div>${levels}</div>
       <div class="sk-card sk-pad">
         <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-media)"><ha-icon icon="mdi:magnify"></ha-icon></span><span class="sk-hn">Find something</span></div>
@@ -551,10 +582,24 @@ Object.assign(PurdySkyCard.prototype, {
     const P = {};
     const lsec = this._skSec("lights");
     if (lsec) {
-      const lights = this._lightList(lsec);
+      /* Lit rooms first (2026-12-05). The order is taken when the House tab
+         is opened and held while you are on it, so a row you tap on does not
+         jump to the top from under your thumb. */
+      const all = this._lightList(lsec);
+      /* Which rows pack two-up is decided at the same moment and held too —
+         keyed on .on, a drag (which paints .on) would widen the row under it. */
+      const fresh = () => ({
+        ids: all.filter((l) => l.on && !l.gone).concat(all.filter((l) => !(l.on && !l.gone))).map((l) => l.id),
+        half: new Set(all.filter((l) => !l.on && !l.gone && !this._lightSub(l)).map((l) => l.id)) });
+      let ord;
+      if (this._skTab === "house" && !this._mode) ord = this._skLOrd || (this._skLOrd = fresh());
+      else { this._skLOrd = null; ord = fresh(); }
+      const lights = all.slice().sort((a, b) => ord.ids.indexOf(a.id) - ord.ids.indexOf(b.id));
       if (lights.length) {
-        parts.push(P.lights = this._skCard("lights", `<div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-lamp)"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span><span class="sk-hn">Lights</span>${this._lightChip(lights)}</div>
-          <div class="sk-lights">${this._lightsBody(lsec, lights)}</div>`, null, "sk-pad"));
+        /* On the phone the tab is the title and the rows are the count. */
+        const hd = this._skHas("tab") ? `<div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-lamp)"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span><span class="sk-hn">Lights</span>${this._skLightChip(lights)}</div>` : "";
+        parts.push(P.lights = this._skCard("lights", `${hd}
+          <div class="sk-lights two">${this._lightsBodyHalf(lsec, lights, ord.half)}</div>`, null, "sk-pad"));
       }
     }
     const crew = this._skSec("crew");

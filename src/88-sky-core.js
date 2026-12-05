@@ -756,7 +756,7 @@ class PurdySkyCard extends PurdyShellCard {
       if (on) out.media = `${on.name} TV`;
     }
     const lsec = this._skSec("lights");
-    if (lsec) out.house = `${this._lightList(lsec).filter((l) => l.on && !l.cfg.protect && !l.gone).length} lit`;
+    if (lsec) out.house = `${this._lightList(lsec).filter((l) => l.on && !l.gone).length} lit`;
     return out;
   }
 
@@ -1029,7 +1029,7 @@ class PurdySkyCard extends PurdyShellCard {
       const tiles = this._skTiles();
       if (tiles) {
         const lsec = this._skSec("lights");
-        const on = lsec ? this._lightList(lsec).filter((l) => l.on && !l.cfg.protect && !l.gone).length : 0;
+        const on = lsec ? this._lightList(lsec).filter((l) => l.on && !l.gone).length : 0;
         out.push(`<div class="sk-tiles" id="sk-c-tiles" data-skc="tiles" data-pill="mdi:lightbulb-outline|${on} on|house|var(--sk-lamp)">${tiles}</div>`);
         pills.push({ key: "tiles", icon: "mdi:lightbulb-outline", text: `${on} on`, tab: "house", color: "var(--sk-lamp)" });
       }
@@ -1354,10 +1354,12 @@ class PurdySkyCard extends PurdyShellCard {
     const lsec = this._skSec("lights");
     if (lsec) {
       const ls = this._lightList(lsec);
-      /* Counted the way the Lights chip counts — a guarded light (the night
-         light) and a lamp that is gone are not "on" — so the tile and the
-         House tab cannot say 3 and 2 about the same rooms. */
-      const lit = ls.filter((l) => l.on && !l.cfg.protect && !l.gone);
+      /* Every light that is on, the guarded one included (2026-12-05): with
+         only the night light lit the tile said "0 · All off" over a lamp that
+         was glowing. One lit light is named with its level. */
+      const lit = ls.filter((l) => l.on && !l.gone);
+      const litLab = lit.length === 1 ? `${lit[0].name}${lit[0].dimmable ? ` ${Math.round(lit[0].bri)}%` : ""}`
+        : lit.map((l) => l.name).join(" · ");
       const glow = lit.slice(0, 3).map((l, i) => {
         const rgb = skKelvin(l.kelvin || 2700);
         const at = ["18% 82%", "86% 18%", "60% 60%"][i];
@@ -1368,7 +1370,7 @@ class PurdySkyCard extends PurdyShellCard {
           <span class="sk-trow"><span class="sk-ico" style="--c:var(--sk-lamp)"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span>
             <span class="sk-pips">${ls.map((l) => `<i class="${l.gone ? "x" : l.on ? "on" : ""}" style="--g:rgb(${skKelvin(l.kelvin || 2700)})"></i>`).join("")}</span></span>
           <span class="sk-tv"><b>${lit.length}</b><small>on</small></span>
-          <span class="sk-tlab">${psEsc(lit.map((l) => l.name).join(" · ") || "All off")}</span></button>`);
+          <span class="sk-tlab">${psEsc(litLab || "All off")}</span></button>`);
     }
     const sit = this._skSitTile();
     if (sit) T.sit = sit;
@@ -1389,7 +1391,7 @@ class PurdySkyCard extends PurdyShellCard {
             ring == null ? "" : `<circle cx="22" cy="22" r="${R}" class="fl" stroke-dasharray="${(C * skClamp(ring / 100)).toFixed(1)} ${C.toFixed(1)}"/>`}</svg>
             <ha-icon icon="mdi:robot-vacuum"></ha-icon></span>${worn.length ? `<span class="sk-warn" title="${psEsc(worn[0].label)} ${Math.round(worn[0].v)}%"></span>` : ""}</span>
           <span class="sk-tv">${running && prog != null ? `<b>${Math.round(prog)}</b><small>%</small>` : bat == null ? `<b class="ps-nodata">—</b>` : `<b>${Math.round(bat)}</b><small>%</small>`}</span>
-          <span class="sk-tlab">${psEsc(v.name || "Vacuum")} · ${psEsc(running ? (state === "returning" ? "returning" : "cleaning") : this._humanize(state))}</span></button>`);
+          <span class="sk-tlab">${running && prog != null ? psEsc(v.name || "Vacuum") : "Battery"} · ${psEsc(running ? (state === "returning" ? "returning" : "cleaning") : this._humanize(state).toLowerCase())}</span></button>`);
     }
     const l = crew && crew.litter;
     if (l && (l.waste_drawer || l.litter_level)) {
@@ -1411,7 +1413,7 @@ class PurdySkyCard extends PurdyShellCard {
             m.v != null && m.critical_above != null && m.v >= m.critical_above ? " bad" : m.v != null && m.warn_above != null && m.v >= m.warn_above ? " warn" : ""}"><i style="height:${m.v == null ? 0 : skClamp(m.v / 100) * 100}%"></i></span>`).join("")}</span>
             <span class="sk-ico" style="--c:var(--sk-nas)"><ha-icon icon="mdi:server"></ha-icon></span></span>
           <span class="sk-tv">${arr && arr.v != null ? `<b>${Math.round(arr.v)}</b><small>%</small>` : `<b class="ps-nodata">—</b>`}</span>
-          <span class="sk-tlab">${psEsc(s.name || "Server")} · ${online ? psEsc(pcState(h, (s.docker || {}).running) || "online") : r.ok ? psEsc(String(r.st.state)) : "no data"}</span></button>`);
+          <span class="sk-tlab">${online ? (arr && arr.v != null ? "Array used" : "Online") : `${psEsc(s.name || "Server")} · ${r.ok ? psEsc(String(r.st.state)) : "no data"}`}</span></button>`);
     }
     const lake = this._skLakeTile();
     if (lake) T.lake = lake;
@@ -1457,7 +1459,7 @@ class PurdySkyCard extends PurdyShellCard {
         return;
       }
       const el = document.createElement(tag);
-      const cfg = { bare: true, ...spec.card };
+      const cfg = { bare: true, ...(this._skHas("tab") ? {} : { apps_grid: 4 }), ...spec.card };
       if (!spec.keep_title) cfg.title = "";
       try { el.setConfig(cfg); } catch (e) {
         try { el.setConfig({ ...spec.card }); } catch (e2) {
