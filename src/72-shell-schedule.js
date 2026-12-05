@@ -464,7 +464,9 @@ Object.assign(PurdyShellCard.prototype, {
       const next = blocks.length > 1 ? blocks[(li + 1) % blocks.length] : null;
       const now = cur && cur.effective_temp != null ? psDeg1(cur.effective_temp) : this._schedEffText(b.e);
       l1 = `${psEsc(b.name)} ${psEsc(now)} until ${psEsc(psMinsToClock(b.end))}`;
-      l2 = next ? `then ${psEsc(next.name)} ${psEsc(this._schedEffText(next.e))}` : "the same all day";
+      /* "then Day 70°" under "Day 70° until 10:00 PM" changes nothing. */
+      l2 = !next ? "the same all day" : this._schedEffText(next.e) === now ? ""
+        : `then ${psEsc(next.name)} ${psEsc(this._schedEffText(next.e))}`;
     } else {
       l1 = "Nothing scheduled right now";
       l2 = "";
