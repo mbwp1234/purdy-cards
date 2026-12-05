@@ -1047,6 +1047,9 @@ const PS_STYLES = `
                    padding: 10px 12px; border-radius: var(--pc-r-lg);
                    background: var(--pc-fill-1); border: 1px solid var(--pc-edge); }
       .ps-cwneed + .ps-cwneed { margin-top: 7px; }
+      .ps-cwact { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: var(--pc-r-pill);
+                  border: 1px solid var(--pc-edge); background: var(--pc-fill-2); color: var(--ps-text); font: inherit; font-size: var(--pc-fs-sm); font-weight: 650; cursor: pointer; }
+      .ps-cwact ha-icon { --mdc-icon-size: 16px; }
       .ps-cwneed.warn { background: rgba(242,193,78,.10); border-color: rgba(242,193,78,.28); }
       .ps-cwneed.bad { background: rgba(239,106,106,.10); border-color: rgba(239,106,106,.30); }
       .ps-cwneed.warn .ps-cwbadge ha-icon { color: var(--ps-warn); }

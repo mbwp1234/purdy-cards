@@ -296,7 +296,8 @@ Object.assign(PurdyShellCard.prototype, {
     const dets = l.dimmable
       ? (l.bands ? [33, 66] : [25, 50, 75]).map((x) => `<span class="pl-det" style="left:${x}%"></span>`).join("")
       : "";
-    return `<div class="pl-row${l.on ? " on" : ""}${l.gone ? " na" : ""}${open ? " open" : ""}"
+    const half = !open && this._lightHalf && this._lightHalf.has(l.id);
+    return `<div class="pl-row${l.on ? " on" : ""}${l.gone ? " na" : ""}${open ? " open" : ""}${half ? " half" : ""}"
         data-light="${psEsc(l.id)}" data-dim="${l.dimmable ? 1 : 0}" data-guard="${this._lightGuarded(l.cfg) ? 1 : 0}" data-bands="${l.bands ? 1 : 0}"
         style="${p.lift}">
         <div class="pl-glow" style="background:${p.bg}"></div>${dets}

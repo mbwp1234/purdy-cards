@@ -821,9 +821,10 @@ Object.assign(PurdyShellCard.prototype, {
     const wAbove = v.water_above == null ? 80 : v.water_above;
     if (water.dirty != null && water.dirty >= wAbove) {
       out.push({ icon: "mdi:cup-water", sev: water.dirty >= 100 ? "bad" : "warn",
-        text: `Empty ${v.name || "the vacuum"}'s dirty water`,
-        sub: `${Math.round(water.dirty)}% full${
-          water.washes == null ? "" : ` — ${Math.round(water.washes)} washes`}` });
+        text: water.dirty >= 100 ? "Dirty tank full" : `Dirty tank ${Math.round(water.dirty)}%`,
+        sub: `${v.name || "Vacuum"}${water.washes == null ? "" : ` · ${Math.round(water.washes)} washes`}`,
+        /* Emptying it is the whole fix, so the button is on the row. */
+        act: v.emptied_button ? { label: "Emptied", icon: "mdi:cup-water", svc: "input_button.press", target: v.emptied_button } : null });
     }
     if (water.low === true) {
       out.push({ icon: "mdi:water-alert-outline", sev: "warn",
@@ -877,7 +878,8 @@ Object.assign(PurdyShellCard.prototype, {
             <div class="ps-cwt ps-trunc">${psEsc(n.text)}</div>
             ${n.sub ? `<div class="ps-cwd ps-trunc">${psEsc(n.sub)}</div>` : ""}
           </div>
-          <span class="ps-cv"><svg viewBox="0 0 24 24" class="ps-ico"><path d="M9 5l7 7-7 7"/></svg></span>
+          ${n.act ? `<button class="ps-cwact" type="button" data-crewact="${psEsc(n.act.svc)}" data-target="${psEsc(n.act.target)}"><ha-icon icon="${psEsc(n.act.icon)}"></ha-icon>${psEsc(n.act.label)}</button>`
+            : `<span class="ps-cv"><svg viewBox="0 0 24 24" class="ps-ico"><path d="M9 5l7 7-7 7"/></svg></span>`}
         </div>`).join("");
     }
 

@@ -164,10 +164,13 @@ Object.assign(PurdySkyCard.prototype, {
             <ha-icon icon="${playing ? "mdi:stop" : "mdi:play"}"></ha-icon>${this._armed === "hatch" ? "Stop the Hatch?" : playing ? "Stop Hatch" : "Start Hatch"}</button>` : ""}
         ${sec.light ? this._skJLightBtn(sec, m) : ""}`;
     }
+    /* Between bedtime and wake the day's bar is empty and the night is the
+       news (2026-12-05): Tonight goes first and Today keeps its buttons. */
+    const night = !!(m.nightSession && m.nightSession.active);
     P.today = `<div class="sk-card sk-pad" id="sk-c-jtoday">
         <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-j2)"><ha-icon icon="mdi:white-balance-sunny"></ha-icon></span><span class="sk-hn">Today</span>
           ${done ? `<span class="ps-chip">${done} nap${done > 1 ? "s" : ""} · ${psHM(napMins)}</span>` : ""}${pill}</div>
-        ${this._skJDayRib(N, usual)}
+        ${night ? "" : this._skJDayRib(N, usual)}
         <div class="sk-btnrow">${btns}</div>
       </div>`;
 
@@ -211,7 +214,7 @@ Object.assign(PurdySkyCard.prototype, {
 
     if (this._skHas("wide")) return head + this._skCols([[P.today, P.weeks], [P.night], [P.naps]], "sk-joelcols");
     if (this._skHas("split")) return head + this._skCols([[P.today, P.naps], [P.night, P.weeks]], "sk-joelcols");
-    return head + P.today + P.night + P.naps + P.weeks;
+    return head + (night ? P.night + P.today : P.today + P.night) + P.naps + P.weeks;
   },
 
   _skJLightBtn(sec, m) {
