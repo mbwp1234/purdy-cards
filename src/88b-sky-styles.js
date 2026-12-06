@@ -311,15 +311,26 @@ const SK_STYLES = `
       .sk-vcap { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--ps-track); overflow: hidden; }
       .sk-vcap i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--sk-truck); }
       .sk-vcap.none { background-image: repeating-linear-gradient(135deg, var(--ps-track) 0 2px, transparent 2px 6px); }
-      /* Home's garage card: a thumbnail row per vehicle (2026-12-05); fuel and
-         tyres are on the vehicle's page. */
-      #sk-c-truck .sk-vcol { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+      /* Home's garage card: one full-width row per vehicle (2026-12-06). The
+         74px thumbnails of v1.135.0 piled the service pins into one blob, ran
+         the Kona's mileage off the card and hid "not set up yet", leaving a
+         bare mileage where the other vehicle shows a count. A picture big
+         enough to read the pins on, the number beside it, fuel and tyres on
+         the vehicle's page. */
+      #sk-c-truck .sk-vgrid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      #sk-c-truck .sk-vcol { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 10px 0; }
+      #sk-c-truck .sk-vcol + .sk-vcol { border-top: 1px solid var(--ps-track); }
       #sk-c-truck .sk-vcol > * { grid-column: 2; }
-      #sk-c-truck .sk-vcol > .sk-vart { grid-column: 1; grid-row: 1 / span 3; height: 56px; min-height: 0; aspect-ratio: auto; border-radius: var(--pc-r-md); }
+      #sk-c-truck .sk-vcol > .sk-vart { grid-column: 1; grid-row: 1 / span 3; height: 88px; min-height: 0; aspect-ratio: auto; border-radius: 16px; }
       #sk-c-truck .sk-vfuel, #sk-c-truck .sk-vtires { display: none; }
       #sk-c-truck .sk-vnum { margin: 0; }
-      #sk-c-truck .sk-vnum.nolog > span { display: none; }
-      #sk-c-truck .sk-vnum b, #sk-c-truck .sk-vnum.nolog b { font-size: var(--pc-fs-2xl); }
+      #sk-c-truck .sk-vnum b { font-size: var(--pc-fs-3xl); }
+      #sk-c-truck .sk-vnum.nolog b { font-size: var(--pc-fs-2xl); padding-top: 0; }
+      #sk-c-truck .sk-vnum span { margin-top: 2px; }
+      /* Wider than a phone, the rows sit side by side; stacked, they left most of
+         a 1100px card empty. */
+      :host([data-sk-w~="tab"]) #sk-c-truck .sk-vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+      :host([data-sk-w~="tab"]) #sk-c-truck .sk-vcol + .sk-vcol { border-top: 0; }
       .sk-vtires { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ps-track); font-size: var(--pc-fs-sm); font-weight: 600; color: var(--ps-muted); }
       .sk-vtires svg { flex: none; }
       .sk-vtires .warn { color: var(--ps-warn); }
