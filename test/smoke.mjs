@@ -12681,6 +12681,12 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const lo = mkVeh({ 'sensor.fuel': { state: '5', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
     lo.s2._skHome([]); await settle(); await settle();
     check('under 30 mi of range the gauge turns amber (the fill-up automation\'s line)', /class="sk-vfuel low"/.test(lo.s2._skHome([]).html) && /≈24 mi/.test(lo.s2._skHome([]).html));
+    const asleep = mkVeh({ 'sensor.fuel': { state: 'unavailable', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18, litres: 40, as_of: '2026-12-06T00:00:00Z' } }));
+    asleep.s2._skHome([]); await settle(); await settle();
+    check('a sleeping tank falls back to the last reading Garage kept, not a hatched gauge', /<span>≈190 mi<\/span>/.test(asleep.s2._skHome([]).html) && !/sk-vcap none/.test(asleep.s2._skHome([]).html));
+    const never = mkVeh({ 'sensor.fuel': { state: 'unavailable', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
+    never.s2._skHome([]); await settle(); await settle();
+    check('a tank nobody has ever read is still drawn missing', /sk-vcap none/.test(never.s2._skHome([]).html) && /<span>—<\/span>/.test(never.s2._skHome([]).html));
     {
       const T0 = { configured: true, placard: 30, light: 22, now: { fl: { psi: 31, cold: true }, fr: { psi: 31, cold: true }, rl: { psi: 30, cold: true }, rr: { psi: 24, cold: true } },
         low: ['rr'], flat: [], leak: { pos: 'rr', drop: -6, days: 9 } };

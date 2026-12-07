@@ -1209,7 +1209,10 @@ class PurdySkyCard extends PurdyShellCard {
   }
 
   /* Fuel is read live, not from the snapshot: it moves while nothing is due. A
-     sleeping tank is MISSING, drawn hatched — never an empty tank. A vehicle with
+     sleeping tank is NOT missing (2026-12-06 audit): Garage keeps the last real
+     reading (`economy.litres`, dated `as_of`), so a dongle that is asleep or not yet
+     heard since a restart falls back to it. Only a vehicle nobody has ever read is
+     drawn hatched — never an empty tank. A vehicle with
      no fuel sensor at all draws no gauge: a track that can never carry a reading.
      The figure is RANGE when Garage knows an mpg (learned, else the assumed one in
      settings), because the decision is "fill up before leaving home?", and below
@@ -1217,7 +1220,9 @@ class PurdySkyCard extends PurdyShellCard {
   _skVehFuel(cfg, V, settings) {
     const fuelId = cfg.fuel || V.fuel_entity;
     if (!fuelId) return "";
-    const litres = pcNum(this._hass, fuelId);
+    const live = pcNum(this._hass, fuelId);
+    const kept = skFinite(V.economy && V.economy.litres);
+    const litres = live != null ? live : kept;
     const pct = litres != null && V.tank_l ? skClamp(litres / V.tank_l) * 100 : null;
     const mpg = skFinite((V.economy && V.economy.mpg) != null ? V.economy.mpg : (settings || {}).mpg);
     const range = litres != null && mpg ? Math.round(litres / 3.78541 * mpg) : null;
