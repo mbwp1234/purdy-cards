@@ -95,6 +95,13 @@ Object.assign(PurdySkyCard.prototype, {
         ? `<line x1="${xv.toFixed(1)}" x2="${xv.toFixed(1)}" y1="${y - 9}" y2="${y}" class="visl"/><circle cx="${xv.toFixed(1)}" cy="${y - 12}" r="3.6" class="visd"/>`
         : "";
     });
+    /* A check-in: somebody went in, he did not wake. Kept on the big rail as a
+       hollow mark over the bar it no longer breaks, and left off the small one,
+       where a 3px mark could not be told from a wake-up anyway. */
+    if (big) (s.checks || []).forEach((t) => {
+      const xv = x(t);
+      out += `<line x1="${xv.toFixed(1)}" x2="${xv.toFixed(1)}" y1="${y - 8}" y2="${y + th}" class="ckl"/><circle cx="${xv.toFixed(1)}" cy="${y - 12}" r="3.4" class="ckd"/>`;
+    });
     if (big) {
       [[0, "6p"], [3, "9p"], [6, "12a"], [9, "3a"], [12, "6a"]].forEach(([hh, l]) => {
         const xv = x(T0 + hh * 3600000);

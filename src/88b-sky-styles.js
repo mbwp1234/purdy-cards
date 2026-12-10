@@ -652,6 +652,7 @@ const SK_STYLES = `
       .sk-rail { display: block; width: 100%; height: auto; overflow: visible; }
       .sk-rail .trk { fill: var(--ps-track); } .sk-rail .set { fill: color-mix(in srgb, var(--sk-j2) 35%, var(--sk-card)); }
       .sk-rail .vis { fill: var(--sk-visit); } .sk-rail .vis.vcut { stroke: var(--sk-card); stroke-width: 1; } .sk-rail .visl { stroke: var(--sk-visit); stroke-width: 2; } .sk-rail .visd { fill: var(--sk-visit); }
+      .sk-rail .ckl { stroke: var(--ps-dim); stroke-width: 1.5; stroke-dasharray: 2 2; } .sk-rail .ckd { fill: var(--sk-card); stroke: var(--ps-dim); stroke-width: 1.5; }
       .sk-rail .ax, .sk-chart .ax, .sk-gauge .ax { font-size: var(--pc-fs-xs); font-weight: 600; fill: var(--ps-dim); }
       .sk-rail .avg { stroke: var(--ps-text); stroke-width: 1.5; stroke-dasharray: 2 2; opacity: .5; }
       .sk-st3, .sk-ctiles { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
