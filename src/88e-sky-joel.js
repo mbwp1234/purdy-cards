@@ -771,6 +771,12 @@ Object.assign(PurdySkyCard.prototype, {
     const nowM = Math.max(0, e.to - e.from);
     const doors = (s.doorAt || s.events || []).map((t) => Math.round((t - s.from) / 60000)).filter((mm) => mm >= lo && mm <= hi);
     const countable = s.manual && s.night && !(s.wakeLog || []).length;
+    /* Each visit inside the window, as wake-up or check-in. The door cannot
+       tell them apart; the person who opened it can. */
+    const ckd = (mm) => (e.checks || []).some((c) => Math.abs(c - mm) <= 1);
+    const visits = this._napVisits(s, e);
+    const wakesNow = visits.filter((mm) => !ckd(mm)).length;
+    const wakesWas = s.interventions == null ? null : s.interventions + (s.checks || []).length;
     const cur = "count" in e ? e.count : s.interventions == null ? null : { n: s.interventions, plus: !!s.wakesPlus };
     const key = (c) => (c == null ? "?" : c.plus ? `${c.n}+` : String(c.n));
     return `<div class="sk-jed">
@@ -779,7 +785,7 @@ Object.assign(PurdySkyCard.prototype, {
           <span class="base"></span>
           ${s.manual ? "" : `<span class="hs" style="left:${x(0)}%;width:${(+x(d.span) - +x(0)).toFixed(2)}%"></span>`}
           <span class="win${s.manual ? " man" : ""}" id="sk-jwin" style="left:${x(e.from)}%;width:${(+x(e.to) - +x(e.from)).toFixed(2)}%"></span>
-          ${doors.map((mm) => `<span class="door" data-m="${mm}" style="left:${x(mm)}%"></span>`).join("")}
+          ${doors.map((mm) => `<span class="door${ckd(mm) ? " ck" : ""}" data-m="${mm}" style="left:${x(mm)}%"></span>`).join("")}
           <span class="hdl" id="sk-jha" style="left:${x(e.from)}%"><i></i></span>
           <span class="hdl" id="sk-jhb" style="left:${x(e.to)}%"><i></i></span>
           <span class="flag" id="sk-jflag"></span>
@@ -791,6 +797,13 @@ Object.assign(PurdySkyCard.prototype, {
             <button type="button" data-napstep="${f}:5" aria-label="Five minutes later">+</button></div>`).join("")}
         </div>
         <div class="sk-jsum"><b id="sk-jlen">${psEsc(psHM(nowM))}</b> asleep${nowM === derived ? "" : ` <span>· ${s.manual ? "logged" : s.edited ? "saved" : "derived"} ${psEsc(psHM(derived))}</span>`}</div>
+        ${visits.length ? `<div class="sk-jsum"><b>${wakesNow}</b> wake-up${wakesNow === 1 ? "" : "s"}${
+          wakesWas != null && wakesWas !== wakesNow ? ` <span>· derived ${wakesWas}</span>` : ""}</div>
+        <div class="sk-jvis">${visits.map((mm) => `<div class="sk-jvrow"><b>${psEsc(at(mm))}</b>
+          <div class="sk-seg sm" role="group" aria-label="${psEsc(at(mm))} visit">
+            <button type="button" data-napck="${mm}:0" aria-selected="${!ckd(mm)}"><ha-icon icon="mdi:door-open"></ha-icon>Woke</button>
+            <button type="button" data-napck="${mm}:1" aria-selected="${ckd(mm)}"><ha-icon icon="mdi:eye-outline"></ha-icon>Check</button>
+          </div></div>`).join("")}</div>` : ""}
         ${countable ? `<div class="sk-jcount"><ha-icon icon="mdi:door-open"></ha-icon><div class="sk-seg" role="tablist" aria-label="Wake-ups that night">${
           ["?", "0", "1", "2", "3+"].map((v) => `<button type="button" role="tab" data-jcount="${v}" aria-selected="${key(cur) === v}">${v}</button>`).join("")}</div></div>` : ""}
         <div class="sk-btnrow">
@@ -1135,6 +1148,15 @@ const SK_JOEL_STYLES = `
       .sk-jtile b { font-size: var(--pc-fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .sk-jtile small { font-size: var(--pc-fs-xs); color: var(--ps-dim); font-weight: 550; }
       .sk-jtile button { grid-row: 2; width: 100%; height: 36px; display: grid; place-items: center; border-radius: 18px; background: var(--sk-card); color: var(--ps-muted); font-weight: 700; font-size: var(--pc-fs-xl); }
+      .sk-jtrk .door.ck { background: none; border-left: 2px dashed var(--ps-dim); width: 0; }
+      .sk-jtrk .door.ck::before { background: var(--sk-card); box-shadow: inset 0 0 0 2px var(--ps-dim); left: -5px; }
+      .sk-jvis { display: flex; flex-direction: column; margin-top: 6px; }
+      .sk-jvrow { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; min-height: 52px; }
+      .sk-jvrow + .sk-jvrow { border-top: 1px solid var(--sk-edge); }
+      .sk-jvrow > b { font-size: var(--pc-fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .sk-jvrow .sk-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+      .sk-jvrow .sk-seg button ha-icon { --mdc-icon-size: 16px; }
+      .sk-jvrow .sk-seg button:first-child[aria-selected="true"] { color: var(--sk-visit); }
       .sk-jsum { margin-top: 10px; font-size: var(--pc-fs-lg); color: var(--ps-muted); }
       .sk-jsum b { color: var(--ps-text); font-weight: 650; }
       .sk-jsum span { color: var(--ps-dim); }
