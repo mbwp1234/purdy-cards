@@ -6406,6 +6406,109 @@ check('an override can never invert, and never escapes the REACH', (() => {
     && out[0].asleepMinutes >= 0;
 })());
 
+/* ---- a visit that was a CHECK-IN ----
+ *
+ * The real night of 2026-12-09: Hatch 18:40-05:45, six put-down trips to
+ * 19:31, then the door at 20:39:59 (in for 85s, door shut behind) and 05:09:17.
+ * The recap said 2; the card said 1, because the 05:33 door was still open when
+ * the Hatch stopped, so the 05:09 entry is read as the start of the get-up.
+ * The 20:39 trip was a parent looking in; he had not woken. The door cannot tell, the person who opened it can — so a
+ * visit can be marked a check-in, which leaves the count and stops breaking
+ * the longest stretch, and stays on the rails as `checks`.
+ */
+const NM = (h, m, s) => NT(h, m, s) + 86400000;
+const checkNight = () => nsess(
+  [{ t: NT(18, 40, 27), s: 'playing' }, { t: NM(5, 45, 44), s: 'idle' }],
+  [{ t: NT(18, 40, 51), s: 'on' }, { t: NT(18, 40, 56), s: 'off' },
+   { t: NT(18, 42, 16), s: 'on' }, { t: NT(18, 42, 20), s: 'off' },
+   { t: NT(18, 43, 29), s: 'on' }, { t: NT(18, 43, 33), s: 'off' },
+   { t: NT(18, 59, 3), s: 'on' }, { t: NT(18, 59, 12), s: 'off' },
+   { t: NT(19, 27, 48), s: 'on' }, { t: NT(19, 27, 56), s: 'off' },
+   { t: NT(19, 31, 44), s: 'on' }, { t: NT(19, 31, 51), s: 'off' },
+   { t: NT(20, 39, 59), s: 'on' }, { t: NT(20, 41, 24), s: 'off' },
+   { t: NM(5, 9, 17), s: 'on' }, { t: NM(5, 9, 21), s: 'off' },
+   { t: NM(5, 9, 22), s: 'on' }, { t: NM(5, 13, 5), s: 'off' },
+   { t: NM(5, 33, 26), s: 'on' }, { t: NM(5, 53, 23), s: 'off' }],
+  { now: NM(7, 0) });
+
+check('the 2026-12-09 night derives one wake-up, the 20:39 trip', (() => {
+  const s = checkNight();
+  return s.length === 1 && s[0].night && s[0].interventions === 1
+    && s[0].events[0] === NT(20, 39, 59);
+})());
+
+check('a visit marked a check-in leaves the count and stops breaking the stretch', (() => {
+  const base = checkNight()[0];
+  const off = (t) => Math.round((t - base.from) / 60000);
+  const out = napEdits([base], [{ start: base.from, from: off(base.settledAt), to: off(base.to),
+    checks: [off(NT(20, 39, 59))] }])[0];
+  return out.interventions === 0 && out.checks.length === 1
+    && out.checks[0] === base.events[0] && out.events.length === 0
+    && out.longestStretch > base.longestStretch
+    && out.asleepMinutes === base.asleepMinutes && out.edited === true;
+})());
+
+check('a check-in round-trips through the 255-character store', (() => {
+  const raw = writeEdits([{ start: NT(18, 40), from: 51, to: 665, checks: [119, 869] }]);
+  const back = parseEdits(raw)[0];
+  return /~k119\.869$/.test(raw) && back.from === 51 && back.to === 665
+    && back.checks.length === 2 && back.checks[1] === 869;
+})());
+
+check('a token written before check-ins existed parses unchanged', (() => {
+  const e = parseEdits('29410560~51~665')[0];
+  return e && e.from === 51 && e.to === 665 && Array.isArray(e.checks) && e.checks.length === 0;
+})());
+
+check('a check-in outside the sleep window marks nothing', (() => {
+  const base = checkNight()[0];
+  const out = napEdits([base], [{ start: base.from, from: 51, to: 665, checks: [5] }])[0];
+  return out.interventions === 1 && out.checks.length === 0;
+})());
+
+check('a hand-logged session takes no check-ins', (() => {
+  const m = Object.assign({}, checkNight()[0], { manual: true, interventions: null, events: [] });
+  const out = napEdits([m], [{ start: m.from, from: 51, to: 600, checks: [119] }])[0];
+  return out.interventions === null && out.checks.length === 0;
+})());
+
+check('the check-in switch is bound, and Save reaches the recap', (() =>
+  /this\._each\("\[data-napck\]"/.test(src)
+  && /_napEditSave\(\) \{[\s\S]*?this\._napRecapSync\(s, e\)[\s\S]*?checks: \(e\.checks/.test(src)
+  && /data-napck="\$\{mm\}:1"/.test(src) && /data-napck="\$\{m\}:1"/.test(src))());
+
+/* The recap keeps its own ring buffer of nights. A check-in marked on the
+   night it holds moves its newest entry by the difference, not to the card's
+   count — and leaves any other night's buffer alone. */
+const recapSync = (night, latestTo, changedAt, before, after, buf) => {
+  const calls = [];
+  const me = Object.create(SH.prototype);
+  const s = Object.assign({}, night, { checks: before.map((m) => night.from + m * 60000) });
+  me._nurserySection = () => ({ edits: { recap_wakeups: 'input_text.r' } });
+  me._nurserySessions = () => [s, Object.assign({}, night, { from: night.from - 86400000, to: latestTo })];
+  me._hass = { states: { 'input_text.r': { state: buf, last_changed: new Date(changedAt).toISOString() } },
+    callService: (d, sv, data) => calls.push(data.value) };
+  me._napRecapSync(s, { from: 51, to: 665, checks: after });
+  return calls;
+};
+check('marking a check-in takes one off the recap buffer\'s newest night', (() => {
+  const n = checkNight()[0];
+  const c = recapSync(n, n.to - 86400000, n.to + 120000, [], [119], '2,1,2,3,2,4,2');
+  return c.length === 1 && c[0] === '2,1,2,3,2,4,1';
+})());
+check('un-marking puts it back; an unchanged save writes nothing', (() => {
+  const n = checkNight()[0];
+  const back = recapSync(n, n.to - 86400000, n.to + 120000, [119], [], '2,1,2,3,2,4,1');
+  const same = recapSync(n, n.to - 86400000, n.to + 120000, [119], [119], '2,1,2,3,2,4,1');
+  return back.length === 1 && back[0] === '2,1,2,3,2,4,2' && same.length === 0;
+})());
+check('a buffer the recap did not write for this night is left alone', (() => {
+  const n = checkNight()[0];
+  const stale = recapSync(n, n.to - 86400000, n.to - 3600000, [], [119], '2,1,2');
+  const older = recapSync(n, n.to + 86400000, n.to + 120000, [], [119], '2,1,2');
+  return stale.length === 0 && older.length === 0;
+})());
+
 /* ---- correcting a session OUTWARDS ----
  *
  * The clamp used to be [start, end], so a correction could only ever shorten a

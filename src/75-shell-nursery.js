@@ -559,7 +559,13 @@ function psParseNapEdits(raw) {
     const from = parseInt(p[1], 10);
     const to = parseInt(p[2], 10);
     if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
-    return { start: start * 60000, from, to };
+    /* `k12.590` — visits that were CHECK-INS, not wake-ups: minutes from the
+       start, the same scale as the window. Read by prefix like the manual
+       store's optional fields, so a token written before check-ins existed
+       parses exactly as it did. */
+    const k = p.slice(3).find((f) => /^k/.test(f));
+    const checks = k ? k.slice(1).split(".").map((x) => parseInt(x, 10)).filter((x) => Number.isFinite(x)) : [];
+    return { start: start * 60000, from, to, checks };
   }).filter(Boolean);
 }
 
@@ -568,7 +574,8 @@ function psWriteNapEdits(list) {
     .sort((a, b) => a.start - b.start)
     .map((e) => (e.del
       ? `${Math.round(e.start / 60000)}~d`
-      : `${Math.round(e.start / 60000)}~${Math.round(e.from)}~${Math.round(e.to)}`));
+      : `${Math.round(e.start / 60000)}~${Math.round(e.from)}~${Math.round(e.to)}${
+        e.checks && e.checks.length ? `~k${e.checks.map((x) => Math.round(x)).join(".")}` : ""}`));
   while (parts.length && parts.join("|").length > 255) parts.shift();
   return parts.join("|");
 }
@@ -656,7 +663,18 @@ function psApplyNapEdits(sessions, edits, tolMin, opts) {
     const lim = psNapEditLimits(s, all, o);
     const settledAt = Math.max(lim.lo, Math.min(lim.hi, s.from + best.from * 60000));
     const wokeAt = Math.max(settledAt, Math.min(lim.hi, s.from + best.to * 60000));
-    const events = (s.events || []).filter((t) => t > settledAt && t < wokeAt);
+    const inWin = (s.events || []).filter((t) => t > settledAt && t < wokeAt);
+    /* A CHECK-IN is a visit somebody went in for without him having woken —
+       the door cannot tell a parent looking in from a parent answering a cry,
+       and the person who opened it can. It leaves the count and stops breaking
+       the longest stretch, but it is KEPT as `checks`: the trip happened, and
+       a rail that dropped it would be hiding evidence rather than reading it.
+       Matched within 90s of the stored minute, which is rounded. A hand-logged
+       session has no door behind it, so it has no check-ins to mark. */
+    const ck = s.manual ? [] : (best.checks || []);
+    const isCk = (t) => ck.some((o) => Math.abs(s.from + o * 60000 - t) <= 90000);
+    const checks = inWin.filter(isCk);
+    const events = inWin.filter((t) => !isCk(t));
     const marks = [settledAt, ...events, wokeAt];
     let best2 = 0;
     for (let k = 1; k < marks.length; k += 1) best2 = Math.max(best2, marks[k] - marks[k - 1]);
@@ -674,6 +692,7 @@ function psApplyNapEdits(sessions, edits, tolMin, opts) {
          one thing psManualSessions holds null on purpose. */
       interventions: s.manual ? null : events.length,
       events,
+      checks,
       longestStretch: s.manual ? null : Math.max(0, Math.round(best2 / 60000)),
     }));
   });
@@ -1738,7 +1757,8 @@ Object.assign(PurdyShellCard.prototype, {
     /* The editor holds offsets in minutes from the session start, which is what
        the store holds too — so Save is a write and not a second derivation. */
     const d = this._napEditDefaults(s);
-    this._napEdit = { start: s.from, from: d.from, to: d.to };
+    this._napEdit = { start: s.from, from: d.from, to: d.to,
+      checks: (s.checks || []).map((t) => Math.round((t - s.from) / 60000)) };
     this._sheet = "napedit";
     this._armed = null;
     this._render();
@@ -1885,7 +1905,63 @@ Object.assign(PurdyShellCard.prototype, {
        recomputed from it, which is a thing completing rather than a control
        being pressed. */
     pcHaptic("success");
-    this._napEditWrite({ start: e.start, from: e.from, to: e.to });
+    if (s) this._napRecapSync(s, e);
+    this._napEditWrite({ start: e.start, from: e.from, to: e.to, checks: (e.checks || []).slice().sort((a, b) => a - b) });
+  },
+
+  /* Every visit the sheet can mark: the wake-ups and the check-ins together,
+     in time order, as minutes from the start — the editor's own scale. Only
+     the ones inside the window being set, since a trip outside it is part of
+     the put-down or the get-up, not of the sleep. */
+  _napVisits(s, e) {
+    if (!s || s.manual) return [];
+    const all = (s.events || []).concat(s.checks || []).sort((a, b) => a - b);
+    return all.map((t) => Math.round((t - s.from) / 60000))
+      .filter((m) => !e || (m > e.from && m < e.to));
+  },
+
+  _napCheckSet(min, on) {
+    const e = this._napEdit;
+    if (!e) return;
+    const cur = (e.checks || []).filter((m) => Math.abs(m - min) > 1);
+    this._napEdit = Object.assign({}, e, { checks: on ? cur.concat([min]) : cur });
+    pcHaptic("selection");
+    this._last = null;
+    this._render();
+  },
+
+  /* The morning recap keeps its OWN record of each night's wake-ups — a ring
+     buffer in an input_text, written once when the Hatch stops — and its
+     seven-day average is read off that buffer. A check-in marked here has to
+     reach it, or the recap and the card average two different weeks.
+
+     Written as a DELTA on the recap's figure, never as the card's count: the
+     two are separate implementations of the same rules (CLAUDE.md, "the drift
+     risk to watch"), and replacing one with the other on every save would
+     quietly move a night's number for reasons nobody asked about.
+
+     Only the buffer's NEWEST entry, and only when it is this night's — the
+     latest night that has ended, with the buffer written after it did. The
+     recap writes nothing for a nap, so nothing in between can have pushed. */
+  _napRecapSync(s, e) {
+    const sec = this._nurserySection() || {};
+    const id = (sec.edits || {}).recap_wakeups;
+    if (!id || !this._hass || !s.night || s.manual || s.active) return;
+    const st = this._hass.states[id];
+    if (!st) return;
+    const nights = this._nurserySessions(sec).filter((x) => x.night && !x.active && !x.manual);
+    const latest = nights.reduce((a, x) => (!a || x.to > a.to ? x : a), null);
+    if (!latest || Math.abs(latest.from - s.from) > 60000) return;
+    if (Date.parse(st.last_changed) < s.to - 60000) return;
+    const inWin = (m) => m > e.from && m < e.to;
+    const before = (s.checks || []).length;
+    const after = (e.checks || []).filter(inWin).length;
+    const delta = before - after;
+    if (!delta) return;
+    const buf = String(st.state).split(",").filter((x) => /^[0-9]+$/.test(x));
+    if (!buf.length) return;
+    buf[buf.length - 1] = String(Math.max(0, parseInt(buf[buf.length - 1], 10) + delta));
+    this._hass.callService("input_text", "set_value", { entity_id: id, value: buf.join(",") });
   },
 
   /* Back to what the derivation says. Not the same as deleting the session —
@@ -1949,11 +2025,15 @@ Object.assign(PurdyShellCard.prototype, {
     const tx = x(e.to);
     const hx = x(0);
     const hw = x(span) - hx;
+    const ckd = (m) => (e.checks || []).some((c) => Math.abs(c - m) <= 1);
     const ticks = (s.doorAt || s.events || []).map((t) => {
-      const gx = x(Math.round((t - s.from) / 60000));
+      const m = Math.round((t - s.from) / 60000);
+      const gx = x(m);
+      /* a check-in keeps its tick, drawn faint: the trip happened */
       return `<rect x="${(gx - 0.32).toFixed(2)}" y="4" width="0.64" height="26" rx="0.3"
-        fill="var(--ps-warn)"/>`;
+        fill="var(--ps-warn)"${ckd(m) ? ` opacity="0.3"` : ""}/>`;
     }).join("");
+    const visits = this._napVisits(s, e);
 
     return `<div class="ps-neb">
         <div class="ps-railbox">
@@ -1998,6 +2078,12 @@ Object.assign(PurdyShellCard.prototype, {
             figure is the derivation; on one already corrected, `s` carries the
             correction, so calling that "derived" would be a plain lie about
             where the number came from. */""}
+      ${visits.map((m) => `<div class="ps-ner">
+        <span class="ps-l">${psEsc(at(m))}</span>
+        <button class="ps-btn${ckd(m) ? "" : " primary"}" type="button" data-napck="${m}:0" aria-pressed="${!ckd(m)}">Woke</button>
+        <button class="ps-btn${ckd(m) ? " primary" : ""}" type="button" data-napck="${m}:1" aria-pressed="${ckd(m)}">Check</button>
+      </div>`).join("")}
+
       <div class="ps-nesum"><b>${psEsc(psHM(now))}</b> asleep${
         now === derived ? "" : ` <span class="ps-flat">· ${
           s.manual ? "logged" : s.edited ? "saved" : "derived"} ${psEsc(psHM(derived))}</span>`}</div>
@@ -2104,6 +2190,14 @@ Object.assign(PurdyShellCard.prototype, {
       });
     });
 
+    this._each("[data-napck]", (el) => {
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const p = String(el.dataset.napck).split(":");
+        this._napCheckSet(parseInt(p[0], 10), p[1] === "1");
+      });
+    });
+
     this._one("ps-nesave", (el) =>
       el.addEventListener("click", (ev) => { ev.stopPropagation(); this._napEditSave(); }));
     this._one("ps-nereset", (el) =>
@@ -2181,6 +2275,11 @@ Object.assign(PurdyShellCard.prototype, {
     night.events.forEach((t) => {
       ticks += `<rect x="${(x(t) - 0.32).toFixed(2)}" y="5" width="0.64" height="36"
         rx="0.3" fill="var(--ps-warn)"/>`;
+    });
+    /* A check-in stays on the rail, faint — somebody went in, he did not wake. */
+    (night.checks || []).forEach((t) => {
+      ticks += `<rect x="${(x(t) - 0.32).toFixed(2)}" y="5" width="0.64" height="36"
+        rx="0.3" fill="var(--ps-warn)" opacity="0.3"/>`;
     });
 
     let grid = "";
