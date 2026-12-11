@@ -13034,6 +13034,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('the pad does not redirect itself', /_skPadHome\(\) \{\}/.test(src));
   const core = fs.readFileSync(new URL('../src/88-sky-core.js', import.meta.url), 'utf8');
   check('Skylight sends only the Home Assistant app on an iPad to pad_home, once, replacing history', /_skPadHome\(\) \{[\s\S]{0,900}maxTouchPoints > 1[\s\S]{0,400}Home \?Assistant[\s\S]{0,300}location\.hash[\s\S]{0,200}history\.replaceState/.test(core) && /this\._skPadHome\(\);/.test(core));
+  check('the cards keep their height and the SKY gives way, so nothing runs under the dock', /#sk-home \{ flex: none;/.test(src) && /\.sk-hero \{[^}]*flex: 1 1 0;/.test(src) && /\.pd-grid \{ flex: none; height: auto;[^}]*grid-auto-rows: auto;/.test(src) && /\.sk \{[^}]*position: fixed; inset: 0;/.test(src));
   check('idle tabs come home off the existing tick, not a new timer', /PAD_IDLE_MS/.test(src) && !/setInterval|setTimeout/.test(src));
 }
 
