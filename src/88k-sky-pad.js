@@ -377,12 +377,15 @@ const PAD_STYLES = `
      about, so a 100dvh column ran its foot under the dock and off the glass
      (2026-12-11, on the iPad itself). The dock is fixed to the same box. */
   :host([data-pd-home]) .sk { display: block; max-width: none; position: fixed; inset: 0; height: auto; overflow: hidden; z-index: 1; }
+  /* The CARDS keep their natural height and the SKY gives way (v1.138.2):
+     rows sized off the screen let a card's content push past its row on a
+     shorter viewport than the one it was drawn at, straight under the dock. */
   :host([data-pd-home]) .sk-view[data-v="home"] { padding: 0; height: 100%; display: flex; flex-direction: column; }
-  :host([data-pd-home]) .sk-hero { margin-top: 0; padding-top: 0; min-height: 0; height: 41%; flex: none; }
+  :host([data-pd-home]) .sk-hero { margin-top: 0; padding-top: 0; min-height: 250px; height: auto; flex: 1 1 0; }
   :host([data-pd-home]) .sk-sky, :host([data-pd-home]) .sk-fx { --lk-s: 1.1; --lk-h: 200px; --lk-hz: 104px; }
   :host([data-pd-home]) .pd-heroin { display: flex !important; flex-direction: row !important; justify-content: space-between; align-items: flex-start; height: 100%; box-sizing: border-box;
     padding: calc(34px + env(safe-area-inset-top, 0px)) 48px 0 !important; gap: 24px; }
-  :host([data-pd-home]) #sk-home { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 !important; margin: 0 !important; gap: 0; max-width: none; }
+  :host([data-pd-home]) #sk-home { flex: none; display: flex; flex-direction: column; padding: 0 !important; margin: 0 !important; gap: 0; max-width: none; }
   :host([data-pd-home]) .sk-st { display: none; }
   .pd-left { display: flex; flex-direction: column; min-width: 0; }
   .pd-hi { font-size: var(--pc-fs-xl) !important; }
@@ -393,7 +396,7 @@ const PAD_STYLES = `
   .pd-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 260px; }
   .pd-temp { align-self: flex-end; }
   .pd-today { width: 280px; }
-  .pd-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 0 48px 128px; margin-top: -40px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; position: relative; z-index: 3; }
+  .pd-grid { flex: none; height: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 0 48px 128px; margin-top: -40px; grid-auto-rows: auto; align-items: stretch; position: relative; z-index: 3; }
   .pd-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pd-grid.n1 { grid-template-columns: minmax(0, 520px); justify-content: center; }
   .pd-card { min-width: 0; overflow: hidden; display: flex; flex-direction: column; margin: 0 !important; }
@@ -439,8 +442,7 @@ const PAD_STYLES = `
   .pd-black { position: fixed; inset: 0; z-index: 60; border: 0; margin: 0; padding: 0; background: #000; cursor: default; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .pd-nclock { font: 200 120px/1 system-ui, -apple-system, sans-serif; color: #2a2f38; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
   @media (orientation: portrait) {
-    :host([data-pd-home]) .sk-hero { height: 38%; }
-    .pd-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+    .pd-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; }
     .pd-grid > :first-child { grid-column: 1 / -1; }
     .pd-dock .pd-db { width: 70px; }
   }
