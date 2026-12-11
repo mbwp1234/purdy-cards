@@ -1058,3 +1058,28 @@ house:                         # optional extra House rows
 - **The server's pages lay out in columns**, and the container list becomes a
   grid. The now-playing bar stays in the tab row, so entering a mode never takes
   away the pause button.
+
+## `purdy-pad-card` — an always-on iPad
+
+Skylight with a different Home screen: a big clock on the sky, three cards that change with the time of day, and a floating dock of Skylight's tabs and your `apps:`. Every tab, sheet and app link is Skylight's own, drawn at the iPad's width.
+
+```yaml
+type: custom:purdy-pad-card
+from: <skylight-dashboard-url-path>   # read the Skylight card's config from there
+pad:
+  nanny: input_boolean.<nanny-helper> # on → the nanny face
+  lights: [light.<a>, light.<b>, light.<c>, light.<d>]   # the room toggles
+```
+
+| Face | When | Cards |
+|---|---|---|
+| morning | 5:00 | Joel (last night) · Climate · the week |
+| day | 9:00 | Joel · Climate · tiles |
+| dinner | 16:30 | tonight's dish · Climate · room lights |
+| bed | 19:30, dark | Joel · Climate · room lights |
+| night | 22:00 | black with a dim clock; a tap shows the bed face for a minute |
+| nanny | helper on | black; a tap shows Climate · the week · room lights for two minutes, with no Joel anywhere |
+
+On a mini-LED or OLED panel, a black screen effectively reads as off. No app can turn an iPad's panel off. When a tab or sheet is left open, the pad returns to its face after three minutes untouched.
+
+`pad_home: /<pad-dashboard>/<view>` on the **Skylight** card sends the Home Assistant app on an iPad to the pad instead. HA's default dashboard is per user, so this per-device redirect is how one signed-in user gets a different home on one device. It runs once per page load and only on arrival with no tab in the URL; phones, Macs and browsers are never moved.
