@@ -396,7 +396,7 @@ const PAD_STYLES = `
   .pd-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 260px; }
   .pd-temp { align-self: flex-end; }
   .pd-today { width: 280px; }
-  .pd-grid { flex: none; height: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 0 48px 128px; margin-top: -40px; grid-auto-rows: auto; align-items: stretch; position: relative; z-index: 3; }
+  .pd-grid { flex: none; height: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding: 0 48px calc(136px + env(safe-area-inset-bottom, 0px)); margin-top: -40px; grid-auto-rows: auto; align-items: stretch; position: relative; z-index: 3; }
   .pd-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pd-grid.n1 { grid-template-columns: minmax(0, 520px); justify-content: center; }
   .pd-card { min-width: 0; overflow: hidden; display: flex; flex-direction: column; margin: 0 !important; }
