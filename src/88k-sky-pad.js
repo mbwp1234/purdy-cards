@@ -372,8 +372,12 @@ class PurdyPadCard extends PurdySkyCard {
 
 const PAD_STYLES = `
   :host([data-pd-home]) .sk-foot, :host([data-pd-home]) .sk-bar, :host([data-pd-home]) .sk-safepad { display: none !important; }
-  :host([data-pd-home]) .sk { display: block; max-width: none; height: 100dvh; overflow: hidden; }
-  :host([data-pd-home]) .sk-view[data-v="home"] { padding: 0; height: 100dvh; display: flex; flex-direction: column; }
+  /* Pinned to the SCREEN, not sized to 100dvh: in the Home Assistant app's
+     kiosk view the card starts below an offset the viewport does not know
+     about, so a 100dvh column ran its foot under the dock and off the glass
+     (2026-12-11, on the iPad itself). The dock is fixed to the same box. */
+  :host([data-pd-home]) .sk { display: block; max-width: none; position: fixed; inset: 0; height: auto; overflow: hidden; z-index: 1; }
+  :host([data-pd-home]) .sk-view[data-v="home"] { padding: 0; height: 100%; display: flex; flex-direction: column; }
   :host([data-pd-home]) .sk-hero { margin-top: 0; padding-top: 0; min-height: 0; height: 41%; flex: none; }
   :host([data-pd-home]) .sk-sky, :host([data-pd-home]) .sk-fx { --lk-s: 1.1; --lk-h: 200px; --lk-hz: 104px; }
   :host([data-pd-home]) .pd-heroin { display: flex !important; flex-direction: row !important; justify-content: space-between; align-items: flex-start; height: 100%; box-sizing: border-box;
