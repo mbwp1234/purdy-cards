@@ -179,12 +179,35 @@ class PurdySkyCard extends PurdyShellCard {
       });
       this._skRO.observe(this);
     }
+    this._skPadHome();
     this._skFromHash();
     if (typeof location !== "undefined") this._skHomePath = this._skLastPath = location.pathname;
     if (typeof window !== "undefined" && window.addEventListener) {
       window.addEventListener("location-changed", this._skOnLoc);
       window.addEventListener("hashchange", this._skOnLoc);
     }
+  }
+
+  /* `pad_home:` — where the kitchen iPad should land. HA's default dashboard
+     is per USER, and the iPad is signed in as Brian, so it cannot be told
+     apart there; it is told apart here instead: the Home Assistant app on an
+     iPad (iPadOS reports a Mac with a touchscreen). Once per page load, only
+     on arrival at Home with no tab in the URL, and replacing the history
+     entry, so Back never bounces. A phone, a Mac and a browser never move. */
+  _skPadHome() {
+    const p = this._config && this._config.pad_home;
+    if (!p || typeof window === "undefined" || typeof navigator === "undefined" || typeof location === "undefined") return;
+    if (window.__purdyPadHome) return;
+    window.__purdyPadHome = true;
+    const ua = navigator.userAgent || "";
+    const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const w = window.webkit && window.webkit.messageHandlers;
+    const app = /Home ?Assistant\//i.test(ua) || !!(w && (w.externalBus || w.getExternalAuth));
+    if (!ipad || !app || location.hash || String(location.pathname).indexOf(String(p).split("#")[0]) === 0) return;
+    try { history.replaceState(null, "", p); } catch (e) { return; }
+    const ev = new Event("location-changed", { bubbles: true, composed: true });
+    ev.detail = { replace: true };
+    window.dispatchEvent(ev);
   }
 
   disconnectedCallback() {
@@ -1436,6 +1459,8 @@ class PurdySkyCard extends PurdyShellCard {
               <span class="sk-tlab" style="margin-left:10px">${psEsc(w.name || "Washer")}</span><span class="ps-chip ${/done|finish|complete/.test(ws) ? "warn" : "cool"}" style="margin-left:auto"><span class="ps-dot"></span>${psEsc(this._humanize(ws))}</span></span></button>`);
       }
     }
+    /* The kitchen iPad picks single tiles out of this set by key. */
+    this._skT = T;
     /* Your order: lights, server, vacuum, litter, lake, dinner, sitter. A
        running washer is the one wide tile and closes the grid. */
     return ["lights", "nas", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");

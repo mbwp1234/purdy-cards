@@ -13009,5 +13009,33 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('only menu: true turns it on', /toggleAttribute\("data-sk-menu", \(config \|\| \{\}\)\.menu === true\)/.test(core));
 }
 
+{ /* v1.138.0: the kitchen iPad */
+  const PAD = defined['purdy-pad-card'];
+  const SKY = defined['purdy-sky-card'];
+  const src = fs.readFileSync(new URL('../src/88k-sky-pad.js', import.meta.url), 'utf8');
+  check('purdy-pad-card defined and registered', !!PAD && window.customCards.some((c) => c.type === 'purdy-pad-card'));
+  check('the pad IS Skylight — every sheet, tab and app inherited', PAD && PAD.prototype instanceof SKY);
+  const p = new PAD();
+  const at = (h, m) => new Date(2026, 11, 11, h, m || 0);
+  p._hass = { states: { 'input_boolean.nanny_here': { state: 'off', attributes: {} } } };
+  p._config = { pad: {} };
+  check('faces follow the clock', p._pdFace(at(4, 59)) === 'night' && p._pdFace(at(5)) === 'morning' && p._pdFace(at(9)) === 'day'
+    && p._pdFace(at(16, 30)) === 'dinner' && p._pdFace(at(19, 30)) === 'bed' && p._pdFace(at(22)) === 'night');
+  p._hass.states['input_boolean.nanny_here'].state = 'on';
+  check('the nanny switch wins over the clock, at any hour', p._pdFace(at(10)) === 'nanny' && p._pdFace(at(23)) === 'nanny');
+  check('NO Joel on the nanny face — not a card, not a dock tab, not the greeting', !p._pdSlots('nanny').includes('joel')
+    && /if \(face === "nanny"\) \{[\s\S]{0,400}data-sheet="lights"/.test(src) && /const who = nanny \? "" : this\._who\(\)/.test(src));
+  check('nanny and night are black until a tap', (() => { p._pdWake = 0; p._sheet = null; const n = p._pdState(at(10)); p._hass.states['input_boolean.nanny_here'].state = 'off'; const g = p._pdState(at(23)); return n.black && n.face === 'nanny' && g.black && g.face === 'night'; })());
+  check('a tap wakes the night to the bed face, and it goes black again', (() => { p._pdWake = Date.now() + 5000; const a = p._pdState(at(23)); p._pdWake = Date.now() - 1; const b = p._pdState(at(23)); return !a.black && a.face === 'bed' && b.black; })());
+  check('an open sheet is never blacked out under the hand using it', (() => { p._pdWake = 0; p._sheet = 'lights'; const s = p._pdState(at(23)); p._sheet = null; return !s.black; })());
+  check('every daytime face has three cards and none repeats', ['morning', 'day', 'dinner', 'bed', 'nanny'].every((f) => { const s = p._pdSlots(f); return s.length === 3 && new Set(s).size === 3; }));
+  check('from: is merged UNDER the pad\'s own keys and never kept', (() => { const q = new PAD(); q._pdSrc = { type: 'custom:purdy-sky-card', weather: 'w.a', pad_home: '/x', pad: { lights: ['a'] } }; const m = q._pdMerge({ type: 'custom:purdy-pad-card', from: 'd', pad: { nanny: 'b' } }); return m.type === 'custom:purdy-pad-card' && m.weather === 'w.a' && !('from' in m) && !('pad_home' in m) && m.pad.nanny === 'b' && m.pad.lights[0] === 'a'; })());
+  check('the lights card toggles each room and the sheet is one tap away', /data-pdlt=/.test(src) && /_each\("\[data-pdlt\]"/.test(src) && /data-sheet="lights" aria-label="All lights"/.test(src));
+  check('the pad does not redirect itself', /_skPadHome\(\) \{\}/.test(src));
+  const core = fs.readFileSync(new URL('../src/88-sky-core.js', import.meta.url), 'utf8');
+  check('Skylight sends only the Home Assistant app on an iPad to pad_home, once, replacing history', /_skPadHome\(\) \{[\s\S]{0,900}maxTouchPoints > 1[\s\S]{0,400}Home \?Assistant[\s\S]{0,300}location\.hash[\s\S]{0,200}history\.replaceState/.test(core) && /this\._skPadHome\(\);/.test(core));
+  check('idle tabs come home off the existing tick, not a new timer', /PAD_IDLE_MS/.test(src) && !/setInterval|setTimeout/.test(src));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);
