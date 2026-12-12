@@ -1061,7 +1061,7 @@ house:                         # optional extra House rows
 
 ## `purdy-pad-card` — an always-on iPad
 
-Skylight with a different Home screen: a big clock on the sky, three cards that change with the time of day, and a floating dock of Skylight's tabs and your `apps:`. Every tab, sheet and app link is Skylight's own, drawn at the iPad's width.
+Skylight with a different Home screen: a big clock on the sky, three cards that change with the time of day, and a floating dock of Skylight's tabs and your `apps:`. The dock stays on every tab (no side rail), and Joel, Media and House are simple three-column pages sized for the glass. Sheets and app links are Skylight's own.
 
 ```yaml
 type: custom:purdy-pad-card
@@ -1069,6 +1069,8 @@ from: <skylight-dashboard-url-path>   # read the Skylight card's config from the
 pad:
   nanny: input_boolean.<nanny-helper> # on → the nanny face
   lights: [light.<a>, light.<b>, light.<c>, light.<d>]   # the room toggles
+  hide_apps: [<app name>]             # apps left off the dock and the house drawer
+  app_idle_min: 10                    # an app left untouched this long comes home (tablets only)
 ```
 
 | Face | When | Cards |

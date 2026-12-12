@@ -13036,7 +13036,29 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('Skylight sends only the Home Assistant app on an iPad to pad_home, once, replacing history', /_skPadHome\(\) \{[\s\S]{0,900}maxTouchPoints > 1[\s\S]{0,400}Home \?Assistant[\s\S]{0,300}location\.hash[\s\S]{0,200}history\.replaceState/.test(core) && /this\._skPadHome\(\);/.test(core));
   check('the cards keep their height and the SKY gives way, so nothing runs under the dock', /#sk-home \{ flex: none;/.test(src) && /\.sk-hero \{[^}]*flex: 1 1 0;/.test(src) && /\.pd-grid \{ flex: none; height: auto;[^}]*grid-auto-rows: auto;/.test(src) && /\.sk \{[^}]*position: fixed; inset: 0;/.test(src));
   check('the space under the cards includes the home-indicator inset the dock rides on', /\.pd-grid \{[^}]*padding: 0 48px calc\(136px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(src) && /\.pd-dock \{[^}]*bottom: calc\(22px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(src));
-  check('idle tabs come home off the existing tick, not a new timer', /PAD_IDLE_MS/.test(src) && !/setInterval|setTimeout/.test(src));
+  /* v1.139.0: the pad's own tabs */
+  const q = new PAD();
+  q._config = { pad: { hide_apps: ['Bell to Bell'] }, apps: [{ name: 'Climate', path: '/c' }, { name: 'Bell to Bell', path: '/b' }, { name: 'Garage', path: '/g' }] };
+  q._hass = { states: {}, user: { is_admin: true } };
+  q._skTabs = () => [{ key: 'home' }, { key: 'joel', icon: 'x' }, { key: 'media', name: 'Media', icon: 'y' }];
+  q._skSec = () => null;
+  const dk = q._pdDock('day', 'media');
+  check('hide_apps takes an app off at the SOURCE: dock, handler and house drawer read one list', !/Bell to Bell/.test(dk) && /data-skapp="0"/.test(dk) && /data-skapp="1"/.test(dk) && !/data-skapp="2"/.test(dk) && q._skApps().map((x) => x.name).join() === 'Climate,Garage');
+  check('apps come home after pad.app_idle_min untouched, counting touches inside an app frame, one watcher per window, tablets only', /window\.__purdyPadWatch\) return/.test(src) && /maxTouchPoints > 1\) \|\| !\/iPad\|Macintosh\|Android\//.test(src) && /window\.frames\[i\]/.test(src) && /: 10\) \* 60000/.test(src) && /history\.pushState\(null, "", W\.home\)/.test(src));
+  check('the dock marks the tab you are on', /pd-db on" type="button" data-sktab="media"/.test(dk) && !/pd-orb on/.test(dk));
+  check('the dock is its own slot, patched on EVERY view, and the rail never shows', /this\._patch\("pd-dock"/.test(src) && /dk\.id = "pd-dock"/.test(src) && /:host\(\[data-pd\]\) \.sk-foot \{ display: none !important; \}/.test(src) && !/\$\{this\._pdDock\(S\.face\)\}/.test(src));
+  q._weatherSection = () => ({ days: 7 });
+  q._wxLive = () => 40;
+  q._wxDow = (ts, td) => td ? 'Today' : 'D' + ts;
+  q._wxFc = [{ ts: 1, today: true, lo: 30, hi: 50, condition: 'sunny', pop: 10 }, { ts: 2, lo: 35, hi: null, condition: 'rainy', pop: 80 }];
+  const wx = q._pdWeek();
+  check('the week list: one line a day, a missing high is a dash and NO bar, never a flat one', (wx.match(/class="pd-wr/g) || []).length === 2 && /<b class="pd-whi">—<\/b>/.test(wx) && (wx.match(/pd-wfill/g) || []).length === 1 && /80%/.test(wx) && !/>10%</.test(wx));
+  check('the live reading rides today only', (wx.match(/<i style="left:/g) || []).length === 1);
+  q._wxFc = [];
+  check('no forecast says so, not an empty card', /Reading the forecast/.test(q._pdWeek()));
+  check('Media drops the search and levels: only the player card is kept', /split\("<!--sk-player-end-->"\)\[0\]/.test(src) && /<\/div><!--sk-player-end-->/.test(fs.readFileSync(new URL('../src/88c-sky-pages.js', import.meta.url), 'utf8')));
+  check('House carries no server page', !/_skNasCard/.test(src));
+  check('idle tabs come home off the existing tick; the ONLY timer is the app watcher, which the card cannot tick from', /PAD_IDLE_MS/.test(src) && (src.match(/setInterval|setTimeout/g) || []).length === 1 && /W\.timer = setInterval/.test(src));
 }
 
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);

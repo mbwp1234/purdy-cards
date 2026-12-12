@@ -30,6 +30,11 @@
  *
  * Left on a tab or a sheet, the iPad comes back to its face after three
  * minutes untouched: a kitchen display is looked at, not used.
+ *
+ * Tabs (v1.139.0): the pad's own dock stays on EVERY tab — Skylight's rail
+ * never shows here — and Joel, Media and House are three simple columns
+ * that fit the glass rather than the desk's pages. `pad.hide_apps` takes
+ * apps off the dock by name (the Skylight config still lists them).
  * ========================================================================== */
 
 const PAD_IDLE_MS = 180000;
@@ -125,6 +130,11 @@ class PurdyPadCard extends PurdySkyCard {
     const st = document.createElement("style");
     st.textContent = PAD_STYLES;
     this.shadowRoot.appendChild(st);
+    /* The dock lives outside the views, so every tab keeps it. */
+    const dk = document.createElement("div");
+    dk.id = "pd-dock";
+    this.shadowRoot.appendChild(dk);
+    if (this.setAttribute) this.setAttribute("data-pd", "");
   }
 
   /* ------------------------------------------------------------ faces --- */
@@ -180,7 +190,12 @@ class PurdyPadCard extends PurdySkyCard {
     const home = this._skView() === "home";
     if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-pd-home") !== home) this.toggleAttribute("data-pd-home", home);
     super._render();
-    if (home && this._mounted) this._pdBind();
+    if (!this._mounted) return;
+    const S = this._pdState(new Date(this._nowMs ? this._nowMs() : Date.now()));
+    this._patch("pd-dock", (home && S.black) ? "" : this._pdDock(home ? S.face : this._pdFace(new Date()), this._skView()));
+    this._bind();
+    this._skBind();
+    this._pdBind();
   }
 
   /* ------------------------------------------------------------- hero --- */
@@ -246,11 +261,7 @@ class PurdyPadCard extends PurdySkyCard {
   _pdCard(key, face) {
     if (key === "joel") return this._skSec("nursery") ? this._skCard("joel", this._skJoelHome(), "", "sk-pad sk-tap pd-card") : "";
     if (key === "clim") return this._skClim() ? this._skCard("clim", this._skClimateHome(), "", "sk-pad sk-tap pd-card") : "";
-    if (key === "week") {
-      if (!this._weatherSection()) return "";
-      return this._skCard("week", `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-cool)"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon></span><span class="sk-hn">This week</span></div>
-          <div class="sk-week pd-week" data-sheet="wx" role="button" tabindex="0">${this._skWeekRail()}</div>`, "", "sk-pad pd-card");
-    }
+    if (key === "week") return this._pdWeek();
     if (key === "tiles" || key === "dinner") {
       this._skTiles();
       const T = this._skT || {};
@@ -293,13 +304,14 @@ class PurdyPadCard extends PurdySkyCard {
   /* The room toggles: big, one tap each. Not the light rows — a drag that
      dims is a gesture to learn, and the nanny should not have to. The rows
      are one tap further, in the lights sheet. */
-  _pdLights(face) {
+  _pdLights(face, opts) {
     const lsec = this._skSec("lights");
     if (!lsec) return "";
     const all = this._lightList(lsec);
-    const want = Array.isArray(this._pdCfg().lights) ? this._pdCfg().lights : null;
+    const every = !!(opts && opts.all);
+    const want = !every && Array.isArray(this._pdCfg().lights) ? this._pdCfg().lights : null;
     const pick = (want ? want.map((id) => all.find((l) => l.id === id)) : all.filter((l) => !l.cfg.protect && /^light\./.test(l.id)))
-      .filter((l) => l && !l.gone).slice(0, 4);
+      .filter((l) => l && !l.gone).slice(0, every ? 12 : 4);
     if (!pick.length) return "";
     const lit = pick.filter((l) => l.on).length;
     const rooms = pick.map((l) => {
@@ -308,30 +320,179 @@ class PurdyPadCard extends PurdySkyCard {
           <ha-icon icon="${psEsc(l.cfg.icon || (l.on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"))}"></ha-icon>
           <span class="pd-rn">${psEsc(l.name)}</span><span class="pd-rv">${l.on ? (l.dimmable ? `${Math.round(l.bri)}%` : "On") : "Off"}</span></button>`;
     }).join("");
-    return `<div class="sk-card sk-pad pd-card pd-lights" id="sk-c-pdl" data-skc="pdl">
+    return `<div class="sk-card sk-pad pd-card pd-lights" id="sk-c-pdl${every ? "h" : ""}" data-skc="pdl${every ? "h" : ""}">
         <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-lamp)"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span><span class="sk-hn">Lights</span>
           <button class="pd-more" type="button" data-sheet="lights" aria-label="All lights">${lit} on<ha-icon icon="mdi:chevron-right"></ha-icon></button></div>
-        <div class="pd-rooms n${pick.length}">${rooms}</div></div>`;
+        <div class="pd-rooms n${pick.length}${every ? " all" : ""}">${rooms}</div></div>`;
   }
 
   /* --------------------------------------------------------- the dock --- */
 
-  _pdDock(face) {
-    const apps = this._skApps();
-    const app = (a, n) => `<button class="pd-db" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-dim)")}"><span class="pd-ai"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon></span><span>${psEsc(a.name)}</span></button>`;
-    const tab = (key, name, icon, c) => `<button class="pd-db" type="button" data-sktab="${key}" style="--c:${c}"><span class="pd-ai"><ha-icon icon="${icon}"></ha-icon></span><span>${psEsc(name)}</span></button>`;
+  /* Skylight's apps, less `pad.hide_apps`. Overridden at the source, so the
+     dock, the data-skapp handler and the house drawer the apps' ☰ opens
+     (published from _skApps) all read the same list. */
+  _skApps() {
+    const hide = [].concat(this._pdCfg().hide_apps || []).map((x) => String(x).toLowerCase());
+    return super._skApps().filter((a) => hide.indexOf(String(a.name).toLowerCase()) < 0);
+  }
+
+  _pdApps() { return this._skApps().map((a, n) => ({ a, n })); }
+
+  /* The way back from an app. Climate, Garage and First Words are Home
+     Assistant pages and Kitchen is an app in a frame, so none of them run
+     this card — but they all run in the same window, and so does this
+     watcher: left untouched for `pad.app_idle_min` (10) minutes anywhere
+     but here, the iPad comes home, as the tabs do after three. Touches
+     inside an app's frame count (same origin, so its window is listened to
+     as well). The ☰ in every app opens the house drawer, whose Home is this
+     page — that is the way back by hand. One watcher per window, armed on
+     the first connect; it can only ever navigate to the page that armed it. */
+  _pdAppWatch() {
+    if (typeof window === "undefined" || typeof location === "undefined" || !window.addEventListener || window.__purdyPadWatch) return;
+    /* A tablet only: the kitchen dashboard opened once on the Mac must never
+       pull the Mac back to it. */
+    const nav = typeof navigator === "undefined" ? null : navigator;
+    if (!nav || !(nav.maxTouchPoints > 1) || !/iPad|Macintosh|Android/.test(nav.userAgent || "")) return;
+    const min = Number(this._pdCfg().app_idle_min);
+    const W = window.__purdyPadWatch = { home: location.pathname, at: Date.now(), ms: (Number.isFinite(min) && min > 0 ? min : 10) * 60000, seen: typeof WeakSet === "function" ? new WeakSet() : null };
+    const touch = () => { W.at = Date.now(); };
+    window.addEventListener("pointerdown", touch, { capture: true, passive: true });
+    window.addEventListener("keydown", touch, { capture: true, passive: true });
+    W.timer = setInterval(() => {
+      if (location.pathname === W.home) { W.at = Date.now(); return; }
+      for (let i = 0; i < window.frames.length; i++) {
+        try {
+          const f = window.frames[i];
+          if (W.seen && !W.seen.has(f)) { W.seen.add(f); f.addEventListener("pointerdown", touch, { capture: true, passive: true }); }
+        } catch (e) { /* another origin: its touches cannot be seen, so the clock runs */ }
+      }
+      if (Date.now() - W.at < W.ms) return;
+      W.at = Date.now();
+      history.pushState(null, "", W.home);
+      const ev = new Event("location-changed");
+      ev.detail = { replace: false };
+      window.dispatchEvent(ev);
+    }, 30000);
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._pdAppWatch();
+  }
+
+  _pdDock(face, view) {
+    const cur = view === "sys" ? "house" : (view || "home");
+    const apps = this._pdApps();
+    const app = ({ a, n }) => `<button class="pd-db" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-dim)")}"><span class="pd-ai"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon></span><span>${psEsc(a.name)}</span></button>`;
+    const tab = (key, name, icon, c) => `<button class="pd-db${key === cur ? " on" : ""}" type="button" data-sktab="${key}" style="--c:${c}"${key === cur ? ` aria-current="page"` : ""}><span class="pd-ai"><ha-icon icon="${icon}"></ha-icon></span><span>${psEsc(name)}</span></button>`;
     let items;
     if (face === "nanny") {
-      const ci = apps.findIndex((a) => /climate/i.test(a.name) || a.path === (this._skSec("climate") || {}).app);
+      const ci = apps.filter(({ a }) => /climate/i.test(a.name) || a.path === (this._skSec("climate") || {}).app);
       items = `<button class="pd-db" type="button" data-sheet="lights" style="--c:var(--sk-lamp)"><span class="pd-ai"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span><span>Lights</span></button>`
-        + (ci >= 0 ? app(apps[ci], ci) : "");
+        + ci.slice(0, 1).map(app).join("");
     } else {
       const tabs = this._skTabs().filter((t) => t.key !== "home");
       const col = { joel: "var(--ps-deep)", climate: "var(--ps-heat)", media: "var(--sk-media)", house: "var(--sk-lamp)" };
       items = tabs.map((t) => tab(t.key, t.key === "joel" ? this._skTabName("joel") : t.name, t.icon, col[t.key] || "var(--ps-dim)")).join("")
-        + `<span class="pd-sep"></span>` + apps.map(app).join("");
+        + (apps.length ? `<span class="pd-sep"></span>` + apps.map(app).join("") : "");
     }
-    return `<nav class="pd-dock" aria-label="Apps"><button class="pd-orb" type="button" data-sktab="home" aria-label="Home"><ha-icon icon="mdi:home-variant"></ha-icon></button>${items}</nav>`;
+    return `<nav class="pd-dock" aria-label="Apps"><button class="pd-orb${cur === "home" ? " on" : ""}" type="button" data-sktab="home" aria-label="Home"><ha-icon icon="mdi:home-variant"></ha-icon></button>${items}</nav>`;
+  }
+
+  /* --------------------------------------------------------- weather --- */
+
+  /* The week as a list, one day a line: the sky, the chance of rain, and the
+     day's range on a bar that shares one scale with the other six, so a cold
+     day reads as cold at a glance. Today carries the live reading as a dot.
+     A day without an end draws no bar — a missing high is not a flat one. */
+  _pdWeek() {
+    const sec = this._weatherSection();
+    if (!sec) return "";
+    const rows = (this._wxFc || []).slice(0, Math.min(7, sec.days || 7));
+    const hd = `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-cool)"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon></span><span class="sk-hn">This week</span><ha-icon class="pd-chev" icon="mdi:chevron-right"></ha-icon></div>`;
+    const wrap = (body) => `<div class="sk-card sk-pad pd-card pd-wx" id="sk-c-week" data-skc="week" data-sheet="wx" role="button" tabindex="0">${hd}${body}</div>`;
+    if (!rows.length) return wrap(`<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : "Reading the forecast…"}</div>`);
+    const live = this._wxLive(sec);
+    const vals = rows.flatMap((d) => [d.lo, d.hi]).filter((v) => v != null).concat(live == null ? [] : [live]);
+    if (!vals.length) return wrap(`<div class="sk-empty">The forecast carried no temperatures</div>`);
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(1, hi - lo);
+    const pct = (v) => ((v - lo) / span) * 100;
+    const list = rows.map((d) => {
+      const has = d.lo != null && d.hi != null;
+      const bar = has ? `<span class="pd-wfill" style="left:${pct(d.lo).toFixed(1)}%;width:${Math.max(2, pct(d.hi) - pct(d.lo)).toFixed(1)}%;background:linear-gradient(90deg, ${skTempCol(d.lo)}, ${skTempCol(d.hi)})"></span>` : "";
+      const dot = d.today && live != null ? `<i style="left:${pct(live).toFixed(1)}%"></i>` : "";
+      const pop = d.pop != null && d.pop >= 20 ? `${Math.round(d.pop)}%` : "";
+      return `<div class="pd-wr${d.today ? " td" : ""}">
+          <span class="pd-wd">${psEsc(this._wxDow(d.ts, d.today))}</span>
+          <ha-icon class="pd-wi" icon="${pcWxIcon(d.condition)}"></ha-icon>
+          <span class="pd-wp">${pop}</span>
+          <b class="pd-wlo">${d.lo == null ? "—" : Math.round(d.lo) + "°"}</b>
+          <span class="pd-wbar">${bar}${dot}</span>
+          <b class="pd-whi">${d.hi == null ? "—" : Math.round(d.hi) + "°"}</b></div>`;
+    }).join("");
+    return wrap(`<div class="pd-wlist">${list}</div>`);
+  }
+
+  /* ----------------------------------------------------------- the tabs --- */
+
+  /* Skylight's own page at the widest tier, for a page whose wide layout is
+     already the right one (Joel: Today + the weeks | last night | naps). */
+  _pdWide(fn) {
+    const w = this._skW;
+    this._skW = "tab split desk wide";
+    try { return fn(); } finally { this._skW = w; }
+  }
+
+  _pdCols(cols, cls) {
+    const live = cols.map((c) => c.filter(Boolean).join("")).filter(Boolean);
+    return `<div class="pd-cols n${live.length} ${cls || ""}">${live.map((c) => `<div class="pd-col">${c}</div>`).join("")}</div>`;
+  }
+
+  _skJoel() { return this._pdWide(() => super._skJoel()); }
+
+  /* Media: the television, the music, the rooms — side by side, no switch.
+     The search, the levels and the grouping stay on the phone; a kitchen
+     wants play, pause, louder and which room. */
+  _skMedia() {
+    const sheets = this._config.sheets || {};
+    const spec = (sheets.media && sheets.media.card) ? sheets.media : sheets.tv;
+    const live = this._mediaLive ? this._mediaLive() : { tv: false, music: false };
+    const hd = (t, on) => `<h2 class="sk-facehd">${on ? `<span class="sk-live"></span>` : ""}${t}</h2>`;
+    const watch = spec && spec.card
+      ? `<div class="sk-card sk-remotecard"><div class="ps-host" id="sk-remote"></div></div>`
+      : `<div class="sk-card sk-pad"><div class="sk-empty">No television is configured.</div></div>`;
+    const sec = (this._config.sections || []).find((x) => x.type === "music");
+    const player = sec ? String(this._skListen()).split("<!--sk-player-end-->")[0] : "";
+    return this._skTitle("Media") + this._pdCols([[hd("Watch", live.tv), watch], [hd("Listen", live.music), player], sec ? [hd("Rooms", false), this._pdRooms(sec)] : []], "pd-media");
+  }
+
+  _pdRooms(sec) {
+    const h = this._hass;
+    const target = this._activePlayer();
+    const rooms = (sec.players || []).map((p) => {
+      const st = h.states[p.entity];
+      const lv = st && this._liveMusic(st);
+      const off = !st || st.state === "unavailable";
+      const stt = lv ? (st.state === "playing" ? "Playing" : "Paused") : off ? "Offline" : "Idle";
+      const v = st && st.attributes.volume_level != null ? Math.round(st.attributes.volume_level * 100) : null;
+      return `<button class="pd-rm${p.entity === target ? " on" : ""}${lv && st.state === "playing" ? " live" : ""}" type="button" data-pick="${psEsc(p.entity)}" aria-pressed="${p.entity === target}">
+          <span class="pd-rmn">${psEsc(p.name)}</span><span class="pd-rms">${stt}${v == null ? "" : ` · ${v}`}</span></button>`;
+    }).join("");
+    const pres = (sec.presets || []).length ? `<div class="sk-card sk-pad"><div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-media)"><ha-icon icon="mdi:playlist-music"></ha-icon></span><span class="sk-hn">Play</span></div>
+        <div class="pd-pres">${(sec.presets || []).map((p, i) => `<button class="pd-pr" type="button" data-preset="${i}"><ha-icon icon="${psEsc(p.icon || "mdi:playlist-music")}"></ha-icon><span>${psEsc(p.name)}</span></button>`).join("")}</div></div>` : "";
+    return `<div class="sk-card sk-pad"><div class="pd-rms-grid">${rooms}</div></div>${pres}`;
+  }
+
+  /* House: the lights as big toggles, the vacuum, and the cats. The server
+     page is the desk's; nobody manages the NAS from the kitchen counter. */
+  _skHouse() {
+    const crew = this._skSec("crew");
+    const L = this._pdLights("house", { all: true });
+    const vac = crew && crew.vacuum && crew.vacuum.entity ? this._skCard("crew", this._skVacuum(crew.vacuum), null, "sk-pad") : "";
+    const lit = crew && crew.litter && crew.litter.entity ? this._skCard("litter", this._skLitter(crew.litter), null, "sk-pad") : "";
+    const wash = crew && crew.washer && crew.washer.entity ? `<div class="sk-tiles sk-housetiles">${this._skWasherTile(crew.washer)}</div>` : "";
+    const sit = this._skSitter() || "";
+    return this._skTitle("House") + this._pdCols([[L], [vac], [lit, sit, wash]], "pd-house");
   }
 
   /* ------------------------------------------------------------- home --- */
@@ -349,7 +510,7 @@ class PurdyPadCard extends PurdySkyCard {
     const black = !S.black ? "" : `<button class="pd-black ${psEsc(this._pdFace(now))}" type="button" data-pdwake="1" aria-label="Show the screen">${
       this._pdFace(now) === "night" ? `<span class="pd-nclock">${psEsc(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</span>` : ""}</button>`;
     return {
-      html: `<div class="pd-grid n${cards.length}" data-face="${S.face}">${cards.join("")}</div>${this._pdDock(S.face)}${black}`,
+      html: `<div class="pd-grid n${cards.length}" data-face="${S.face}">${cards.join("")}</div>${black}`,
       pills: "",
     };
   }
@@ -371,6 +532,47 @@ class PurdyPadCard extends PurdySkyCard {
 }
 
 const PAD_STYLES = `
+  /* No rail on the iPad: one column, the pad's dock on every tab. */
+  :host([data-pd]) .sk-foot { display: none !important; }
+  :host([data-pd]) .sk { grid-template-columns: minmax(0, 1fr) !important; }
+  :host([data-pd]) .sk > * { grid-column: 1 !important; }
+  :host([data-pd]) .sk-view:not([data-v="home"]) { padding: 0 40px calc(150px + env(safe-area-inset-bottom, 0px)) !important; }
+  :host([data-pd]) .sk-view:not([data-v="home"]) > .sk-stack { max-width: none !important; }
+  .pd-cols { display: grid; gap: 22px; align-items: start; }
+  .pd-cols.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pd-cols.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pd-cols.pd-media.n3 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .8fr); }
+  .pd-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .pd-col > .sk-card { margin: 0 !important; }
+  .pd-col .sk-facehd { margin: 0; }
+  .pd-media .sk-art.big { max-width: 300px; margin: 0 auto; }
+  .pd-rms-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pd-rm { border: 0; font: inherit; text-align: left; cursor: pointer; padding: 14px 16px; border-radius: 18px; color: var(--ps-text);
+    background: var(--sk-card2, rgba(var(--sk-fg), .05)); display: flex; flex-direction: column; gap: 3px; }
+  .pd-rm.on { box-shadow: inset 0 0 0 2px var(--sk-media); }
+  .pd-rmn { font-size: var(--pc-fs-md); font-weight: 650; }
+  .pd-rms { font-size: var(--pc-fs-sm); color: var(--ps-dim); font-weight: 600; }
+  .pd-rm.live .pd-rms { color: var(--sk-media); }
+  .pd-pres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .pd-pr { border: 0; font: inherit; cursor: pointer; padding: 12px; border-radius: 16px; color: var(--ps-text); background: var(--sk-card2, rgba(var(--sk-fg), .05));
+    display: flex; align-items: center; gap: 8px; font-size: var(--pc-fs-sm); font-weight: 600; text-align: left; min-width: 0; }
+  .pd-pr ha-icon { --mdc-icon-size: 22px; color: var(--sk-media); flex: none; }
+  .pd-rooms.all { grid-auto-rows: 104px; }
+  .pd-wx { cursor: pointer; }
+  .pd-wlist { display: flex; flex-direction: column; margin-top: 8px; }
+  .pd-wr { display: grid; grid-template-columns: 58px 30px 40px 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--sk-edge); }
+  .pd-wr:first-child { border-top: 0; }
+  .pd-wd { font-size: var(--pc-fs-md); font-weight: 650; }
+  .pd-wr.td .pd-wd { color: var(--ps-cool); }
+  .pd-wi { --mdc-icon-size: 24px; color: var(--ps-text); }
+  .pd-wp { font-size: var(--pc-fs-xs); font-weight: 700; color: var(--ps-cool); }
+  .pd-wlo, .pd-whi { font-size: var(--pc-fs-md); font-weight: 600; text-align: right; }
+  .pd-wlo { color: var(--ps-dim); }
+  .pd-wbar { position: relative; height: 8px; border-radius: 4px; background: rgba(var(--sk-fg), .08); }
+  .pd-wfill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+  .pd-wbar i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--sk-card); border: 3px solid var(--ps-text); box-sizing: border-box; }
+  .pd-db.on .pd-ai { background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
+  .pd-orb:not(.on) { opacity: .85; }
   :host([data-pd-home]) .sk-foot, :host([data-pd-home]) .sk-bar, :host([data-pd-home]) .sk-safepad { display: none !important; }
   /* Pinned to the SCREEN, not sized to 100dvh: in the Home Assistant app's
      kiosk view the card starts below an offset the viewport does not know
