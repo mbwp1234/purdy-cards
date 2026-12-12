@@ -565,7 +565,7 @@ Object.assign(PurdySkyCard.prototype, {
           ${ladder}<span class="sk-volv" id="sk-volv">${vol == null ? "—" : vol}</span></div>
         ${this._queueHtml()}
         ${this._note ? `<div class="ps-toast">${psEsc(this._note)}</div>` : ""}
-      </div>
+      </div><!--sk-player-end-->
       <div class="sk-card sk-pad">
         <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-media)"><ha-icon icon="mdi:speaker-multiple"></ha-icon></span><span class="sk-hn">Rooms</span>
           ${groupIds.length ? `<span class="ps-chip">${groupIds.length + 1} grouped</span>` : ""}</div>${levels}</div>
