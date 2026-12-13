@@ -250,7 +250,8 @@ class PurdyPadCard extends PurdySkyCard {
 
   _pdSlots(face) {
     return {
-      morning: ["joel", "clim", "week"],
+      /* Climate is one tap away on the dock; the morning wants the day ahead. */
+      morning: this._skCalCfg() ? ["joel", "today", "week"] : ["joel", "clim", "week"],
       day: ["joel", "clim", "tiles"],
       dinner: ["tonight", "clim", "lights"],
       bed: ["joel", "clim", "lights"],
@@ -262,10 +263,11 @@ class PurdyPadCard extends PurdySkyCard {
     if (key === "joel") return this._skSec("nursery") ? this._skCard("joel", this._skJoelHome(), "", "sk-pad sk-tap pd-card") : "";
     if (key === "clim") return this._skClim() ? this._skCard("clim", this._skClimateHome(), "", "sk-pad sk-tap pd-card") : "";
     if (key === "week") return this._pdWeek();
+    if (key === "today") return this._pdToday() || this._pdCard("clim", face);
     if (key === "tiles" || key === "dinner") {
       this._skTiles();
       const T = this._skT || {};
-      const keys = key === "dinner" ? ["dinner"] : ["dinner", "lights", "vac", "litter"];
+      const keys = key === "dinner" ? ["dinner"] : T.cal ? ["cal", "dinner", "lights", "vac"] : ["dinner", "lights", "vac", "litter"];
       const got = keys.map((k) => T[k]).filter(Boolean);
       if (!got.length) return key === "dinner" ? this._pdCard("week", face) : "";
       return `<div class="sk-tiles pd-tiles n${got.length}" id="sk-c-${key}" data-skc="${key}">${got.join("")}</div>`;
@@ -391,7 +393,7 @@ class PurdyPadCard extends PurdySkyCard {
       items = `<button class="pd-db" type="button" data-sheet="lights" style="--c:var(--sk-lamp)"><span class="pd-ai"><ha-icon icon="mdi:lightbulb-outline"></ha-icon></span><span>Lights</span></button>`
         + ci.slice(0, 1).map(app).join("");
     } else {
-      const tabs = this._skTabs().filter((t) => t.key !== "home");
+      const tabs = this._skTabs().filter((t) => t.key !== "home" && t.key !== "cal");
       const col = { joel: "var(--ps-deep)", climate: "var(--ps-heat)", media: "var(--sk-media)", house: "var(--sk-lamp)" };
       items = tabs.map((t) => tab(t.key, t.key === "joel" ? this._skTabName("joel") : t.name, t.icon, col[t.key] || "var(--ps-dim)")).join("")
         + (apps.length ? `<span class="pd-sep"></span>` + apps.map(app).join("") : "");
