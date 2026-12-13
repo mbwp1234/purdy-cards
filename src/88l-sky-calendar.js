@@ -838,7 +838,7 @@ const SK_CAL_STYLES = `
       .sk-calev .tm.ad { font-size: var(--pc-fs-sm); color: var(--ps-dim); }
       .sk-calev .bar { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); flex: none; }
       .sk-calev .tx, .sk-tdrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-      .sk-calev .tx b, .sk-tdrow .tx b { font-size: var(--pc-fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+      .sk-calev .tx b, .sk-tdrow .tx b { font-size: var(--pc-fs-lg); font-weight: 600; overflow-wrap: break-word; }
       .sk-calev .tx small, .sk-tdrow .tx small { font-size: var(--pc-fs-sm); color: var(--ps-dim); display: inline-flex; align-items: center; gap: 4px; }
       .sk-tdrow .tx small ha-icon { --mdc-icon-size: 13px; }
       .sk-calev .kg { --mdc-icon-size: 15px; color: var(--sk-media); margin-right: 5px; vertical-align: -2px; }
@@ -894,9 +894,14 @@ const SK_CAL_STYLES = `
       /* desk page */
       .sk-calpage { padding: 18px 20px 20px; }
       .sk-ttl .sk-calseg { margin-left: auto; align-self: center; }
-      .sk-calgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+      /* The week takes the full width; seven columns beside a reminders panel
+         were ~100px each and broke names mid-word. Side by side only where
+         the screen is wide enough for both. */
+      .sk-calgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+      :host([data-sk-w~="wide"]) .sk-calgrid { grid-template-columns: minmax(0, 1fr) 340px; }
+      .sk-calside .sk-tdlist { max-width: 720px; }
       .sk-calweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-      .sk-calcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 8px; border-radius: var(--pc-r-xl); background: var(--sk-card2); min-height: 320px; }
+      .sk-calcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 8px; border-radius: var(--pc-r-xl); background: var(--sk-card2); min-height: 220px; }
       .sk-calcol.td { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ps-text) 18%, transparent); }
       .sk-calch { display: flex; align-items: baseline; gap: 6px; padding: 0 4px 4px; }
       .sk-calch small { font-size: var(--pc-fs-sm); color: var(--ps-dim); font-weight: 650; }
@@ -904,7 +909,7 @@ const SK_CAL_STYLES = `
       .sk-calpill { position: relative; padding: 7px 8px 7px 11px; border-radius: var(--pc-r-md); background: var(--sk-card); display: flex; flex-direction: column; gap: 1px; }
       .sk-calpill::before { content: ""; position: absolute; left: 4px; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--c); }
       .sk-calpill small { font-size: var(--pc-fs-xs); color: var(--ps-dim); font-weight: 600; }
-      .sk-calpill b { font-size: var(--pc-fs-md); font-weight: 600; overflow-wrap: anywhere; }
+      .sk-calpill b { font-size: var(--pc-fs-md); font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
       .sk-calpill ha-icon { position: absolute; right: 6px; top: 6px; --mdc-icon-size: 13px; color: var(--ps-dim); }
       .sk-calpill.past { opacity: .45; }
       .sk-calcolfree { color: var(--ps-dim); font-size: var(--pc-fs-sm); font-weight: 600; padding: 6px 4px; }
@@ -933,7 +938,7 @@ const SK_CAL_STYLES = `
       .pd-agr span { width: 58px; flex: none; text-align: right; font-weight: 600; font-size: var(--pc-fs-lg); }
       .pd-agr span small { font-size: var(--pc-fs-xs); color: var(--ps-dim); margin-left: 2px; }
       .pd-agr i { width: 4px; height: 22px; border-radius: 2px; background: var(--c); flex: none; }
-      .pd-agr b { font-size: var(--pc-fs-lg); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+      .pd-agr b { font-size: var(--pc-fs-lg); font-weight: 600; min-width: 0; overflow-wrap: break-word; }
       .pd-due { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
       .pd-due .ps-lbl { width: 100%; }
       .pd-duei { display: inline-flex; align-items: center; gap: 7px; font-size: var(--pc-fs-lg); font-weight: 600; }
