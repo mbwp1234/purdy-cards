@@ -13061,5 +13061,113 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('idle tabs come home off the existing tick; the ONLY timer is the app watcher, which the card cannot tick from', /PAD_IDLE_MS/.test(src) && (src.match(/setInterval|setTimeout/g) || []).length === 1 && /W\.timer = setInterval/.test(src));
 }
 
+/* ---- v1.140.0: calendar + reminders on Skylight ------------------------ */
+{
+  const SKc = defined['purdy-sky-card'];
+  const calSrc = fs.readFileSync(new URL('../src/88l-sky-calendar.js', import.meta.url), 'utf8');
+  const coreSrc = fs.readFileSync(new URL('../src/88-sky-core.js', import.meta.url), 'utf8');
+  const padSrc = fs.readFileSync(new URL('../src/88k-sky-pad.js', import.meta.url), 'utf8');
+  const railSrc = fs.readFileSync(new URL('../src/88c-sky-pages.js', import.meta.url), 'utf8');
+  const T0 = new Date(2026, 11, 14, 13, 0).getTime();           /* a Monday, 1pm */
+  const at = (h, m, d) => { const x = new Date(T0); x.setDate(x.getDate() + (d || 0)); x.setHours(h, m || 0, 0, 0); return x.toISOString(); };
+  const EV = {
+    'calendar.b': [{ summary: 'Dentist', start: { dateTime: at(14, 30) }, end: { dateTime: at(15, 30) } },
+                   { summary: 'Flight to the coast', start: { dateTime: at(9, 2, 2) }, end: { dateTime: at(11, 0, 2) } }],
+    'calendar.t': [{ summary: 'Dentist', start: { dateTime: at(14, 30) }, end: { dateTime: at(15, 30) } }],
+    'calendar.s1': [{ summary: "Sam's 3rd Birthday Party", start: { dateTime: at(16, 0) }, end: { dateTime: at(19, 0) } },
+                    { summary: 'TN flight', start: { dateTime: at(9, 0, 2) }, end: { dateTime: at(11, 0, 2) } },
+                    { summary: 'Soccer', start: { dateTime: at(18, 0, 1) }, end: { dateTime: at(19, 0, 1) } }],
+    'calendar.s2': [{ summary: "Sam's Bday Party", start: { dateTime: at(16, 2) }, end: { dateTime: at(18, 0) } },
+                    { summary: 'Piano', start: { dateTime: at(18, 0, 1) }, end: { dateTime: at(19, 0, 1) } }],
+    'calendar.w': [{ summary: 'Board review', start: { dateTime: at(13, 30) }, end: { dateTime: at(14, 0) } }],
+  };
+  const ITEMS = {
+    'todo.b': [{ uid: 'b1', summary: 'Pick up prescription', status: 'needs_action', due: '2026-12-10', description: 'place:zone.cvs arrive · alert:b' },
+               { uid: 'b2', summary: 'Old thing', status: 'completed' }],
+    'todo.h': [{ uid: 'h1', summary: 'Furnace filter', status: 'needs_action', due: '2026-12-14', description: 'repeat:mo · sent:123' }],
+    'todo.bw': [{ uid: 'w1', summary: 'Send the deck', status: 'needs_action' }],
+  };
+  const mk = (opts) => {
+    const o = opts || {};
+    const c = new SKc();
+    const calls = [];
+    c._config = { calendar: {
+      people: { b: { name: 'Brian', person: 'person.b' }, t: { name: 'Tayler', person: 'person.t' } },
+      calendars: [{ entity: 'calendar.b', who: 'b' }, { entity: 'calendar.t', who: 't' }, { entity: 'calendar.s1', who: 'family' },
+                  { entity: 'calendar.s2', who: 'family' }, { entity: 'calendar.w', who: 'b', kind: 'work' }],
+      lists: [{ entity: 'todo.b', who: 'b' }, { entity: 'todo.h', who: 'house' }, { entity: 'todo.bw', who: 'b', work: true }],
+      work_zones: ['zone.work'], workday: 'binary_sensor.wd' } };
+    c._hass = {
+      user: { id: 'u1' },
+      states: { 'person.b': { state: 'Work', attributes: { user_id: 'u1' } }, 'person.t': { state: 'home', attributes: { user_id: 'u2' } },
+        'zone.work': { state: '0', attributes: { friendly_name: 'Work' } }, 'zone.cvs': { state: '0', attributes: { friendly_name: 'CVS' } },
+        'binary_sensor.wd': { state: 'on', attributes: {} }, 'calendar.b': { state: 'off', attributes: {} } },
+      callApi: async (m, path) => { const id = path.split('?')[0].split('/')[1]; if ((o.broken || []).indexOf(id) >= 0) throw new Error('no'); return EV[id] || []; },
+      callWS: async (q) => ({ items: (o.items || ITEMS)[q.entity_id] || [] }),
+      callService: async (...a) => { calls.push(a); },
+    };
+    c._testNow = T0;
+    c._render = () => {};
+    c._calls = calls;
+    return c;
+  };
+  const c = mk();
+  const before = { cal: c._skCalTile(), todo: c._skTodoTile() };
+  await c._skCalLoad(); await c._skTodoLoad();
+  const day = c._skCalDay(T0, 'home');
+  const titles = day.map((e) => e.title);
+  check('cal: the same party on two shared calendars is ONE event, marked merged', titles.filter((t) => /Sam/.test(t)).length === 1 && day.find((e) => /Sam/.test(e.title)).merged === true);
+  check('cal: two people\'s own calendars never merge, even with the same title and time', titles.filter((t) => t === 'Dentist').length === 2);
+  check('cal: a flight 2 minutes apart under two names merges; two shared events at one time with no word in common do not', (() => {
+    const d2 = c._skCalDay(T0 + 2 * 864e5, 'home'), d1 = c._skCalDay(T0 + 864e5, 'home');
+    return d2.length === 1 && d2[0].merged && d1.length === 2; })());
+  check('cal: work never shows on Home, and the Work lens shows only work', !titles.includes('Board review') && c._skCalDay(T0, 'work').map((e) => e.title).join() === 'Board review');
+  check('cal: before anything loads, both tiles are a dash, never Free or 0', /ps-nodata/.test(before.cal) && !/Free/.test(before.cal) && /ps-nodata/.test(before.todo) && !/<b>0<\/b>/.test(before.todo));
+  check('cal: the tile gives the next time and its title', /<b>2:30<\/b><small>pm<\/small>/.test(c._skCalTile()) && /Dentist/.test(c._skCalTile()));
+  check('cal: the chip is a countdown, and only inside 3 hours', /in 1h 30m/.test(c._skCalChip()) && (() => { c._testNow = T0 - 5 * 36e5; const x = c._skCalChip(); c._testNow = T0; return x === ''; })());
+  check('cal: during an event the chip says what is left', (() => { c._testNow = T0 + 100 * 60e3; const x = c._skCalChip(); c._testNow = T0; return /50m left/.test(x); })());
+  check('cal: the reminders tile counts open Home items only (no work, no completed) and colours them by owner', (() => {
+    const t = c._skTodoTile(); return /<b>2<\/b><small>to do<\/small>/.test(t) && (t.match(/<i style="--c:/g) || []).length === 2; })());
+  const empty = mk({ items: {} });
+  await empty._skTodoLoad();
+  check('cal: lists that answered empty draw 0 · All clear', /<b>0<\/b><small>to do<\/small>/.test(empty._skTodoTile()) && /All clear/.test(empty._skTodoTile()));
+  check('cal: a reminder that slipped rolls forward to Today — nothing turns red or says overdue', (() => {
+    c._skCalLensPick = 'home'; const s = c._skCalSheet(); c._skCalLensPick = null; return /Today · at CVS/.test(s) && !/overdue/i.test(s) && !/ps-bad/.test(s); })());
+  check('cal: the sheet opens on Work by itself for someone in a work zone on a workday', c._skCalLens() === 'work' && (() => {
+    c._hass.states['binary_sensor.wd'].state = 'off'; const l = c._skCalLens(); c._hass.states['binary_sensor.wd'].state = 'on'; return l === 'home'; })());
+  const one = mk({ broken: ['calendar.b'] }); await one._skCalLoad();
+  const all = mk({ broken: ['calendar.b', 'calendar.t', 'calendar.s1', 'calendar.s2', 'calendar.w'] }); await all._skCalLoad();
+  check('cal: one calendar not answering keeps the tile and shows a Reconnect row; all of them turns the tile amber', !/ err"/.test(one._skCalTile()) && /sk-calrecon/.test(one._skCalSheet()) && /sk-caltile err/.test(all._skCalTile()) && /Reconnect calendar/.test(all._skCalTile()));
+  check('cal: an unavailable calendar entity counts as broken (Google wants the sign-in)', (() => {
+    c._hass.states['calendar.b'].state = 'unavailable'; const b = c._skCalBroken().length; c._hass.states['calendar.b'].state = 'off'; return b === 1; })());
+  /* writes */
+  await c._skTdDone('todo.h', 'h1');
+  const rep = c._calls[c._calls.length - 1];
+  check('cal: ticking a monthly reminder moves its due date a month on, keeps it open, and drops the alert stamp', rep[1] === 'update_item' && rep[2].due_date === '2027-01-14' && rep[2].status === undefined && rep[2].description === 'repeat:mo' && rep[3].entity_id === 'todo.h');
+  await c._skTdDone('todo.b', 'b1');
+  const done = c._calls[c._calls.length - 1];
+  check('cal: ticking a one-off completes it, and Undo puts it back', done[2].status === 'completed' && /data-sktdundo/.test(c._skCalToast()) && (await c._skTdUndo(), c._calls[c._calls.length - 1][2].status === 'needs_action'));
+  c._skTdOpen('todo.b', 'b1');
+  check('cal: editing opens with the tags read back', c._sheet === 'todoedit' && c._skTdD.zone === 'zone.cvs' && c._skTdD.alert === 'b' && c._skTdD.due === '2026-12-10');
+  c._skTdD.mode = 'leave'; c._skTdD.rep = 'wk'; c._skTdD.alert = 'first';
+  await c._skTdSave();
+  const sv = c._calls[c._calls.length - 1];
+  check('cal: saving writes the same description the Siri script and the location automation read', sv[1] === 'update_item' && sv[2].description === 'place:zone.cvs leave · alert:first · repeat:wk' && sv[2].rename === 'Pick up prescription' && c._sheet === 'cal');
+  c._skTdOpen(null, null);
+  check('cal: a new reminder defaults to your own list on the lens you are on', c._skTdD.list === 'todo.bw' && c._skTdD.uid === null);
+  c._skTdD.title = 'Expense report'; c._skTdD.due = '2026-12-15'; c._skTdD.list = 'todo.h';
+  const was = c._calls.length; await c._skTdSave();
+  check('cal: adding sends add_item with the due date', c._calls.length === was + 1 && c._calls[was][1] === 'add_item' && c._calls[was][2].item === 'Expense report' && c._calls[was][2].due_date === '2026-12-15');
+  check('cal: the week rail draws dots only on the Home rail, and grows to make room', /const cal = !rowsIn && this\._skCalCfg/.test(railSrc) && /H = cal \? 206 : 196/.test(railSrc) && /this\._skCalDots\(d\.ts\)/.test(railSrc));
+  check('cal: every piece is CALLED, not just defined', /this\._skCalBind\(\);/.test(coreSrc) && /this\._skCalChip\(\) \+ this\._skWetChip\(\)/.test(coreSrc) &&
+    /T\.cal = cal/.test(coreSrc) && /T\.todo = todo/.test(coreSrc) && /cal: \(\) => this\._skCalPage\(\)/.test(coreSrc) &&
+    /this\._sheet === "cal"\) return this\._skCalSheet\(\)/.test(coreSrc) && /this\._sheet === "todoedit"\) return this\._skTodoEditSheet\(\)/.test(coreSrc) &&
+    /data-v="cal"/.test(coreSrc) && /key === "today"\) return this\._pdToday\(\)/.test(padSrc) && /SK_CAL_STYLES/.test(coreSrc));
+  check('cal: the desk-only tab stays off the phone dock and the pad dock', /if \(t\.desk && !this\._skHas\("desk"\)\) return false;/.test(coreSrc) && /t\.key !== "cal"/.test(padSrc));
+  check('cal: lists and calendars are watched, so a Siri reminder repaints', (() => { const w = SKc.prototype._collectWatched.toString(); return /cal\.lists\.concat\(cal\.cals\)/.test(w); })());
+  check('cal: form fields are 16px (iOS zooms below that)', (calSrc.match(/font-size: max\(16px/g) || []).length === 2);
+  check('cal: never a zero-hiding default', !/\?\? 0\)|\|\| 0\)/.test(calSrc));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);

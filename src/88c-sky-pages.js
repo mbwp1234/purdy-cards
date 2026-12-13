@@ -392,7 +392,9 @@ Object.assign(PurdySkyCard.prototype, {
     const sec = this._weatherSection();
     const rows = rowsIn || (this._wxFc || []).slice(0, (sec && sec.days) || 7);
     if (!rows.length) return `<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : "Reading the forecast…"}</div>`;
-    const W = 340, H = 196, top = 22, bot = 148;
+    /* Calendar dots ride under each day label, on 10px the rail grows by. */
+    const cal = !rowsIn && this._skCalCfg && this._skCalCfg() && this._skCalEv;
+    const W = 340, H = cal ? 206 : 196, top = 22, bot = 148;
     const vals = rows.flatMap((d) => [d.lo, d.hi]).filter((v) => v != null);
     if (!vals.length) return `<div class="sk-empty">The forecast carried no temperatures</div>`;
     const live = sec ? this._wxLive(sec) : null;
@@ -416,7 +418,11 @@ Object.assign(PurdySkyCard.prototype, {
       if (d.hi != null) s += `<text x="${cx.toFixed(1)}" y="${(cTop - 7).toFixed(1)}" text-anchor="middle" class="hi">${Math.round(d.hi)}</text>`;
       if (d.lo != null) s += `<text x="${cx.toFixed(1)}" y="${(cBot + 15).toFixed(1)}" text-anchor="middle" class="lo">${Math.round(d.lo)}</text>`;
       if (d.today && live != null) s += `<circle cx="${cx.toFixed(1)}" cy="${y(live).toFixed(1)}" r="6.5" fill="var(--sk-card)" stroke="var(--ps-text)" stroke-width="3"/>`;
-      s += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" class="dw${d.today ? " td" : ""}">${psEsc(this._wxDow(d.ts, d.today))}</text>`;
+      s += `<text x="${cx.toFixed(1)}" y="174" text-anchor="middle" class="dw${d.today ? " td" : ""}">${psEsc(this._wxDow(d.ts, d.today))}</text>`;
+      if (cal && d.ts != null) {
+        const dots = this._skCalDots(d.ts);
+        dots.forEach((c, k) => { s += `<circle cx="${(cx + (k - (dots.length - 1) / 2) * 8).toFixed(1)}" cy="184" r="2.6" style="fill:${c}" class="cal"/>`; });
+      }
       if (d.pop != null && d.pop >= 40) s += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="pop">${Math.round(d.pop)}%</text>`;
     });
     return s + `</svg>`;
