@@ -591,6 +591,7 @@ Object.assign(PurdySkyCard.prototype, {
   /* ============================================================== HOUSE === */
 
   _skHouse() {
+    if (this._skHas("tab") && this._skNetFull && this._skNetCfg()) return this._skNetPage(true);
     const parts = [this._skTitle("House")];
     const P = {};
     const lsec = this._skSec("lights");
@@ -620,6 +621,7 @@ Object.assign(PurdySkyCard.prototype, {
     if (crew && crew.litter && crew.litter.entity) parts.push(P.litter = this._skCard("litter", this._skLitter(crew.litter), null, "sk-pad"));
     const s = this._sysCfg && this._sysCfg();
     if (s) parts.push(P.nas = this._skCard("nas", this._skNasCard(s)));
+    if (this._skHas("tab")) { const net = this._skNetCard(); if (net) parts.push(P.net = net); }
     const sit = this._skSitter();
     if (sit) parts.push(P.sit = sit);
     /* Cards above, the washer as a tile below. The vehicles are not here:
@@ -633,6 +635,7 @@ Object.assign(PurdySkyCard.prototype, {
     if (!this._skHas("tab")) {
       const g = SK_HGROUPS.find((x) => x.key === this._skHg && !x.mode) || SK_HGROUPS[0];
       const tile = (t) => (t ? `<div class="sk-tiles sk-housetiles">${t}</div>` : "");
+      if (g.key === "internet" && this._skNetCfg()) return this._skNetPage(false);
       const page = {
         lights: [P.lights],
         clean: [P.vac, tile(crew && crew.washer && crew.washer.entity ? this._skWasherTile(crew.washer) : "")],
@@ -642,8 +645,8 @@ Object.assign(PurdySkyCard.prototype, {
     }
     /* The vacuum is the tallest thing in the house, so it gets a column of
        its own and the rest stack beside it. */
-    if (this._skHas("wide")) return parts[0] + this._skCols([[P.lights, P.litter], [P.vac], [P.nas, P.sit, P.tiles]], "sk-housecols");
-    if (this._skHas("split")) return parts[0] + this._skCols([[P.lights, P.litter, P.nas], [P.vac, P.sit, P.tiles]], "sk-housecols");
+    if (this._skHas("wide")) return parts[0] + this._skCols([[P.lights, P.litter], [P.vac], [P.nas, P.net, P.sit, P.tiles]], "sk-housecols");
+    if (this._skHas("split")) return parts[0] + this._skCols([[P.lights, P.litter, P.nas], [P.vac, P.net, P.sit, P.tiles]], "sk-housecols");
     return parts.join("");
   },
 

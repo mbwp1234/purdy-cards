@@ -11948,11 +11948,11 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     sh._lightToggle('light.kitchen');
     return got.join('|') === 'switch.toggle:switch.scentsy_switch|light.toggle:light.kitchen';
   })());
-  check('an open fan frosts the page behind it, in each theme\'s own ground', (() => {
+  check('an open tray dims the page behind it plainly, in each theme, and covers the dock\'s neighbours', (() => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
     const base = (css.match(/\.sk-fanx \{[^}]*\}/) || [''])[0];
     const light = (css.match(/:host\(\[data-sk-theme="light"\]\) \.sk-fanx \{[^}]*\}/) || [''])[0];
-    return /backdrop-filter: blur\(1\dpx\)/.test(base) && /rgba\(6,8,14,\.6\d\)/.test(base) && /rgba\(236,239,245,\.6\d\)/.test(light);
+    return /rgba\(3,5,10,\.62\)/.test(base) && !/backdrop-filter/.test(base) && /rgba\(10,14,23,\.38\)/.test(light);
   })());
   check('the lake chart reads back through the shell scrub, not a sideways scroller', (() => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
@@ -12292,17 +12292,16 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const n = (phone.match(/class="sk-db/g) || []).length;
     return /data-skfan="apps"/.test(phone) && new RegExp(`--n:${n};`).test(phone) && !/data-skfan="apps"/.test(none) && !/data-skfan="apps"/.test(desk) && p._skAppsFan() === '';
   });
-  check('the Apps fan draws one bubble per app on a curve, skips admin-only apps for non-admins, and opens the path', () => {
+  check('the Apps tray draws one item per app with its one fact, skips admin-only apps for non-admins, and opens the path', () => {
     const c = skCfg(); c.apps = [
-      { name: 'Climate', icon: 'mdi:thermostat', path: '/gttc', color: '#E8743B' }, { name: 'Kitchen', path: '/k' }, { name: 'Garage', path: '/g' },
+      { name: 'Climate', icon: 'mdi:thermostat', path: '/gttc', color: '#E8743B', hint: 'sensor.lr' }, { name: 'Kitchen', path: '/k', hint: 'sensor.kt' }, { name: 'Garage', path: '/g' },
       { name: 'Words', path: '/w' }, { name: 'School', path: '/s', admin: true }, { name: 'No path' }];
-    const p = new SK(); p.setConfig(c); const h = d2Hass(); h.user = { is_admin: false }; p._hass = h;
+    const p = new SK(); p.setConfig(c); const h = d2Hass(); h.states['sensor.lr'].entity_id = 'sensor.lr'; h.states['sensor.kt'].entity_id = 'sensor.kt'; h.user = { is_admin: false }; p._hass = h;
     const f = p._skAppsFan();
-    const ds = [...f.matchAll(/--dx:(-?\d+)px;--dy:(-?\d+)px/g)].map((m) => [+m[1], +m[2]]);
-    const h2 = d2Hass(); h2.user = { is_admin: true }; p._hass = h2;
+    h.user = { is_admin: true };
     const all = (p._skAppsFan().match(/data-skapp=/g) || []).length;
-    const apart = ds.slice(1).every((d, i) => Math.hypot(d[0] - ds[i][0], d[1] - ds[i][1]) >= 80);
-    return ds.length === 4 && all === 5 && apart && ds.every((d) => d[1] < -60) && ds[0][0] < ds[3][0] && /--c:#E8743B/.test(f) &&
+    const facts = [...f.matchAll(/class="sk-fanv">([^<]*)</g)].map((m) => m[1]);
+    return facts.length === 4 && all === 5 && /^71/.test(facts[0]) && facts[1] === '' && facts[2] === '' && !/--dx/.test(f) && /--c:#E8743B/.test(f) &&
       /this\._skFan\(false\);\s*if \(a\) pcNavigate\(this, String\(a\.path\)\)/.test(skSrc);
   });
   check('the rail carries the apps from the tab tier up, then a row that opens HA\'s sidebar; never on the phone', () => {
@@ -12390,13 +12389,84 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
     return /:host\(\[data-sk-menu\]:not\(\[data-sk-rapps\]\)\) \.sk-view/.test(css) && /this\.toggleAttribute\("data-sk-rapps", !!rapps\)/.test(skSrc);
   });
-  check('only one fan opens at a time, and each anchors over its own slot', () => {
+  check('only one tray opens at a time', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
     const attrs = {}; p.setAttribute = (k, v) => { attrs[k] = v; }; p.removeAttribute = (k) => { delete attrs[k]; }; p.getAttribute = (k) => attrs[k] ?? null; p.toggleAttribute = () => {};
     p._skFan('apps'); const a = p._skFanOpen(); p._skFan(true); const b = p._skFanOpen(); p._skFan(false); const c2 = p._skFanOpen();
-    return a === 'apps' && b === 'house' && c2 === '' && /set\("sk-fan", Math\.max\(0, tabs\.findIndex\(\(t\) => t\.key === "house"\)\)\)/.test(skSrc) &&
-      /set\("sk-apps", n - 1\)/.test(skSrc) && /var\(--fi, 4\) \+ \.5\) \/ var\(--fn, 5\)/.test(skSrc + fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8'));
+    return a === 'apps' && b === 'house' && c2 === '';
   });
+  /* ---- Internet ---- */
+  const ntCfg = () => { const c = skCfg(); c.internet = { down: 'sensor.dn', up: 'sensor.ul', speed_down: 'sensor.sd', speed_up: 'sensor.su', online: ['sensor.rt', 'binary_sensor.net'], uptime: 'sensor.upt', count: 'sensor.cnt',
+    aps: [{ name: 'Hall', entity: 'binary_sensor.ap1', light: 'light.ap1' }],
+    groups: [{ name: 'TV', pause: true, devices: [{ id: 'tv', name: 'Big TV', icon: 'mdi:television' }, { id: 'cast', name: 'Cast' }] },
+      { name: 'Home', devices: [{ id: 'nas', name: 'Server', lock: true }, { id: 'car', name: 'Car', quiet: true }] }] }; return c; };
+  const ntHass = () => { const h = d2Hass(); const now = new Date().toISOString(); const st = (state, attributes = {}) => ({ state, attributes, last_changed: now, last_updated: now });
+    Object.assign(h.states, { 'sensor.dn': st('6'), 'sensor.ul': st('0.4'), 'sensor.sd': st('600'), 'sensor.su': st('40'), 'sensor.rt': st('Online'), 'binary_sensor.net': st('on'), 'sensor.upt': st('4.7'), 'sensor.cnt': st('25'),
+      'binary_sensor.ap1': st('on'), 'light.ap1': st('on'),
+      'device_tracker.tv': st('home', { connected_ap: 'Hall' }), 'switch.tv': st('on', { prioritized: false, receive_speed_mbitps: 5, transmit_speed_mbitps: 0.1 }),
+      'device_tracker.cast': st('home', { connected_ap: 'Hall' }), 'switch.cast': st('on', { prioritized: false, receive_speed_mbitps: 0, transmit_speed_mbitps: 0 }),
+      'device_tracker.nas': st('home', { connected_ap: 'Hall' }), 'switch.nas': st('on', {}), 'device_tracker.car': st('not_home') });
+    h.entities = { 'device_tracker.newbie': { platform: 'googlewifi' }, 'device_tracker.phone': { platform: 'mobile_app' } };
+    h.states['device_tracker.newbie'] = st('home', { friendly_name: 'Newbie Wi-Fi' });
+    return h; };
+  const ntCard = (edit) => { const p = new SK(); p.setConfig(ntCfg()); const h = ntHass(); if (edit) edit(h.states); p._hass = h; p._render = () => {}; const calls = []; h.callService = (d, s, x) => { calls.push([d, s, x]); return Promise.resolve(); }; p._skNetS = { at: Date.now(), h: {} }; return { p, h, calls }; };
+  check('Internet: the tile reads the average and the count, and is absent without the config', () => {
+    const { p } = ntCard(); const bare = new SK(); bare.setConfig(skCfg()); bare._hass = d2Hass();
+    const t = p._skNetTile();
+    return /<small>Mbit\/s<\/small>/.test(t) && /<b>6\.0<\/b>/.test(t) && /25 online/.test(t) && bare._skNetTile() === '' && bare._skNetCard() === '';
+  });
+  check('Internet: a swinging sensor is averaged over the time each reading stood', () => {
+    const { p, h } = ntCard(); const now = Date.now();
+    h.states['sensor.dn'].last_changed = new Date(now - 30000).toISOString(); h.states['sensor.dn'].state = '10';
+    p._skNetS.h = { 'sensor.dn': [{ t: now - 600000, v: 0 }] };
+    return Math.abs(p._skNetAvg('sensor.dn') - 10 / 6) < .05;
+  });
+  check('Internet: a missing reading is a dash and a gap, never a zero', () => {
+    const { p } = ntCard((s) => { s['sensor.dn'].state = 'unavailable'; });
+    const t = p._skNetTile();
+    return /ps-nodata">—/.test(t) && !/<b>0/.test(t) && (t.match(/<i class="none">/g) || []).length === 15 && /<b>Down/.test(t) === false;
+  });
+  check('Internet: any witness saying off is down, even while the cloud side is silent', () => {
+    const { p } = ntCard((s) => { s['sensor.rt'].state = 'Offline'; s['binary_sensor.net'].state = 'unavailable'; });
+    const quiet = ntCard((s) => { s['sensor.rt'].state = 'unknown'; s['binary_sensor.net'].state = 'unavailable'; }).p;
+    return /<b>Down<\/b>/.test(p._skNetTile()) && quiet._skNetUp() === null && !/Down|Up /.test(quiet._skNetState(quiet._skNetGroups()).t);
+  });
+  check('Internet: a locked device offers no controls and a group pause never touches it', () => {
+    const { p, calls } = ntCard(); p._skNetId = 'nas'; const sh = p._skNetSheet();
+    p._skNetPause(p._skNetGroups()[1].devs, true); const none = calls.length; p._skNetBoost(p._skNetFind('nas'), 1); const none2 = calls.length;
+    p._skNetPause(p._skNetGroups()[0].devs, true);
+    return /Always on/.test(sh) && !/data-sknet(pause|boost)/.test(sh) && none === 0 && none2 === 0 && calls.length === 1 && calls[0][1] === 'turn_off' && calls[0][2].entity_id.join() === 'switch.tv,switch.cast';
+  });
+  check('Internet: an away device is offline, not paused, and has no controls', () => {
+    const { p } = ntCard((s) => { s['switch.tv'].state = 'unavailable'; s['device_tracker.tv'].state = 'not_home'; });
+    const d = p._skNetFind('tv'); p._skNetId = 'tv';
+    return !d.paused && !d.on && d.down === null && !/data-sknetpause/.test(p._skNetSheet()) && p._skNetFind('car') === null;
+  });
+  check('Internet: a device nobody listed appears under its own name; other platforms do not', () => {
+    const g = ntCard().p._skNetGroups(); const o = g[g.length - 1];
+    return o.name === 'Other' && o.devs.length === 1 && o.devs[0].name === 'Newbie';
+  });
+  check('Internet: a boost reads its end time, an ended one is not a boost, and a new one clears the last', () => {
+    const f = (ms) => { const d = new Date(Date.now() + ms); const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; const p2 = (n) => String(n).padStart(2, '0'); return `${p2(d.getDate())}-${M[d.getMonth()]}-${p2(d.getFullYear() % 100)} ${p2(d.getHours() % 12 || 12)}:${p2(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`; };
+    const a = ntCard((s) => { Object.assign(s['switch.tv'].attributes, { prioritized: true, prioritized_end: f(3600000) }); });
+    const b = ntCard((s) => { Object.assign(s['switch.tv'].attributes, { prioritized: true, prioritized_end: f(-3600000) }); });
+    const was = a.p._skNetFind('tv').boost; const sig = a.p._skNetSig(a.h) !== ntCard().p._skNetSig(ntHass());
+    a.p._skNetBoost(a.p._skNetFind('cast'), 2);
+    const c2 = a.calls[0];
+    return was > 3400000 && was <= 3600000 && b.p._skNetFind('tv').boost === 0 && sig && a.p._skNetFind('tv').boost === 0 && a.p._skNetFind('cast').boost > 7000000 && c2[1] === 'prioritize' && c2[2].duration === 2;
+  });
+  check('Internet: restarting an access point asks first', () => {
+    const { p } = ntCard(); p._skNetAp = 0; p._skNetAsk = false; const a = p._skNetApSheet(); p._skNetAsk = true; const b = p._skNetApSheet();
+    return !/data-sknetboot/.test(a) && /data-sknetask="1"/.test(a) && /data-sknetboot/.test(b) && /Cancel/.test(b) && /<b>3<\/b>/.test(a);
+  });
+  check('Internet: the tile lands on its page, wide House carries the card and the page has a way back', () => {
+    const { p } = ntCard(); p._skToHash = () => {}; p._skScroller = () => null;
+    p._skGo('house', { to: 'sk-c-net' }); const phone = p._skHouse(); const hg = p._skHg;
+    p._skSize(1600); const wide = p._skHouse(); p._skGo('house'); const house = p._skHouse();
+    return hg === 'internet' && /<h1>Internet/.test(phone) && !/sk-back/.test(phone) && /sk-back/.test(wide) && /id="sk-c-net"/.test(house) && !/<h1>Internet/.test(house);
+  });
+  check('Internet: the page is watched, scrubbed, bound and styled', () =>
+    /this\._skNetBind\(\);/.test(skSrc) && /this\._skNetWatch\(\)/.test(skSrc) && /SK_NET_STYLES;/.test(skSrc) && /kind === "net"/.test(fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8')) && /12:|\d+:\d\d/.test(ntCard().p._skNetReadout(.5)));
   check('a Home tile lands on its own House page, and a fan pick opens that page at the top', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
     p._render = () => {}; p._skToHash = () => {}; p._skScroller = () => null;
@@ -12733,7 +12803,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       deskFaces.every((h) => /class="sk-jwkp"><div><div class="sk-jnaps"/.test(h) && /sk-jbars/.test(h) && !/sk-jspark|sk-jdots|sk-jwk"/.test(h)));
     check('Joel card on the phone: no week panels, doors keep their glyphs', () =>
       [up, napping, asleep].every((h) => !/sk-jwkp/.test(h) && /sk-jspark/.test(h) && /sk-jdots/.test(h)));
-    check('Joel sheets are dispatched and styled', /this\._sheet === "sknap"\) return this\._skJoelNapSheet\(\)/.test(skSrc) && /this\._sheet === "sknight"\) return this\._skJoelNightSheet\(\)/.test(skSrc) && /SK_JCARD_STYLES;/.test(skSrc));
+    check('Joel sheets are dispatched and styled', /this\._sheet === "sknap"\) return this\._skJoelNapSheet\(\)/.test(skSrc) && /this\._sheet === "sknight"\) return this\._skJoelNightSheet\(\)/.test(skSrc) && /\+ SK_JCARD_STYLES/.test(skSrc));
   }
 
   /* ---- v1.99.0: the vehicle (Garage integration) ------------------------- */
