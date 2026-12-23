@@ -224,6 +224,7 @@ class PurdySkyCard extends PurdyShellCard {
       window.removeEventListener("keydown", this._skOnKey);
     }
     if (this._skRO) { this._skRO.disconnect(); this._skRO = null; }
+    this._skTonieStop();
     this._skLockPage(false);
     if (this._skHooked) this._skHooked.removeEventListener("scroll", this._skOnElScroll);
     this._skHooked = null;
@@ -531,6 +532,7 @@ class PurdySkyCard extends PurdyShellCard {
     if (this._sheet === "skpart") return this._skPartSheet();
     if (this._sheet === "lake") return this._skLakeSheet();
     if (this._sheet === "net") return this._skNetSheet();
+    if (this._sheet === "tonie") return this._skTonieSheet();
     if (this._sheet === "netap") return this._skNetApSheet();
     if (this._sheet === "sknap") return this._skJoelNapSheet();
     if (this._sheet === "sknight") return this._skJoelNightSheet();
@@ -1125,7 +1127,7 @@ class PurdySkyCard extends PurdyShellCard {
     [lake.entity].concat((Array.isArray(lake.also) ? lake.also : []).map((a) => a && a.entity)).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     const din = this._skDinCfg();
     if (din) [din.entity, din.tomorrow].forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
-    this._skNetWatch().forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    this._skNetWatch().concat(this._skTonieWatch()).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     /* A list's state is its open count, so a reminder added by Siri repaints; a
        calendar's state flips at an event's edges. */
     const cal = this._skCalCfg();
@@ -1140,7 +1142,7 @@ class PurdySkyCard extends PurdyShellCard {
   _sigExtra(hass) {
     const din = this._skDinCfg();
     const at = (id) => { const st = id && hass && hass.states[id]; return st ? st.last_updated : "~"; };
-    return super._sigExtra(hass) + (din ? `|dn:${at(din.entity)}:${at(din.tomorrow)}` : "") + this._skNetSig(hass);
+    return super._sigExtra(hass) + (din ? `|dn:${at(din.entity)}:${at(din.tomorrow)}` : "") + this._skNetSig(hass) + this._skTonieSig(hass);
   }
 
   /* One slot per configured vehicle: what garage/get last said, and its picture. */
@@ -1479,6 +1481,8 @@ class PurdySkyCard extends PurdyShellCard {
     if (lake) T.lake = lake;
     const net = this._skNetTile();
     if (net) T.net = net;
+    const tonie = this._skTonieTile();
+    if (tonie) T.tonie = tonie;
     const dinner = this._skDinnerTile();
     if (dinner) T.dinner = dinner;
     const w = crew && crew.washer;
@@ -1495,14 +1499,14 @@ class PurdySkyCard extends PurdyShellCard {
     }
     /* The kitchen iPad picks single tiles out of this set by key. */
     this._skT = T;
-    /* Your order: lights, server, internet, vacuum, litter, lake, dinner, sitter. A
+    /* Your order: Toniebox, lights, server, internet, vacuum, litter, lake, dinner, sitter. A
        running washer is the one wide tile and closes the grid. */
     const cal = this._skCalTile();
     if (cal) T.cal = cal;
     const todo = this._skTodoTile();
     if (todo) T.todo = todo;
     /* Calendar and Reminders lead: the one row read every morning. */
-    return ["cal", "todo", "lights", "nas", "net", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");
+    return ["cal", "todo", "tonie", "lights", "nas", "net", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");
   }
 
   /* ------------------------------------------------------------------ pages --- */
@@ -1611,6 +1615,7 @@ class PurdySkyCard extends PurdyShellCard {
     this._skSheetsBind();
     this._skCalBind();
     this._skNetBind();
+    this._skTonieBind();
     /* A card that is another app's front door (the Garage panel). */
     this._each("[data-sknav]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1784,8 +1789,10 @@ class PurdySkyCard extends PurdyShellCard {
        release that never moved is a tap. A CANCEL sends nothing and puts the
        rungs back — the browser cancels exactly when it takes a scroll, and
        treating that as a release set the volume to wherever a swipe began. */
-    this._each("#sk-ladder", (lad) => lad.addEventListener("pointerdown", (e) => {
+    this._each("#sk-ladder, #sk-tnvol", (lad) => lad.addEventListener("pointerdown", (e) => {
       const ent = lad.dataset.entity;
+      /* The Toniebox has twelve levels and no zero: v is a level there. */
+      const tonie = lad.id === "sk-tnvol";
       if (!ent || (e.button != null && e.button > 0)) return;
       const rungs = Array.from(lad.querySelectorAll("i"));
       const out = this.shadowRoot.getElementById("sk-volv");
@@ -1799,8 +1806,9 @@ class PurdySkyCard extends PurdyShellCard {
       const set = (ev) => {
         const r = lad.getBoundingClientRect();
         if (!r.width) return;
-        v = Math.round(skClamp((ev.clientX - r.left) / r.width) * 100);
-        rungs.forEach((x, i) => x.classList.toggle("on", i < Math.round(v / 100 * rungs.length)));
+        const f = skClamp((ev.clientX - r.left) / r.width);
+        v = tonie ? Math.max(1, Math.ceil(f * rungs.length)) : Math.round(f * 100);
+        rungs.forEach((x, i) => x.classList.toggle("on", i < (tonie ? v : Math.round(v / 100 * rungs.length))));
         if (out) out.textContent = v;
       };
       const restore = () => {
@@ -1828,7 +1836,9 @@ class PurdySkyCard extends PurdyShellCard {
         if (!live && (coasting || (this._scrollAt || 0) > t0)) { end(); restore(); return; }
         if (!live) set(ev);
         end();
-        if (v != null) this._hass.callService("media_player", "volume_set", { entity_id: ent, volume_level: v / 100 });
+        if (v == null) return;
+        if (tonie) this._skTonieSet(ent, v);
+        else this._hass.callService("media_player", "volume_set", { entity_id: ent, volume_level: v / 100 });
       };
       const cancel = () => { end(); restore(); };
       window.addEventListener("pointermove", mv);

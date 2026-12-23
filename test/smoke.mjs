@@ -12056,7 +12056,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const f = skSrc.slice(skSrc.indexOf('  _skFrame() {'), skSrc.indexOf('  _skCover() {'));
     return /this\._skAnchorView !== view/.test(f) && !/_skLastY/.test(skSrc);
   });
-  const ladSrc = skSrc.slice(skSrc.indexOf('this._each("#sk-ladder"'), skSrc.indexOf('the alive ---'));
+  const ladSrc = skSrc.slice(skSrc.indexOf('this._each("#sk-ladder, #sk-tnvol"'), skSrc.indexOf('the alive ---'));
   check('a cancelled ladder gesture sends nothing and puts the rungs back', () => {
     const m = ladSrc.match(/const cancel = \(\) => \{([^}]*)\}/);
     return !!m && !/callService/.test(m[1]) && /restore\(\)/.test(m[1]) &&
@@ -12400,7 +12400,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     aps: [{ name: 'Hall', entity: 'binary_sensor.ap1', light: 'light.ap1' }],
     groups: [{ name: 'TV', pause: true, devices: [{ id: 'tv', name: 'Big TV', icon: 'mdi:television' }, { id: 'cast', name: 'Cast' }] },
       { name: 'Home', devices: [{ id: 'nas', name: 'Server', lock: true }, { id: 'car', name: 'Car', quiet: true }] }] }; return c; };
-  const ntHass = () => { const h = d2Hass(); const now = new Date().toISOString(); const st = (state, attributes = {}) => ({ state, attributes, last_changed: now, last_updated: now });
+  const ntHass = () => { const h = d2Hass(); /* 5s ago: stamped now, a fast machine averages it over 0 ms */ const now = new Date(Date.now() - 5000).toISOString(); const st = (state, attributes = {}) => ({ state, attributes, last_changed: now, last_updated: now });
     Object.assign(h.states, { 'sensor.dn': st('6'), 'sensor.ul': st('0.4'), 'sensor.sd': st('600'), 'sensor.su': st('40'), 'sensor.rt': st('Online'), 'binary_sensor.net': st('on'), 'sensor.upt': st('4.7'), 'sensor.cnt': st('25'),
       'binary_sensor.ap1': st('on'), 'light.ap1': st('on'),
       'device_tracker.tv': st('home', { connected_ap: 'Hall' }), 'switch.tv': st('on', { prioritized: false, receive_speed_mbitps: 5, transmit_speed_mbitps: 0.1 }),
@@ -12410,6 +12410,56 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     h.states['device_tracker.newbie'] = st('home', { friendly_name: 'Newbie Wi-Fi' });
     return h; };
   const ntCard = (edit) => { const p = new SK(); p.setConfig(ntCfg()); const h = ntHass(); if (edit) edit(h.states); p._hass = h; p._render = () => {}; const calls = []; h.callService = (d, s, x) => { calls.push([d, s, x]); return Promise.resolve(); }; p._skNetS = { at: Date.now(), h: {} }; return { p, h, calls }; };
+  /* ---- Toniebox ---- */
+  const tnCard = (state, attributes = {}, bats = ['unknown', '48']) => { const p = new SK(); const c = skCfg();
+    c.tonie = { entity: 'media_player.tn', name: 'Box', image: 'image.tn', battery: ['sensor.tn_now', 'sensor.tn_last'] };
+    p.setConfig(c); const h = d2Hass(); const now = new Date().toISOString(); const st = (s, a = {}) => ({ state: s, attributes: a, last_changed: now, last_updated: now });
+    Object.assign(h.states, { 'media_player.tn': st(state, attributes), 'image.tn': st('x', { entity_picture: '/box.png' }), 'sensor.tn_now': st(bats[0]), 'sensor.tn_last': st(bats[1]) });
+    const calls = []; h.callService = (d, s, x) => { calls.push([d, s, x]); return Promise.resolve(); }; p._hass = h; p._render = () => {}; return { p, h, calls }; };
+  const tnPlay = (x = {}) => ({ media_artist: 'Cow', media_title: 'Chapter 1', entity_picture: '/cow.png', media_duration: 114, media_position: 30, media_position_updated_at: new Date(Date.now() - 12000).toISOString(), current_chapter: 1, volume_level: .22, ...x });
+  check('Toniebox: playing is the figure and the time left, carried on from the last report', () => {
+    const t = tnCard('playing', tnPlay()).p._skTonieTile();
+    return /data-tnleft>1:1[12]</.test(t) && /cow\.png/.test(t) && /sk-tlab">Cow</.test(t) && /data-tnring/.test(t) && /data-sheet="tonie"/.test(t) && !/48/.test(t.replace(/stroke-dasharray="[^"]*"/, ''));
+  });
+  check('Toniebox: paused stands still', () => {
+    const t = tnCard('paused', tnPlay({ media_position_updated_at: new Date(Date.now() - 600000).toISOString() })).p._skTonieTile();
+    return /data-tnleft>1:24</.test(t) && /mdi:pause/.test(t);
+  });
+  check('Toniebox: a countdown never passes the end of the chapter', () =>
+    /data-tnleft>0:00</.test(tnCard('playing', tnPlay({ media_position_updated_at: new Date(Date.now() - 6e6).toISOString() })).p._skTonieTile()));
+  check('Toniebox: no position reported is a chapter number and no progress', () => {
+    const t = tnCard('playing', tnPlay({ media_position: null })).p._skTonieTile();
+    return /<b>1<\/b><small>chapter/.test(t) && !/data-tnring|data-tnleft/.test(t);
+  });
+  check('Toniebox: asleep is the box and the last known battery, and the sheet offers nothing it cannot do', () => {
+    const { p } = tnCard('off'); const t = p._skTonieTile(), s = p._skTonieSheet();
+    return /<b>48<\/b><small>%/.test(t) && /box\.png/.test(t) && /mdi:sleep/.test(t) && /Asleep/.test(s) && !/sk-transport|sk-tnvol|turn_off/.test(s);
+  });
+  check('Toniebox: a battery nobody reported is a dash, and an empty one is 0', () =>
+    /ps-nodata/.test(tnCard('off', {}, ['unknown', 'unknown']).p._skTonieTile()) && /<b>0<\/b>/.test(tnCard('off', {}, ['0', '48']).p._skTonieTile()));
+  check('Toniebox: every level survives the trip on thirteen steps and on twelve', () => {
+    const src = fs.readFileSync(new URL('../src/88n-sky-tonie.js', import.meta.url), 'utf8');
+    const f = new Function(src.slice(src.indexOf('const SK_TONIE_CURVE'), src.indexOf('Object.assign(')) + 'return { skTonieVol, skTonieLevel, SK_TONIE_CURVE };')();
+    return f.SK_TONIE_CURVE.every((x, i) => { const v = f.skTonieVol(i + 1); return Math.round(v * 13) === i + 1 && Math.round(v * 12) === i + 1 && f.skTonieLevel(x / 100) === i + 1; }) && f.skTonieLevel(null) === null;
+  });
+  check('Toniebox: the sheet controls the box and nothing else, and draws four of twelve at 22%', () => {
+    const { p, calls } = tnCard('playing', tnPlay()); p._sheet = 'tonie'; const s = p._sheetHtml([]);
+    p._skTonieSet('media_player.tn', 99);
+    return (s.match(/data-entity="media_player\.tn"/g) || []).length === 5 && !/data-all/.test(s) && (s.match(/<i class="on">/g) || []).length === 4 && (s.match(/<i class="/g) || []).length === 12 &&
+      calls.length === 1 && calls[0][1] === 'volume_set' && Math.round(calls[0][2].volume_level * 13) === 12;
+  });
+  check('Toniebox: a new figure repaints, it is watched, and it is absent without the config', () => {
+    const { p, h } = tnCard('playing', tnPlay()); const a = p._sigExtra(h);
+    h.states['media_player.tn'].attributes.media_artist = 'Songs';
+    const bare = new SK(); bare.setConfig(skCfg()); bare._hass = d2Hass();
+    return a !== p._sigExtra(h) && p._collectWatched().includes('media_player.tn') && p._collectWatched().includes('sensor.tn_last') && bare._skTonieTile() === '' && bare._skTonieSheet() === '';
+  });
+  check('Toniebox: the iPad does not pick it, so the nanny never sees it', () =>
+    !/tonie/i.test(fs.readFileSync(new URL('../src/88k-sky-pad.js', import.meta.url), 'utf8')));
+  check('Toniebox: the timer is bound, and stopped when the card leaves', () => {
+    const core = fs.readFileSync(new URL('../src/88-sky-core.js', import.meta.url), 'utf8');
+    return /this\._skTonieBind\(\);/.test(core) && /disconnectedCallback\(\) \{[^]*?_skTonieStop\(\)/.test(core);
+  });
   check('Internet: the tile reads the average and the count, and is absent without the config', () => {
     const { p } = ntCard(); const bare = new SK(); bare.setConfig(skCfg()); bare._hass = d2Hass();
     const t = p._skNetTile();
