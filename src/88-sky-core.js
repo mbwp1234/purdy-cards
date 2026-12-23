@@ -49,19 +49,20 @@ const SK_TABS = [
   { key: "cal", name: "Calendar", icon: "mdi:calendar-month-outline", type: "calendar", desk: true },
 ];
 
-/* House on the phone is four short pages, picked from a fan that opens out
-   of the dock's House button (2026-11-27). From the tab tier up there is
-   room for all of it, so House stays one page and the button goes direct.
-   `dx`/`dy` place each bubble on an arc above the button. */
+/* House on the phone is short pages, picked from a tray that slides up over
+   the dock (2026-12-22; it was an arc of bubbles, which held four). From the
+   tab tier up there is room for all of it, so House stays one page and the
+   button goes direct. */
 const SK_HGROUPS = [
-  { key: "lights", name: "Lights", icon: "mdi:lightbulb-outline", c: "var(--sk-lamp)", dx: -163, dy: -83 },
-  { key: "clean", name: "Cleaning", icon: "mdi:robot-vacuum", c: "var(--ps-good)", dx: -133, dy: -157 },
-  { key: "pets", name: "Pets", icon: "mdi:cat", c: "var(--sk-litter)", dx: -72, dy: -208 },
+  { key: "lights", name: "Lights", icon: "mdi:lightbulb-outline", c: "var(--sk-lamp)" },
+  { key: "clean", name: "Cleaning", icon: "mdi:robot-vacuum", c: "var(--ps-good)" },
+  { key: "pets", name: "Pets", icon: "mdi:cat", c: "var(--sk-litter)" },
   /* Server is not a House page: it opens the PurdyNAS page itself. */
-  { key: "server", name: "Server", icon: "mdi:server", c: "var(--sk-nas)", dx: 6, dy: -225, mode: "systems" },
+  { key: "server", name: "Server", icon: "mdi:server", c: "var(--sk-nas)", mode: "systems" },
+  { key: "internet", name: "Internet", icon: "mdi:wifi", c: "var(--sk-net)" },
 ];
 /* Which page a card lives on, so a Home tile lands on the right one. */
-const SK_HGROUP_OF = { "sk-c-lights": "lights", "sk-c-crew": "clean", "sk-c-washer": "clean", "sk-c-litter": "pets", "sk-c-sitter": "pets" };
+const SK_HGROUP_OF = { "sk-c-lights": "lights", "sk-c-crew": "clean", "sk-c-washer": "clean", "sk-c-litter": "pets", "sk-c-sitter": "pets", "sk-c-net": "internet" };
 
 /* Which tab a section belongs to — a collapsed section on Home opens its tab
    rather than expanding in place. */
@@ -264,7 +265,7 @@ class PurdySkyCard extends PurdyShellCard {
         <section class="sk-view" data-v="cal"><div class="sk-stack" id="sk-cal"></div></section>
         <section class="sk-view sk-sys" data-v="sys"><div class="sk-stack" id="sk-sys"></div></section>
         <footer class="sk-foot" id="sk-foot"><div class="sk-brand" id="sk-brand"></div><div class="sk-mini" id="sk-mini"></div><button class="sk-fanx" type="button" data-skfanx="1" tabindex="-1" aria-label="Close"></button><nav class="sk-dock" id="sk-dock" aria-label="Tabs"></nav><nav class="sk-rapps" id="sk-rapps" aria-label="Apps"></nav><div class="sk-fan" id="sk-fan">${
-          SK_HGROUPS.map((g, n) => `<button class="sk-fanb" type="button" ${g.mode ? `data-skmode="${g.mode}"` : `data-skhg="${g.key}"`} style="--c:${g.c};--dx:${g.dx}px;--dy:${g.dy}px;--d:${n}" tabindex="-1"><span class="orb"><span class="sk-ico"><ha-icon icon="${g.icon}"></ha-icon></span></span><span class="sk-fanl">${g.name}</span></button>`).join("")}</div><div class="sk-fan sk-appfan" id="sk-apps"></div></footer>
+          SK_HGROUPS.map((g) => `<button class="sk-fanb" type="button" id="sk-hb-${g.key}" ${g.mode ? `data-skmode="${g.mode}"` : `data-skhg="${g.key}"`} style="--c:${g.c}" tabindex="-1"><span class="sk-ico"><ha-icon icon="${g.icon}"></ha-icon></span><span class="sk-fanl">${g.name}</span><small class="sk-fanv" id="sk-hv-${g.key}"></small></button>`).join("")}</div><div class="sk-fan sk-appfan" id="sk-apps"></div></footer>
       </div>
       <div id="ps-sheetslot"></div>`;
     this._mounted = true;
@@ -401,6 +402,8 @@ class PurdySkyCard extends PurdyShellCard {
   _skGo(tab, opts) {
     const o = opts || {};
     this._skFan(false);
+    /* From the tab tier the Internet page stands in for House until you leave. */
+    this._skNetFull = tab === "house" && !o.mode && (o.hg === "internet" || o.to === "sk-c-net");
     if (tab === "house" && !o.mode) {
       if (o.hg) this._skHg = o.hg;
       else if (o.to && SK_HGROUP_OF[o.to]) this._skHg = SK_HGROUP_OF[o.to];
@@ -475,11 +478,10 @@ class PurdySkyCard extends PurdyShellCard {
     this._patch("sk-barr", this._skBell(faults));
     this._patch("sk-brand", this._skHas("tab") ? this._skBrand(now) : "");
     this._patch("sk-dock", this._skDock(view));
-    this._patch("sk-apps", this._skAppsFan());
+    this._skTray();
     const rapps = this._skRailApps();
     this._patch("sk-rapps", rapps);
     if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-sk-rapps") !== !!rapps) this.toggleAttribute("data-sk-rapps", !!rapps);
-    this._skFanAnchors();
     this._skSidebar();
     this._skPublishNav();
     this._patch("sk-mini", view === "media" ? "" : this._miniHtml());
@@ -528,6 +530,8 @@ class PurdySkyCard extends PurdyShellCard {
     if (this._sheet === "todoedit") return this._skTodoEditSheet() || this._skCalSheet();
     if (this._sheet === "skpart") return this._skPartSheet();
     if (this._sheet === "lake") return this._skLakeSheet();
+    if (this._sheet === "net") return this._skNetSheet();
+    if (this._sheet === "netap") return this._skNetApSheet();
     if (this._sheet === "sknap") return this._skJoelNapSheet();
     if (this._sheet === "sknight") return this._skJoelNightSheet();
     if (this._sheet === "litter") return this._skLitterSheet();
@@ -606,8 +610,7 @@ class PurdySkyCard extends PurdyShellCard {
           vals && vals[t.key] ? `<span class="sk-dv">${psEsc(vals[t.key])}</span>` : ""}</button>`).join("") + (apps ? `
       <button class="sk-db sk-dbfan" type="button" data-skfan="apps" aria-haspopup="true" aria-expanded="${open === "apps"}"><span class="sk-swap"><ha-icon class="g" icon="mdi:apps"></ha-icon><ha-icon class="x" icon="mdi:close"></ha-icon></span><span>Apps</span></button>` : "");
   }
-  /* `apps:` — the house's other apps, fanned out of the dock's Apps slot on
-     a curve like House's. An entry is {name, icon, path, color?, admin?};
+  /* `apps:` — the house's other apps, in a tray over the dock's Apps slot. An entry is {name, icon, path, color?, admin?};
      `admin: true` hides it from anyone HA would refuse it to. */
   _skApps() {
     const list = Array.isArray(this._config && this._config.apps) ? this._config.apps : [];
@@ -703,41 +706,55 @@ class PurdySkyCard extends PurdyShellCard {
     this.dispatchEvent(ev);
   }
 
-  /* One arc out of the right-hand slot: 162° round to 95°, the radius
-     growing until neighbours stand ~87px apart, so five apps clear each
-     other's labels where House's four sit tighter. */
+  /* The Apps tray: three to a row, each with its one fact (`hint:`). */
   _skAppsFan() {
-    const apps = this._skHas("tab") ? [] : this._skApps();
-    const k = apps.length;
-    if (!k) return "";
-    const step = k > 1 ? 67 / (k - 1) : 0;
-    const r = k > 1 ? Math.max(200, Math.round(87 / (2 * Math.sin((step / 2) * Math.PI / 180)))) : 200;
-    return apps.map((a, n) => {
-      const ang = (k > 1 ? 162 - n * step : 120) * Math.PI / 180;
-      const dx = Math.round(r * Math.cos(ang)), dy = Math.round(-r * Math.sin(ang));
-      return `<button class="sk-fanb" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-deep)")};--dx:${dx}px;--dy:${dy}px;--d:${n}" tabindex="${this._skFanOpen() === "apps" ? 0 : -1}"><span class="orb"><span class="sk-ico"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon></span></span><span class="sk-fanl">${psEsc(a.name)}</span></button>`;
-    }).join("");
+    if (this._skHas("tab")) return "";
+    const on = this._skFanOpen() === "apps" ? 0 : -1;
+    return this._skApps().map((a, n) => `<button class="sk-fanb" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-deep)")}" tabindex="${on}"><span class="sk-ico"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon></span><span class="sk-fanl">${psEsc(a.name)}</span><small class="sk-fanv">${psEsc(this._skAppHint(a))}</small></button>`).join("");
   }
 
-  /* Each fan stands over its own button: the slot count changes with the
-     config (Joel, Climate-as-an-app, Apps), so the anchor is written, not
-     assumed. Paint only — the House fan is a static slot. */
-  _skFanAnchors() {
+  /* One fact under each House page. "" where the page has no reading: a blank
+     is honest, a zero is not. */
+  _skHouseVal(key) {
+    const h = this._hass;
+    if (!h) return "";
+    const pct = (id) => { const v = id ? pcNum(h, id) : null; return v == null ? "" : `${Math.round(v)}%`; };
+    if (key === "lights") {
+      const sec = this._skSec("lights");
+      const ls = sec ? this._lightList(sec).filter((l) => !l.gone) : [];
+      return ls.length ? `${ls.filter((l) => l.on).length} on` : "";
+    }
+    const crew = this._skSec("crew") || {};
+    if (key === "clean") {
+      const st = crew.vacuum && h.states[crew.vacuum.entity];
+      return st && !/^(unknown|unavailable)$/.test(st.state) ? this._humanize(st.state) : "";
+    }
+    if (key === "pets") return crew.litter ? pct(crew.litter.waste_drawer) : "";
+    if (key === "server") {
+      const s = this._sysCfg && this._sysCfg();
+      const m = s && (s.meters || [])[0];
+      return m ? pct(m.entity) : "";
+    }
+    if (key === "internet") {
+      const n = this._skNetCfg() ? pcNum(h, this._skNetCfg().count) : null;
+      return n == null ? "" : `${n} online`;
+    }
+    return "";
+  }
+
+  /* The House tray is a static slot, so opening it never waits on a repaint;
+     only its values and its two optional pages are written here. */
+  _skTray() {
+    this._patch("sk-apps", this._skAppsFan());
+    if (this._skHas("tab")) return;
     const root = this.shadowRoot;
-    if (!root || typeof root.getElementById !== "function") return;
-    const tabs = this._skTabs();
-    const apps = !this._skHas("tab") && this._skApps().length > 0;
-    const n = tabs.length + (apps ? 1 : 0);
-    const set = (id, i) => {
-      const el = root.getElementById(id);
-      if (!el || !el.style || typeof el.style.setProperty !== "function") return;
-      if (el.style.getPropertyValue("--fn") !== String(n)) el.style.setProperty("--fn", String(n));
-      if (el.style.getPropertyValue("--fi") !== String(i)) el.style.setProperty("--fi", String(i));
-    };
-    set("sk-fan", Math.max(0, tabs.findIndex((t) => t.key === "house")));
-    set("sk-apps", n - 1);
+    const has = { server: !!(this._sysCfg && this._sysCfg()), internet: !!this._skNetCfg() };
+    SK_HGROUPS.forEach((g) => {
+      this._patch("sk-hv-" + g.key, psEsc(this._skHouseVal(g.key)));
+      const b = root && typeof root.getElementById === "function" ? root.getElementById("sk-hb-" + g.key) : null;
+      if (b && g.key in has && b.hidden === has[g.key]) b.hidden = !has[g.key];
+    });
   }
-
 
   /* ------------------------------------------------------------- widths --- */
 
@@ -1108,6 +1125,7 @@ class PurdySkyCard extends PurdyShellCard {
     [lake.entity].concat((Array.isArray(lake.also) ? lake.also : []).map((a) => a && a.entity)).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     const din = this._skDinCfg();
     if (din) [din.entity, din.tomorrow].forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    this._skNetWatch().forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
     /* A list's state is its open count, so a reminder added by Siri repaints; a
        calendar's state flips at an event's edges. */
     const cal = this._skCalCfg();
@@ -1122,7 +1140,7 @@ class PurdySkyCard extends PurdyShellCard {
   _sigExtra(hass) {
     const din = this._skDinCfg();
     const at = (id) => { const st = id && hass && hass.states[id]; return st ? st.last_updated : "~"; };
-    return super._sigExtra(hass) + (din ? `|dn:${at(din.entity)}:${at(din.tomorrow)}` : "");
+    return super._sigExtra(hass) + (din ? `|dn:${at(din.entity)}:${at(din.tomorrow)}` : "") + this._skNetSig(hass);
   }
 
   /* One slot per configured vehicle: what garage/get last said, and its picture. */
@@ -1459,6 +1477,8 @@ class PurdySkyCard extends PurdyShellCard {
     }
     const lake = this._skLakeTile();
     if (lake) T.lake = lake;
+    const net = this._skNetTile();
+    if (net) T.net = net;
     const dinner = this._skDinnerTile();
     if (dinner) T.dinner = dinner;
     const w = crew && crew.washer;
@@ -1475,14 +1495,14 @@ class PurdySkyCard extends PurdyShellCard {
     }
     /* The kitchen iPad picks single tiles out of this set by key. */
     this._skT = T;
-    /* Your order: lights, server, vacuum, litter, lake, dinner, sitter. A
+    /* Your order: lights, server, internet, vacuum, litter, lake, dinner, sitter. A
        running washer is the one wide tile and closes the grid. */
     const cal = this._skCalTile();
     if (cal) T.cal = cal;
     const todo = this._skTodoTile();
     if (todo) T.todo = todo;
     /* Calendar and Reminders lead: the one row read every morning. */
-    return ["cal", "todo", "lights", "nas", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");
+    return ["cal", "todo", "lights", "nas", "net", "vac", "litter", "lake", "dinner", "sit", "washer"].map((k) => T[k] || "").join("");
   }
 
   /* ------------------------------------------------------------------ pages --- */
@@ -1590,6 +1610,7 @@ class PurdySkyCard extends PurdyShellCard {
     this._skLitterBind();
     this._skSheetsBind();
     this._skCalBind();
+    this._skNetBind();
     /* A card that is another app's front door (the Garage panel). */
     this._each("[data-sknav]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1600,7 +1621,7 @@ class PurdySkyCard extends PurdyShellCard {
       this._skGo(el.dataset.sktab, { to: el.dataset.skto, face: el.dataset.face });
     }));
     /* The fan. Open and shut are an attribute on the host — paint only, so
-       a repaint never restarts the bubbles' flight. */
+       a repaint never restarts the tray's slide. */
     this._each("[data-skfan]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
       const w = el.dataset.skfan === "apps" ? "apps" : "house";
@@ -2034,6 +2055,6 @@ class PurdySkyCard extends PurdyShellCard {
   static get styles() {
     /* The shell's sheet speaks white-alpha; rewritten once so the same rules
        read on paper. */
-    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_JOEL_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES + SK_CAL_STYLES + SK_JCARD_STYLES;
+    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_JOEL_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES + SK_CAL_STYLES + SK_JCARD_STYLES + SK_NET_STYLES;
   }
 }
