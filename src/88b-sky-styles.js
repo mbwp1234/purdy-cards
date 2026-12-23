@@ -27,7 +27,7 @@ const SK_STYLES = `
         --sk-lamp: #FFB547;
         --sk-litter: #C77DFF;
         --sk-nas: #3BC9DB; --sk-net: #6FA8FF;
-        --sk-media: #F06595;
+        --sk-media: #F06595; --sk-tonie: #6CC0FF;
         --sk-truck: #8EA9C6;
         --sk-vbg: #0B0F16;
         --sk-glow: .42;
@@ -63,7 +63,7 @@ const SK_STYLES = `
         --sk-lamp: #D9822B;
         --sk-litter: #9C36B5;
         --sk-nas: #0B7285; --sk-net: #2563C9;
-        --sk-media: #C2255C;
+        --sk-media: #C2255C; --sk-tonie: #2F8FD6;
         --sk-truck: #46617E;
         --sk-vbg: #E8EDF3;
         --sk-glow: .62;
@@ -454,6 +454,31 @@ const SK_STYLES = `
       .sk-lkpost .full { stroke: var(--ps-text); stroke-width: 2; stroke-linecap: round; }
       .sk-lkpost .fl { stroke: var(--ps-warn); stroke-width: 2; stroke-linecap: round; }
       .sk-lktile.high .sk-tv b { color: var(--ps-warn); }
+      /* Toniebox: the figure in a ring, small on the tile and large on the sheet. */
+      .sk-tntile .sk-trow { align-items: flex-start; }
+      .sk-tnart { position: relative; flex: none; width: 84px; height: 84px; display: grid; place-items: center; color: var(--ps-dim); }
+      .sk-tnart svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .sk-tnart circle { fill: none; stroke-width: 4; stroke-linecap: round; }
+      .sk-tnart .tr { stroke: rgba(var(--sk-fg), .09); }
+      .sk-tnart .fl { stroke: var(--sk-tonie); }
+      .sk-tnart img { width: 78%; height: 78%; object-fit: contain; }
+      .sk-tnart.idle img { opacity: .6; filter: saturate(.6); }
+      .sk-tnbody { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 4px 2px 6px; }
+      .sk-tnbody .sk-tnart { width: min(212px, 19.5dvh); height: auto; aspect-ratio: 1; }
+      .sk-tnbody .sk-tnart circle { stroke-width: 2.4; }
+      .sk-tnbody .sk-tnart ha-icon { --mdc-icon-size: 72px; }
+      .sk-tntt { display: flex; flex-direction: column; gap: 3px; text-align: center; }
+      .sk-tntt b { font-size: var(--pc-fs-2xl); font-weight: 650; letter-spacing: -.02em; }
+      .sk-tntt small { font-size: var(--pc-fs-lg); color: var(--ps-muted); }
+      .sk-tnbody .sk-volrow, .sk-tnfoot { width: 100%; box-sizing: border-box; }
+      .sk-tnbody .sk-volrow > ha-icon { color: var(--ps-dim); flex: none; }
+      .sk-tnbody .sk-transport { justify-content: center; }
+      .sk-tnvol { flex: 1; display: flex; align-items: center; gap: 5px; height: 44px; touch-action: pan-y; cursor: pointer; }
+      .sk-tnvol i { flex: 1; height: 26px; border-radius: 7px; background: rgba(var(--sk-fg), .09); transition: background .12s; }
+      .sk-tnvol i.on { background: var(--sk-tonie); }
+      .sk-tnfoot { display: flex; align-items: center; justify-content: space-between; min-height: 50px; }
+      .sk-tnfoot .ps-chip ha-icon { --mdc-icon-size: 15px; }
+      .sk-tnfoot .sk-bigbtn { padding: 0 20px; }
       .sk-lkbody { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 6px; }
       .sk-lktop { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
       .sk-lkchip ha-icon { --mdc-icon-size: 14px; }
