@@ -26,7 +26,7 @@ const SK_STYLES = `
         --sk-ink: #EDF1F7;
         --sk-lamp: #FFB547;
         --sk-litter: #C77DFF;
-        --sk-nas: #3BC9DB;
+        --sk-nas: #3BC9DB; --sk-net: #6FA8FF;
         --sk-media: #F06595;
         --sk-truck: #8EA9C6;
         --sk-vbg: #0B0F16;
@@ -62,7 +62,7 @@ const SK_STYLES = `
         --sk-ink: #111827;
         --sk-lamp: #D9822B;
         --sk-litter: #9C36B5;
-        --sk-nas: #0B7285;
+        --sk-nas: #0B7285; --sk-net: #2563C9;
         --sk-media: #C2255C;
         --sk-truck: #46617E;
         --sk-vbg: #E8EDF3;
@@ -564,30 +564,28 @@ const SK_STYLES = `
       .sk-db ha-icon { --mdc-icon-size: 22px; }
       .sk-db.on { color: var(--ps-deep); }
 
-      /* ---- the House fan (phone only) ---- */
+      /* ---- the House and Apps trays (phone only) ---- */
       .sk-dock { z-index: 1; }
-      /* The page behind an open fan frosts to a near-solid wash in the theme's
-         own ground, so the orbs and their pills stand on nothing busy. A 32%
-         dim alone left labels over cards and the sky (2026-12-04). */
-      .sk-fanx { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(6,8,14,.62);
-                 -webkit-backdrop-filter: blur(16px) saturate(.8); backdrop-filter: blur(16px) saturate(.8);
-                 opacity: 0; pointer-events: none; transition: opacity .25s; }
-      :host([data-sk-theme="light"]) .sk-fanx { background: rgba(236,239,245,.62); }
+      .sk-fanx { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(3,5,10,.62);
+                 opacity: 0; pointer-events: none; transition: opacity .2s; }
+      :host([data-sk-theme="light"]) .sk-fanx { background: rgba(10,14,23,.38); }
       :host([data-sk-fan]) .sk-fanx { opacity: 1; pointer-events: auto; }
-      .sk-fan { position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 64px; z-index: 2; pointer-events: none; }
-      .sk-fanb { position: absolute; left: calc(4px + (100% - 8px) * (var(--fi, 4) + .5) / var(--fn, 5) - 32px); bottom: 4px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px;
-                 border: 0; padding: 0; background: none; color: var(--ps-text); opacity: 0; pointer-events: none;
-                 transform: scale(.3); transition: transform .42s cubic-bezier(.2,.9,.25,1.2), opacity .2s; transition-delay: calc(var(--d) * 35ms); }
-      :host([data-sk-fan="house"]) #sk-fan .sk-fanb, :host([data-sk-fan="apps"]) #sk-apps .sk-fanb { opacity: 1; pointer-events: auto; transform: translate(var(--dx), var(--dy)); }
-      .sk-fanb .orb { width: 56px; height: 56px; border-radius: 28px; display: grid; place-items: center; background: var(--sk-dock); border: 1px solid var(--sk-edge);
-                      box-shadow: 0 14px 30px -14px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
-      .sk-fanb .sk-ico { width: 40px; height: 40px; border-radius: 14px; }
-      .sk-fanb .sk-ico ha-icon { --mdc-icon-size: 22px; }
-      /* A pill, not bare white text: on the light sky the fan's labels land on
-         cards, and a shadow alone is not a reading surface. */
-      .sk-fanl { white-space: nowrap; font-size: var(--pc-fs-sm); font-weight: 700; color: var(--ps-text); padding: 3px 9px; border-radius: var(--pc-r-pill);
-                 background: var(--sk-dock); border: 1px solid var(--sk-edge); box-shadow: 0 6px 16px -10px rgba(0,0,0,.4);
-                 -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
+      .sk-fan { position: absolute; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 2;
+                display: grid; gap: 4px; padding: 12px 8px; border-radius: 26px; background: var(--sk-card); border: 1px solid var(--sk-edge);
+                box-shadow: 0 24px 60px rgba(0,0,0,.35); opacity: 0; visibility: hidden; transform: translateY(16px);
+                transition: transform .2s ease-out, opacity .2s, visibility 0s .2s; }
+      #sk-fan { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+      #sk-apps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #sk-apps:empty { display: none; }
+      :host([data-sk-fan="house"]) #sk-fan, :host([data-sk-fan="apps"]) #sk-apps { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+      .sk-fanb { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 18px;
+                 background: none; color: var(--ps-text); text-align: center; }
+      .sk-fanb[hidden] { display: none; }
+      .sk-fanb:active { background: var(--sk-card2); }
+      .sk-fanb .sk-ico { width: 48px; height: 48px; border-radius: 16px; margin-bottom: 6px; background: color-mix(in srgb, var(--c) 16%, transparent); }
+      .sk-fanb .sk-ico ha-icon { --mdc-icon-size: 24px; }
+      .sk-fanl { white-space: nowrap; font-size: var(--pc-fs-md); font-weight: 650; }
+      .sk-fanv { min-height: 1.3em; font-size: var(--pc-fs-sm); font-weight: 550; line-height: 1.3; color: var(--ps-dim); font-variant-numeric: tabular-nums; text-wrap: balance; }
       .sk-swap { position: relative; width: 22px; height: 22px; }
       .sk-swap ha-icon { position: absolute; inset: 0; transition: transform .3s cubic-bezier(.2,.9,.25,1.15), opacity .2s; }
       .sk-swap .x { opacity: 0; transform: rotate(-90deg) scale(.6); }
@@ -1179,6 +1177,6 @@ const SK_STYLES = `
       @media (prefers-reduced-motion: reduce) {
         .sk-eq i, .sk-rm .s i.play { animation: none !important; }
         .sk-pill, .sk-pills, .sk-lens, .sk-mini, .sk-barbg { transition: none !important; }
-        .sk-fanb, .sk-fanx, .sk-swap ha-icon { transition: none !important; }
+        .sk-fan, .sk-fanx, .sk-swap ha-icon { transition: none !important; }
       }
 `;
