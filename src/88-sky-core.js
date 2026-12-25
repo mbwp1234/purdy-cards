@@ -1277,7 +1277,14 @@ class PurdySkyCard extends PurdyShellCard {
   _skVehFuel(cfg, V, settings) {
     const fuelId = cfg.fuel || V.fuel_entity;
     if (!fuelId) return "";
-    const live = pcNum(this._hass, fuelId);
+    /* Home Assistant publishes a volume in whatever unit the entity is set to, and
+       Garage's own tank and economy figures are litres. Read as litres, a tank set to
+       gallons is a quarter of itself and raises a false low (2026-12-24). */
+    const raw = pcNum(this._hass, fuelId);
+    const fst = this._hass && this._hass.states && this._hass.states[fuelId];
+    const perUnit = { gal: 3.785412, ml: 0.001, "m³": 1000, "ft³": 28.316847 };
+    const unit = String((fst && fst.attributes && fst.attributes.unit_of_measurement) || "L").toLowerCase();
+    const live = raw == null ? null : raw * (perUnit[unit] || 1);
     const kept = skFinite(V.economy && V.economy.litres);
     const litres = live != null ? live : kept;
     const pct = litres != null && V.tank_l ? skClamp(litres / V.tank_l) * 100 : null;
