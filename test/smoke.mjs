@@ -13153,6 +13153,26 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('no zero is invented for a missing reading', !/\?\? 0\)/.test(p1 + p3));
   check('five glyphs, no gas beside the garage card', !/_nxGlyph\(\{[^}]*Gas/.test(p1));
   check('with nothing to raise, the desk still has a door to the log', /const bell = strip \? "" : [\s\S]{0,140}data-sheet="notifications"/.test(p1));
+  { /* v1.144.0: out to an app and back to the same spot */
+    const d = new NX(); d._skTab = 'joel'; d._nxY = 640.4;
+    check('home: the spot names the tab and the scroll', d._nxSpot() === '#joel~~640');
+    d._skTab = 'house'; d._skHg = 'clean'; d._nxY = 0;
+    check('home: a House page comes back as that page', d._nxSpot() === '#house~clean~0');
+    d._skTab = 'home'; check('home: the top of Home needs no spot', d._nxSpot() === '');
+    d._mode = 'systems'; check('home: the server pages are nas', /^#nas~/.test(d._nxSpot()));
+    check('home: the live card records its path only', /_skHomePath = this\._skLastPath = location\.pathname;\n    this\._skMarkHome\(\);/.test(rd('88-sky-core.js')) && !SKY.prototype._nxSpot);
+    check('home: the spot is written on the way out, before the base lets go', /disconnectedCallback\(\) \{\n    if \(!this\._nxWaiting\) this\._skMarkHome\(this\._nxSpot\(\)\);\n    super\.disconnectedCallback\(\);/.test(p1));
+    const src = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const home = (raw) => {
+      const W = { localStorage: { getItem: (k) => (k === 'purdy-house-home' ? raw : null) } };
+      new Function('window', 'document', src)(W, { createElement: () => ({}) });
+      return W.PurdyHouseDrawer.home();
+    };
+    const at = Date.now();
+    check('home: the drawer returns the recorded page', home(JSON.stringify({ path: '/skylight-next/home#house~clean~640', at })) === '/skylight-next/home#house~clean~640');
+    check('home: an old spot keeps the dashboard and drops the place', home(JSON.stringify({ path: '/skylight-next/home#joel~~90', at: at - 9e6 })) === '/skylight-next/home');
+    check('home: nothing recorded, or nonsense, opens Skylight', [null, '{', '{}', JSON.stringify({ path: '//evil.example/x', at }), JSON.stringify({ path: 'https://x', at })].every((r) => home(r) === '/skylight-phone'));
+  }
   check('type and sizes come from the scale', !/font-size:\s*(?!var\(|clamp\(|16px|inherit)[0-9.]+(px|em|rem)/.test(p2));
   const cols = [['L', 'P'], ['V'], ['N', 'I', 'S', 'T']];
   const got = c._skCols(cols, 'sk-housecols');

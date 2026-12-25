@@ -60,7 +60,63 @@ class PurdyNextCard extends PurdySkyCard {
     this._nxLoading = false;
     this._nxWaiting = false;
     super.setConfig(this._nxMerge(this._nxOwn));
+    if (this.isConnected) this._skFromHash();
     super.hass = this._nxHass;
+  }
+
+  /* ---- leaving for an app and coming back ----
+     The app's Home button returns to `#tab~house page~scroll`, written as this
+     card leaves the page. Read once, then taken off the address. */
+  _nxSpot() {
+    const tab = this._mode === "systems" ? "nas" : this._skTab || "home";
+    const y = Math.round(this._nxY || 0);
+    if (tab === "home" && y < 40) return "";
+    return `#${tab}~${tab === "house" ? this._skHg || "" : ""}~${y}`;
+  }
+
+  disconnectedCallback() {
+    if (!this._nxWaiting) this._skMarkHome(this._nxSpot());
+    super.disconnectedCallback();
+  }
+
+  _skFrame() {
+    const r = super._skFrame();
+    if (this.isConnected && typeof location !== "undefined" && location.pathname === this._skHomePath) {
+      const sc = this._skScroller();
+      if (sc) this._nxY = sc.scrollTop;
+    }
+    return r;
+  }
+
+  _skFromHash() {
+    if (this._nxWaiting || typeof location === "undefined") return;
+    const m = /^#([a-z]+)~([a-z]*)~(\d+)$/.exec(location.hash || "");
+    if (!m) { super._skFromHash(); return; }
+    if (m[1] === "nas" && this._sysCfg && this._sysCfg()) { this._skTab = "house"; this._mode = "systems"; }
+    else if (this._skTabs().some((t) => t.key === m[1])) { this._skTab = m[1]; this._mode = null; }
+    if (SK_HGROUPS.some((g) => g.key === m[2] && !g.mode)) this._skHg = m[2];
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) { /* a sandboxed frame */ }
+    this._nxBackTo(Number(m[3]));
+  }
+
+  /* The page grows as its sections arrive, so the scroll waits for the height,
+     for two seconds at most, and a finger on the page ends it. */
+  _nxBackTo(y) {
+    if (!(y >= 40) || typeof window === "undefined") return;
+    const t0 = Date.now();
+    let off = false;
+    const stop = () => { off = true; window.removeEventListener("pointerdown", stop, true); window.removeEventListener("wheel", stop, true); };
+    window.addEventListener("pointerdown", stop, true);
+    window.addEventListener("wheel", stop, true);
+    const step = () => {
+      if (off || !this.isConnected) { stop(); return; }
+      const sc = this._skScroller();
+      const late = Date.now() - t0 > 2000;
+      if (sc && (late || sc.scrollHeight - sc.clientHeight >= y)) { sc.scrollTop = y; stop(); return; }
+      if (late) { stop(); return; }
+      setTimeout(step, 60);
+    };
+    setTimeout(step, 60);
   }
 
   _nxFind(node) {
