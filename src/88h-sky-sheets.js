@@ -308,7 +308,7 @@ Object.assign(PurdySkyCard.prototype, {
     const armBtn = (k, label, icon, list, pri) => `<button class="sk-bigbtn${pri ? " pri" : ""}${this._skArmed === k ? " armed" : ""}" type="button"
         data-skntall="${k}" data-uids="${psEsc(list)}"><ha-icon icon="${icon}"></ha-icon>${this._skArmed === k ? "Tap again" : label}</button>`;
     const cards = [];
-    if (need.length) cards.push(`<div class="sk-ltc">${this._skShHead("mdi:alert-circle-outline", "Needs you", cnt(need.length), "var(--ps-warn)")}${need.map((r) => this._skNtRow(r)).join("")}</div>`);
+    if (need.length) cards.push(`<div class="sk-ltc">${this._skShHead("mdi:alert-circle-outline", this._nxEarlier || "Needs you", cnt(need.length), "var(--ps-warn)")}${need.map((r) => this._skNtRow(r)).join("")}</div>`);
     if (fyi.length) cards.push(`<div class="sk-ltc">${this._skShHead("mdi:information-outline", "FYI", cnt(fyi.length), "var(--sk-nas)")}${fyi.map((r) => this._skNtRow(r)).join("")}</div>`);
     if (!open.length) cards.push(`<div class="sk-ltc">${this._skShHead("mdi:bell-check-outline", "All clear", "", "var(--ps-good)")}</div>`);
     if (open.length) {

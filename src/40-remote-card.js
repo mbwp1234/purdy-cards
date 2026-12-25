@@ -1189,6 +1189,14 @@ class PurdyRemoteCard extends PcBaseCard {
 
         button:focus-visible { outline: 2px solid var(--pc-cool); outline-offset: 2px; }
         .off-note { text-align: center; color: var(--pc-muted); font-size: var(--pc-fs-sm); }
+
+        /* Skylight Next hosts this card: no outlines, no help line, one dot. */
+        :host([data-nx]) .hint { display: none; }
+        :host([data-nx]) .art, :host([data-nx]) .pwr, :host([data-nx]) .app, :host([data-nx]) .pad, :host([data-nx]) .seg,
+        :host([data-nx]) .rail, :host([data-nx]) .keys button, :host([data-nx]) button { border-color: transparent; }
+        :host([data-nx]) .app, :host([data-nx]) .now .s { text-transform: none; letter-spacing: 0; font-size: var(--pc-fs-xs); }
+        :host([data-nx]) .seg .live { flex: none; min-width: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--pc-good); box-shadow: none; }
+        :host([data-nx]) .app.live { background: var(--pc-fill-3); }
       </style>
 
       <div class="card tint${this._config.glass ? " glass" : ""}${this._config.bare ? " bare" : ""}">
@@ -1243,7 +1251,7 @@ class PurdyRemoteCard extends PcBaseCard {
               <button class="app ${on && a.name && app === a.name ? "live" : ""}"
                       type="button" data-app="${a.activity}">
                 ${PC_BRANDS[a.brand] || '<ha-icon icon="mdi:application"></ha-icon>'}
-                ${(a.name || "").toUpperCase()}
+                ${this.hasAttribute && this.hasAttribute("data-nx") ? a.name || "" : (a.name || "").toUpperCase()}
               </button>`).join("")}
           </div>`}
 
