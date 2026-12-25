@@ -224,10 +224,10 @@ Object.assign(PurdySkyCard.prototype, {
     const bars = week.map((s) => {
       const w = s.interventions;
       const dots = w == null ? `<s>?</s>` : w > 3 ? `<u></u><u></u><u></u><s>+</s>` : `<u></u>`.repeat(w);
-      return `<span class="sk-jbar"><i class="${s.manual ? "man" : ""}${s.from === selFrom ? " sel" : ""}" style="height:${hOf(s.asleepMinutes).toFixed(0)}px"></i>
+      return `<span class="sk-jbar"><i class="${s.manual ? "man" : ""}${s.from === selFrom ? " sel" : ""}" style="height:calc(var(--jb, 1) * ${hOf(s.asleepMinutes).toFixed(0)}px)"></i>
           <span class="w">${dots}</span><b>${psEsc(skDayName(s.from, true).slice(0, 2))}</b></span>`;
     }).join("");
-    const avgLine = avg == null || week.length < 2 ? "" : `<span class="sk-javg" style="bottom:${(40 + hOf(avg)).toFixed(0)}px"></span>`;
+    const avgLine = avg == null || week.length < 2 ? "" : `<span class="sk-javg" style="bottom:calc(40px + var(--jb, 1) * ${hOf(avg).toFixed(0)}px)"></span>`;
     return `<div class="sk-jbars" aria-label="The last ${week.length} nights">${avgLine}${bars}</div>`;
   },
 

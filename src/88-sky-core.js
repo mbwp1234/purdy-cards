@@ -650,6 +650,13 @@ class PurdySkyCard extends PurdyShellCard {
      `hint_unit` after it; anything else shows its state, or `hint_attr` of
      it (a short name where the state is a sentence: a truncated hint is a
      missing one; a list of attributes takes the first that has a value). A missing reading shows nothing — a nudge, not a gauge. */
+  /* The house drawer in the apps reads ONE attribute, so a list is settled here. */
+  _skHintAttr(a) {
+    const list = [].concat(a.hint_attr || []), H = this._hass;
+    const st = H && [].concat(a.hint || []).map((id) => H.states[id]).find((x) => x && !/^(unknown|unavailable)$/.test(x.state));
+    const at = (st && st.attributes) || {};
+    return list.find((k) => at[k] !== null && at[k] !== undefined && String(at[k]).trim() !== "") || list[0] || "";
+  }
   _skAppHint(a) {
     const H = this._hass;
     if (!a || !a.hint || !H) return "";
@@ -689,7 +696,7 @@ class PurdySkyCard extends PurdyShellCard {
       title: "Skylight",
       home: location.pathname,
       tabs: this._skTabs().map((t) => ({ key: t.key, name: t.key === "joel" ? this._skTabName("joel") : t.name, icon: t.icon, hint: vals[t.key] || "" })),
-      apps: this._skApps().map((a) => ({ name: a.name, icon: a.icon || "", path: String(a.path), color: a.color || "", hint: a.hint || null, hint_unit: a.hint_unit || "", hint_attr: a.hint_attr || "", cached: this._skAppHint(a) })),
+      apps: this._skApps().map((a) => ({ name: a.name, icon: a.icon || "", path: String(a.path), color: a.color || "", hint: a.hint || null, hint_unit: a.hint_unit || "", hint_attr: this._skHintAttr(a), cached: this._skAppHint(a) })),
     };
     const sig = JSON.stringify(body);
     const now = Date.now();

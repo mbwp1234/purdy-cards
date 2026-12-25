@@ -13339,5 +13339,33 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('cal: never a zero-hiding default', !/\?\? 0\)|\|\| 0\)/.test(calSrc));
 }
 
+/* v1.145.1: the drawer inside the house apps reads one attribute, so the card settles a list first. */
+{
+  const SKh = globalThis.customElements.get('purdy-sky-card');
+  const p = Object.create(SKh.prototype);
+  const at = (state, attributes, a) => { p._hass = { states: { 'sensor.x': { state, attributes } } }; return p._skHintAttr(a); };
+  const two = { hint: 'sensor.x', hint_attr: ['class', 'next'] };
+  check('drawer: a hint list is published as the one attribute that has a value', () => at('A', { class: null, next: 'B' }, two) === 'next' && at('A', { class: 'C', next: 'B' }, two) === 'class' && at('A', { class: null, next: null }, two) === 'class');
+  check('drawer: a single name and no name pass through', () => at('A', {}, { hint: 'sensor.x', hint_attr: 'short' }) === 'short' && at('A', {}, { hint: 'sensor.x' }) === '');
+  check('drawer: the publish line settles the list', () => /hint_attr: this\._skHintAttr\(a\)/.test(SKh.prototype._skPublishNav.toString()));
+}
+
+/* v1.145.1: one range for today, a dot on the live reading, and "1 low batteries" said properly. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const p = Object.create(NX.prototype);
+  p._config = {}; p._weatherSection = () => ({ days: 7 }); p._wxLive = () => 40; p._wxDow = () => 'Sat';
+  p._skTodayRange = () => ({ lo: 25, hi: 43 });
+  p._wxFc = [{ ts: 1, today: true, lo: 27, hi: 40 }, { ts: 2, lo: 30, hi: 50 }];
+  check('next: today reads the same range in the week list as on Home', () => { const h = p._skWeekRail().split('nx-day')[1]; return h.includes('25°') && h.includes('43°') && !h.includes('27°'); });
+  check('next: and in the sky on the desk', () => { const h = p._skHeroWeek(); return h.includes('43°') && !h.includes('27°'); });
+  check('next: the record of past days is left alone', () => p._skWeekRail([{ ts: 1, today: true, lo: 31, hi: 39 }]).includes('39°'));
+  const hrs = [{ ts: 1, t: 33 }, { ts: 2, t: 39 }, { ts: 3, t: 20 }];
+  p._wxHrs = hrs;
+  check('next: the hourly line starts at the reading in the headline, and the forecast is not altered', () => /24 hours, 20° to 40°/.test(p._skWxHours()) && p._wxHrs === hrs && hrs[0].t === 33);
+  p._skSec = () => null; p._skVehCfgs = () => [];
+  check('next: one low battery is not "batteries"', () => p._nxNeeds([{ title: '1 low batteries', tag: '1' }])[0].title === 'Low battery' && p._nxNeeds([{ title: '2 low batteries', tag: '2' }])[0].title === '2 low batteries');
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);
