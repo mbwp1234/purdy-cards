@@ -185,6 +185,7 @@ class PurdySkyCard extends PurdyShellCard {
     this._skPadHome();
     this._skFromHash();
     if (typeof location !== "undefined") this._skHomePath = this._skLastPath = location.pathname;
+    this._skMarkHome();
     if (typeof window !== "undefined" && window.addEventListener) {
       window.addEventListener("location-changed", this._skOnLoc);
       window.addEventListener("hashchange", this._skOnLoc);
@@ -211,6 +212,13 @@ class PurdySkyCard extends PurdyShellCard {
     const ev = new Event("location-changed", { bubbles: true, composed: true });
     ev.detail = { replace: true };
     window.dispatchEvent(ev);
+  }
+
+  /* Which dashboard the house apps' Home button goes back to: the last one
+     opened in this browser. PurdyHouseDrawer.home() reads it. */
+  _skMarkHome(hash) {
+    if (typeof window === "undefined" || !window.localStorage || !this._skHomePath) return;
+    try { window.localStorage.setItem("purdy-house-home", JSON.stringify({ path: this._skHomePath + (hash || ""), at: Date.now() })); } catch (e) { /* no storage: Home opens /skylight-phone */ }
   }
 
   disconnectedCallback() {
