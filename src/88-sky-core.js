@@ -649,15 +649,16 @@ class PurdySkyCard extends PurdyShellCard {
      number (or the sum of several) shows only when it is above zero, with
      `hint_unit` after it; anything else shows its state, or `hint_attr` of
      it (a short name where the state is a sentence: a truncated hint is a
-     missing one). A missing reading shows nothing — a nudge, not a gauge. */
+     missing one; a list of attributes takes the first that has a value). A missing reading shows nothing — a nudge, not a gauge. */
   _skAppHint(a) {
     const H = this._hass;
     if (!a || !a.hint || !H) return "";
     const st = [].concat(a.hint).map((id) => H.states[id]).filter((s) => s && !/^(unknown|unavailable)$/.test(s.state));
     if (!st.length) return "";
     if (a.hint_attr) {
-      const v = st[0].attributes ? st[0].attributes[a.hint_attr] : null;
-      return v === null || v === undefined ? "" : String(v).trim();
+      const at = st[0].attributes || {};
+      const v = [].concat(a.hint_attr).map((k) => at[k]).find((x) => x !== null && x !== undefined && String(x).trim() !== "");
+      return v === undefined ? "" : String(v).trim();
     }
     const cl = st.find((s) => s.entity_id.startsWith("climate."));
     if (cl) {
