@@ -12329,7 +12329,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const c = skCfg(); c.apps = [{ name: 'Kitchen', path: '/k', hint: 'sensor.d' }];
     const q = new SK(); q.setConfig(c); q._hass = h; q._skSize(800); const tab = q._skRailApps(); q._skSize(1600); const desk = q._skRailApps();
     return H('climate.x', ' goal') === '70° goal' && H(['sensor.a', 'sensor.b'], ' due') === '3 due' && H('sensor.z', ' due') === '' &&
-      H('sensor.d') === 'Tacos' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'short' }) === 'Taco night' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'nope' }) === '' && H('sensor.n') === '' && H('sensor.u') === '' && H('sensor.missing') === '' && H(undefined) === '' &&
+      H('sensor.d') === 'Tacos' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'short' }) === 'Taco night' && p._skAppHint({ hint: 'sensor.d', hint_attr: 'nope' }) === '' && p._skAppHint({ hint: 'sensor.d', hint_attr: ['nope', 'short'] }) === 'Taco night' && p._skAppHint({ hint: 'sensor.d', hint_attr: ['nope', 'gone'] }) === '' && H('sensor.n') === '' && H('sensor.u') === '' && H('sensor.missing') === '' && H(undefined) === '' &&
       !/sk-dv/.test(tab) && /<span class="sk-dv">Tacos<\/span>/.test(desk);
   });
   check('ha_sidebar: hidden switches HA to always-hidden once per browser, from the tab tier up only', () => {
