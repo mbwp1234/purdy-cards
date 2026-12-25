@@ -12901,6 +12901,9 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const r = mkVeh({ 'sensor.fuel': { state: '40', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
     r.s2._skHome([]); await settle(); await settle();
     check('with a known mpg the gauge reads RANGE, not percent', /<span>≈190 mi<\/span>/.test(r.s2._skHome([]).html) && !/sk-vfuel low/.test(r.s2._skHome([]).html));
+    const gal = mkVeh({ 'sensor.fuel': { state: '10.566882', attributes: { unit_of_measurement: 'gal' } } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
+    gal.s2._skHome([]); await settle(); await settle();
+    check('a tank reported in gallons draws the same range and level as the same tank in litres', /<span>≈190 mi<\/span>/.test(gal.s2._skHome([]).html) && /sk-vcap"><i style="width:50%">/.test(gal.s2._skHome([]).html) && !/sk-vfuel low/.test(gal.s2._skHome([]).html));
     const lo = mkVeh({ 'sensor.fuel': { state: '5', attributes: {} } }, Object.assign({}, VEH, { economy: { mpg: 18 } }));
     lo.s2._skHome([]); await settle(); await settle();
     check('under 30 mi of range the gauge turns amber (the fill-up automation\'s line)', /class="sk-vfuel low"/.test(lo.s2._skHome([]).html) && /≈24 mi/.test(lo.s2._skHome([]).html));
