@@ -148,7 +148,7 @@ class PurdyNextCard extends PurdySkyCard {
     (faults || []).forEach((f, i) => {
       const s = `${f.title || ""} ${f.short || ""}`;
       out.push({ kind: "fault", i, bad: f.severity === "critical", icon: f.icon || "mdi:alert-circle-outline",
-        word: word(s) || (/^\d+$/.test(f.tag || "") ? f.title : f.tag) || f.title || "Fault", title: f.title || f.short || "Needs you", sub: f.detail || "", entity: f.entity, key: f.key });
+        word: word(s) || (/^\d+$/.test(f.tag || "") ? f.title : f.tag) || f.title || "Fault", title: String(f.title || f.short || "Needs you").replace(/^1 low batteries$/i, "Low battery"), sub: f.detail || "", entity: f.entity, key: f.key });
     });
     const crew = this._skSec("crew");
     (crew ? this._crewNeeds(crew) : []).forEach((n) => {
@@ -289,7 +289,7 @@ class PurdyNextCard extends PurdySkyCard {
     const rows = sec ? (this._wxFc || []).slice(0, 7).map((d) => ({ ...d })) : [];
     if (!rows.length) return "";
     const own = this._skTodayRange(), live = this._wxLive(sec);
-    rows.forEach((d) => { if (d.today && own) { if (d.lo == null) d.lo = own.lo; if (d.hi == null) d.hi = own.hi; } });
+    rows.forEach((d) => { if (d.today && own) { if (own.lo != null) d.lo = own.lo; if (own.hi != null) d.hi = own.hi; } });
     const v = rows.flatMap((d) => [d.lo, d.hi]).filter((x) => x != null);
     if (v.length < 2) return "";
     const lo = Math.min(...v), sp = Math.max(1, Math.max(...v) - lo), H = 62;
@@ -322,7 +322,7 @@ class PurdyNextCard extends PurdySkyCard {
       const N = this._skNurse(), week = N ? N.past.slice(-7) : [];
       if (week.length) {
         const card = `<div class="sk-card sk-pad sk-tap nx-nights" data-sheet="sknight" role="button" tabindex="0"><div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-deep)"><ha-icon icon="mdi:weather-night"></ha-icon></span><span class="sk-hn">Nights</span></div>${this._skjNightBars(week, week[week.length - 1].from)}</div>`;
-        cols = cols.map((c, i) => (i === 0 ? [...c, card] : c));
+        cols = cols.map((c, i) => (i === 1 ? [...c, card] : c));
       }
     }
     return super._skCols(cols, cls);
@@ -519,8 +519,10 @@ class PurdyNextCard extends PurdySkyCard {
     if (!vals.length) return `<div class="sk-empty">The forecast carried no temperatures</div>`;
     const live = sec ? this._wxLive(sec) : null;
     /* By evening the provider has dropped today's high; the day's own range has it. */
-    const own = rows.some((d) => d.today && (d.lo == null || d.hi == null)) ? this._skTodayRange() : null;
-    if (own) { rows.forEach((d, i) => { if (d.today) rows[i] = { ...d, lo: d.lo == null ? own.lo : d.lo, hi: d.hi == null ? own.hi : d.hi }; }); vals.push(...[own.lo, own.hi].filter((v) => v != null)); }
+    const own = !rowsIn || rows.some((d) => d.today && (d.lo == null || d.hi == null)) ? this._skTodayRange() : null;
+    /* Ahead, today is the one range the hero draws: what has been measured, widened by what is forecast. */
+    const either = (mine, v) => (rowsIn ? (v == null ? mine : v) : (mine == null ? v : mine));
+    if (own) { rows.forEach((d, i) => { if (d.today) rows[i] = { ...d, lo: either(own.lo, d.lo), hi: either(own.hi, d.hi) }; }); vals.push(...[own.lo, own.hi].filter((v) => v != null)); }
     const lo = Math.min(...vals, live == null ? Infinity : live), hi = Math.max(...vals, live == null ? -Infinity : live), sp = Math.max(1, hi - lo);
     const X = (v) => skClamp((v - lo) / sp) * 100;
     return `<div class="nx-ledger">${rows.map((d) => {
@@ -530,6 +532,16 @@ class PurdyNextCard extends PurdySkyCard {
           <span class="lo">${d.lo == null ? "—" : `${Math.round(d.lo)}°`}</span><span class="nx-lt${has ? "" : " none"}">${has ? `<i style="clip-path:inset(0 ${(100 - X(d.hi)).toFixed(1)}% 0 ${X(d.lo).toFixed(1)}% round 4px)"></i>` : ""}${d.today && live != null ? `<u style="left:${X(live).toFixed(1)}%"></u>` : ""}</span>
           <span class="hi">${d.hi == null ? "—" : `${Math.round(d.hi)}°`}</span><span class="pop">${pop != null && pop >= 20 ? `${pop}%` : ""}</span></div>`;
     }).join("")}</div>`;
+  }
+
+  /* The dot at the left edge is NOW, so it sits on the reading in the headline, not on the hour's forecast. */
+  _skWxHours() {
+    const sec = this._weatherSection(), live = sec ? this._wxLive(sec) : null, was = this._wxHrs;
+    if (live == null || !was || !was.length) return super._skWxHours();
+    try {
+      this._wxHrs = [{ ...was[0], t: live }, ...was.slice(1)];
+      return super._skWxHours();
+    } finally { this._wxHrs = was; }
   }
 
   /* When the wet spell that is on (or next) starts or ends, off the hourly run. */

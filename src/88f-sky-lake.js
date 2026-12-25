@@ -296,7 +296,7 @@ Object.assign(PurdySkyCard.prototype, {
     const refl = [];
     const ref = (x, cls, label) => {
       if (x == null || x < lo || x > hi) return "";
-      refl.push(`<span class="${cls}" style="top:${pct(Y(x) - 5)}%">${label}</span>`);
+      refl.push(`<span class="${cls}" style="top:${pct(Y(x) + (cls === "norm" ? 5 : -5))}%">${label}</span>`);
       return `<line class="${cls}" x1="0" x2="${W}" y1="${Y(x).toFixed(1)}" y2="${Y(x).toFixed(1)}"/>`;
     };
     const refs = ref(full, "full", `FULL ${full}`) + (normal != null && Y(normal) - Y(full) >= 16 ? ref(normal, "norm", `NORMAL ${normal}`) : "")
