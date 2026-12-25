@@ -8338,7 +8338,8 @@ check('both render paths use the one now-playing bar', (() => {
   const core = fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8');
   const sysSrc = fs.readFileSync(new URL('../src/77-shell-systems.js', import.meta.url), 'utf8');
   return /_miniHtml\(\)\}<div class="ps-dock">/.test(core) && /_miniHtml\(\)\}<div class="ps-dock">/.test(sysSrc)
-    && (src.match(/id="ps-mini"/g) || []).length === 1;
+    /* The shell draws it once; the redesign (88p) replaces it whole, in its own file. */
+    && (core.match(/id="ps-mini"/g) || []).length === 1 && (sysSrc.match(/id="ps-mini"/g) || []).length === 0;
 })());
 const colKids = mkSysSlot('ps-col').kids;
 check('the page mounts as one keyed node', colKids.length === 1 && colKids[0].dataset.sect === 'sys-overview');
@@ -13130,6 +13131,32 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('the menu button is BOUND and fires HA\'s own toggle event', /_each\("\[data-skmenu\]"[\s\S]{0,200}hass-toggle-menu", \{ bubbles: true, composed: true/.test(core));
   check('the menu is opt-in: hidden unless the host carries data-sk-menu', /\.sk-menu \{ display: none;/.test(css) && /:host\(\[data-sk-menu\]:not\(\[data-sk-rapps\]\)\) \.sk-menu \{ display: grid; \}/.test(css));
   check('only menu: true turns it on', /toggleAttribute\("data-sk-menu", \(config \|\| \{\}\)\.menu === true\)/.test(core));
+}
+
+{ /* v1.143.0: the next Skylight, on its own preview dashboard */
+  const NX = defined['purdy-next-card'], SKY = defined['purdy-sky-card'], PAD = defined['purdy-pad-card'];
+  const rd = (f) => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const p1 = rd('88p-sky-next.js'), p2 = rd('88q-next-styles.js'), p3 = rd('88r-next-pages.js');
+  check('purdy-next-card is defined and is Skylight underneath', !!NX && NX.prototype instanceof SKY);
+  check('the live card and the iPad get none of it', !SKY.prototype._nxStrip && !PAD.prototype._nxStrip && SKY.prototype._skClimate !== NX.prototype._skClimate);
+  const c = new NX();
+  c._hass = { states: {}, user: { is_admin: true } }; c._config = {};
+  c._skHas = () => false;
+  check('nothing wrong draws no strip at all', c._nxStrip([]) === '');
+  const need = (k) => ({ kind: 'fault', bad: k === 0, icon: 'mdi:x', word: 'W' + k, title: 'T' + k });
+  const s4 = c._nxStrip([0, 1, 2, 3].map(need)), s6 = c._nxStrip([0, 1, 2, 3, 4, 5].map(need));
+  check('the strip opens the Needs you sheet and names every one', /data-sheet="needs"/.test(s4) && [0, 1, 2, 3].every((k) => s4.includes('<b>W' + k + '</b>')));
+  check('red is only for the bad one', (s4.match(/nx-si bad/g) || []).length === 1);
+  check('six needs fold to three and a count of the rest', (s6.match(/class="nx-si/g) || []).length === 4 && s6.includes('+3'));
+  const zero = c._nxTank({ v: 0, label: 'Clean', col: 'red' }), none = c._nxTank({ v: null, label: 'Clean', col: 'red' });
+  check('an empty tank and an unread tank never look the same', zero !== none && />0</.test(zero) && !/>0</.test(none) && /—/.test(none));
+  check('no zero is invented for a missing reading', !/\?\? 0\)/.test(p1 + p3));
+  check('five glyphs, no gas beside the garage card', !/_nxGlyph\(\{[^}]*Gas/.test(p1));
+  check('with nothing to raise, the desk still has a door to the log', /const bell = strip \? "" : [\s\S]{0,140}data-sheet="notifications"/.test(p1));
+  check('type and sizes come from the scale', !/font-size:\s*(?!var\(|clamp\(|16px|inherit)[0-9.]+(px|em|rem)/.test(p2));
+  const cols = [['L', 'P'], ['V'], ['N', 'I', 'S', 'T']];
+  const got = c._skCols(cols, 'sk-housecols');
+  check('House keeps every card when it deals three columns', ['L', 'P', 'V', 'N', 'I', 'S', 'T'].every((k) => got.includes(k)));
 }
 
 { /* v1.138.0: the kitchen iPad */

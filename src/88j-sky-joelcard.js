@@ -70,7 +70,7 @@ Object.assign(PurdySkyCard.prototype, {
      faces read as the same instrument with a different window. */
   _skjDayRail(m, ghost) {
     const wideW = this._skHas && this._skHas("tab");
-    const W = wideW ? 440 : 340, th = 14, y = 24, H = 58, id = "skjd" + (++skUid);
+    const W = this._nxRailW || (wideW ? 440 : 340), th = 14, y = 24, H = 58, id = "skjd" + (++skUid);
     const now = this._nowMs();
     const d0 = new Date(now); d0.setHours(6, 0, 0, 0);
     const T0 = d0.getTime(), T1 = T0 + 14 * 3600000;
