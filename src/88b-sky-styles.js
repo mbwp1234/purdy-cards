@@ -493,6 +493,7 @@ const SK_STYLES = `
       .sk-lkrefs span { position: absolute; left: 0; transform: translateY(-100%); padding: 0 4px 0 0; border-radius: 4px;
                         background: color-mix(in srgb, var(--sk-card) 82%, transparent);
                         color: var(--ps-dim); font-size: var(--pc-fs-xs); font-weight: 600; letter-spacing: .04em; }
+      .sk-lkrefs span.norm { transform: none; }
       .sk-lkchart .tk { stroke: var(--ps-track); stroke-width: 1; }
       .sk-lkchart.wait { aspect-ratio: 326 / 176; border-radius: 12px; background: var(--ps-track); opacity: .5; }
       .sk-lkchart rect.hatch { fill: url(#sk-lkh); }
