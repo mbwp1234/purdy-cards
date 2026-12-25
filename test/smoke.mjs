@@ -13214,7 +13214,38 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   q._skSec = () => null;
   const dk = q._pdDock('day', 'media');
   check('hide_apps takes an app off at the SOURCE: dock, handler and house drawer read one list', !/Bell to Bell/.test(dk) && /data-skapp="0"/.test(dk) && /data-skapp="1"/.test(dk) && !/data-skapp="2"/.test(dk) && q._skApps().map((x) => x.name).join() === 'Climate,Garage');
-  check('apps come home after pad.app_idle_min untouched, counting touches inside an app frame, one watcher per window, tablets only', /window\.__purdyPadWatch\) return/.test(src) && /maxTouchPoints > 1\) \|\| !\/iPad\|Macintosh\|Android\//.test(src) && /window\.frames\[i\]/.test(src) && /: 10\) \* 60000/.test(src) && /history\.pushState\(null, "", W\.home\)/.test(src));
+  check('apps come home after pad.app_idle_min untouched, counting touches inside an app frame, one watcher per window, tablets only', /window\.__purdyPadWatch\) return/.test(src) && /maxTouchPoints > 1\) \|\| !\/iPad\|Macintosh\|Android\//.test(src) && !/window\.frames\[/.test(src) && /pdFrameDocs\(document, \[\]\)/.test(src) && /: 10\) \* 60000/.test(src) && /history\.pushState\(null, "", W\.home\)/.test(src));
+  { /* v1.145.2: run it. The app's frame sits in a shadow root, as Home Assistant draws it. */
+    const run = (tap, busy, reload) => {
+      const G = globalThis, keep = ['window', 'document', 'location', 'navigator', 'history', 'setInterval'].map((k) => [k, Object.getOwnPropertyDescriptor(G, k)]);
+      const now = Date.now; let t = 1e12, tick = null, home = -1, min = 0;
+      const set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });
+      const mk = () => { const L = new Set(); return { L, documentElement: { dataset: busy ? { busy: 'timer' } : {} }, querySelectorAll: () => [], addEventListener: (e, f) => L.add(f) }; };
+      const fr = { localName: 'iframe', contentDocument: mk() };
+      const loc = { pathname: '/pad/home' };
+      try {
+        Date.now = () => t;
+        set('window', { frames: [], addEventListener() {}, dispatchEvent() {} });
+        set('document', { querySelectorAll: () => [{ localName: 'x-host', shadowRoot: { querySelectorAll: () => [fr] } }] });
+        set('location', loc);
+        set('navigator', { maxTouchPoints: 5, userAgent: 'iPad' });
+        set('history', { pushState: () => { home = min; } });
+        set('setInterval', (f) => { tick = f; return 1; });
+        const w = new PAD(); w._config = { pad: {} }; w._pdAppWatch();
+        loc.pathname = '/app';
+        for (min = 0.5; min <= 30 && home < 0; min += 0.5) {
+          t += 30000; tick();
+          if (reload && min === 5) fr.contentDocument = mk();
+          else if (tap && min % 1 === 0) fr.contentDocument.L.forEach((f) => f());
+        }
+      } finally { Date.now = now; keep.forEach(([k, d]) => d ? Object.defineProperty(G, k, d) : delete G[k]); }
+      return home;
+    };
+    check('an app nobody touches comes home at ten minutes', run(false, false) === 10);
+    check('touches inside an app in a shadow root keep it open', run(true, false) === -1);
+    check('and still do after the app reloads in its frame', run(true, false, true) === -1);
+    check('a busy app (a kitchen timer) is never left', run(false, true) === -1);
+  }
   check('the dock marks the tab you are on', /pd-db on" type="button" data-sktab="media"/.test(dk) && !/pd-orb on/.test(dk));
   check('the dock is its own slot, patched on EVERY view, and the rail never shows', /this\._patch\("pd-dock"/.test(src) && /dk\.id = "pd-dock"/.test(src) && /:host\(\[data-pd\]\) \.sk-foot \{ display: none !important; \}/.test(src) && !/\$\{this\._pdDock\(S\.face\)\}/.test(src));
   q._weatherSection = () => ({ days: 7 });
