@@ -160,6 +160,7 @@ const NX_STYLES = `
       .nx-acts ha-icon { --mdc-icon-size: 18px; color: var(--nx-dim); }
       :host([data-nx]) .nx-ctwo { margin-top: 12px; }
       .nx-folds { margin-top: 6px; }
+      :host([data-nx]) .ps-sheet .sk-st3[style="--n:4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .nx-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 18px; border: 0; border-radius: var(--pc-r-2xl); background: var(--sk-card); color: var(--sk-ink); font: inherit; text-align: left; cursor: pointer; }
       .nx-row ha-icon { color: var(--nx-dim); } .nx-row span { flex: 1; font-size: var(--pc-fs-lg); font-weight: 600; } .nx-row b { font-size: var(--pc-fs-lg); font-weight: 700; }
       .nx-row.done { background: var(--nx-albg); color: var(--nx-al); } .nx-row.done ha-icon { color: inherit; }
@@ -258,11 +259,11 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .nx-htop { min-height: 64px; padding: 0 0 0 16px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-tn { font-size: clamp(96px, 15dvh, 136px); }
       :host([data-nx][data-sk-w~="desk"]) .nx-temp { padding-left: 14px; } :host([data-nx][data-sk-w~="desk"]) .nx-range { display: none; }
-      :host([data-nx][data-sk-w~="desk"]) .nx-week { position: absolute; top: -52px; right: 140px; width: min(46%, 560px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; border: 0; background: none; color: var(--si); font: inherit; cursor: pointer; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-week { position: absolute; top: -52px; right: 212px; width: min(43%, 540px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; border: 0; background: none; color: var(--si); font: inherit; cursor: pointer; }
       .nx-wd { display: flex; flex-direction: column; align-items: center; } .nx-wb { position: relative; width: 100%; height: 106px; }
       .nx-wb b, .nx-wb em { position: absolute; left: 0; right: 0; text-align: center; font-size: var(--pc-fs-lg); font-weight: 650; font-style: normal; line-height: 20px; font-variant-numeric: tabular-nums; }
       .nx-wb i { position: absolute; left: 50%; width: 12px; margin-left: -6px; border-radius: 6px; background: linear-gradient(0deg, #45b7d8, #5fcf80); }
-      .nx-wb u { position: absolute; left: -2px; width: 16px; height: 14px; margin-bottom: -7px; border-radius: 5px; background: var(--si); box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
+      .nx-wb u { position: absolute; left: 0; width: 12px; height: 12px; margin-bottom: -6px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 2.5px #101827; }
       .nx-wd strong { font-size: var(--pc-fs-lg); font-weight: 650; line-height: 20px; margin-top: 4px; } .nx-wd small { height: 18px; font-size: var(--pc-fs-md); font-weight: 650; color: var(--si2); }
 
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards { flex: 1; width: 100%; box-sizing: border-box; max-width: none; margin: 4px 0 0; padding: 0 16px 16px; gap: 12px 16px; grid-template-columns: minmax(0, 1.37fr) minmax(0, 1fr); grid-template-rows: auto minmax(300px, 1fr) auto; }
@@ -289,7 +290,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .nx-carg { height: 116px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-joel .sk-railbox { margin: -4px 0 0; }
       :host([data-nx][data-sk-w~="desk"]) .nx-nights .sk-jbars { height: 128px; margin-top: 8px; }
-      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { display: flex; flex-direction: column; height: calc(100dvh - 92px); min-height: 640px; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { display: flex; flex-direction: column; height: calc(100dvh - 94px); min-height: 640px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > * { flex: none; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > :last-child { flex: 1 1 0; min-height: 0; overflow-y: auto; }
       .nx-bell { flex: none; width: 64px; height: 64px; margin-left: auto; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--nx-dim); display: grid; place-items: center; cursor: pointer; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-lists { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-list { height: 71px; min-height: 0; aspect-ratio: auto; }
@@ -310,5 +311,20 @@ const NX_STYLES = `
         :host([data-nx][data-sk-w~="desk"]) .nx-tn { font-size: var(--pc-fs-6xl); }
         :host([data-nx][data-sk-w~="desk"]) .sk-hero .sk-st { display: none; } :host([data-nx][data-sk-w~="desk"]) .pl-row, :host([data-nx][data-sk-w~="desk"]) .pl-face { height: 46px; min-height: 0; }
         :host([data-nx][data-sk-w~="desk"]) .nx-tkb { height: 72px; } :host([data-nx][data-sk-w~="desk"]) .sk-ttl { min-height: 44px; }
+      }
+      /* A big monitor: Joel's two charts grow into their boxes. */
+      @media (min-height: 1000px) {
+        :host([data-nx][data-sk-w~="desk"]) .nx-joel .sk-jnr { height: 28px; }
+        :host([data-nx][data-sk-w~="desk"]) .nx-joel .sk-jbars { --jb: 2.2; height: 214px; }
+      }
+      /* A short laptop window: Rooms and Parts share a row while both are shut, so House fits without a scroll. */
+      @media (max-height: 800px) {
+        :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) { padding-bottom: 14px; }
+        :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { height: calc(100dvh - 86px); min-height: 0; }
+        :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-vb { height: 120px; }
+        :host([data-nx][data-sk-w~="desk"]) .nx-fans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+        :host([data-nx][data-sk-w~="desk"]) .nx-folds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+        :host([data-nx][data-sk-w~="desk"]) .nx-folds > :first-child, :host([data-nx][data-sk-w~="desk"]) .nx-folds > .open { grid-column: 1 / -1; }
+        :host([data-nx][data-sk-w~="desk"]) .sk-housecols .nx-tkb { height: 56px; } :host([data-nx][data-sk-w~="desk"]) .sk-housecols .nx-go { height: 44px; margin-top: 10px; }
       }
 `;
