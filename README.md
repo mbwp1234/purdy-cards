@@ -1070,7 +1070,7 @@ pad:
   nanny: input_boolean.<nanny-helper> # on → the nanny face
   lights: [light.<a>, light.<b>, light.<c>, light.<d>]   # the room toggles
   hide_apps: [<app name>]             # apps left off the dock and the house drawer
-  app_idle_min: 10                    # an app left untouched this long comes home (tablets only)
+  app_idle_min: 10                    # an app left untouched this long comes home (tablets only; never while the app marks its page data-busy)
 ```
 
 | Face | When | Cards |
