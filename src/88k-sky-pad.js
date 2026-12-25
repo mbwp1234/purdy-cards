@@ -39,6 +39,21 @@
 
 const PAD_IDLE_MS = 180000;
 
+/* Every same-origin document framed under `root`, looked for THROUGH shadow
+   roots. Home Assistant draws an app's iframe inside its own shadow DOM, and
+   window.frames lists only the light tree's, so it never has the one frame
+   that matters (v1.139.0 used it and heard no touch in any app). */
+function pdFrameDocs(root, out) {
+  root.querySelectorAll("*").forEach((el) => {
+    if (el.localName === "iframe") {
+      let d = null;
+      try { d = el.contentDocument; } catch (e) { /* another origin */ }
+      if (d) { out.push(d); pdFrameDocs(d, out); }
+    } else if (el.shadowRoot) pdFrameDocs(el.shadowRoot, out);
+  });
+  return out;
+}
+
 class PurdyPadCard extends PurdySkyCard {
   static getStubConfig() {
     return { from: "skylight-phone", pad: { nanny: "input_boolean.nanny_here" } };
@@ -345,8 +360,9 @@ class PurdyPadCard extends PurdySkyCard {
      this card — but they all run in the same window, and so does this
      watcher: left untouched for `pad.app_idle_min` (10) minutes anywhere
      but here, the iPad comes home, as the tabs do after three. Touches
-     inside an app's frame count (same origin, so its window is listened to
-     as well). The ☰ in every app opens the house drawer, whose Home is this
+     inside an app's frame count (same origin, so its document is listened to
+     as well), and an app that marks its page `data-busy` (Kitchen, while a
+     timer is running or ringing) is never left: the timer sounds there. The ☰ in every app opens the house drawer, whose Home is this
      page — that is the way back by hand. One watcher per window, armed on
      the first connect; it can only ever navigate to the page that armed it. */
   _pdAppWatch() {
@@ -356,18 +372,18 @@ class PurdyPadCard extends PurdySkyCard {
     const nav = typeof navigator === "undefined" ? null : navigator;
     if (!nav || !(nav.maxTouchPoints > 1) || !/iPad|Macintosh|Android/.test(nav.userAgent || "")) return;
     const min = Number(this._pdCfg().app_idle_min);
-    const W = window.__purdyPadWatch = { home: location.pathname, at: Date.now(), ms: (Number.isFinite(min) && min > 0 ? min : 10) * 60000, seen: typeof WeakSet === "function" ? new WeakSet() : null };
+    const W = window.__purdyPadWatch = { home: location.pathname, at: Date.now(), ms: (Number.isFinite(min) && min > 0 ? min : 10) * 60000 };
     const touch = () => { W.at = Date.now(); };
     window.addEventListener("pointerdown", touch, { capture: true, passive: true });
     window.addEventListener("keydown", touch, { capture: true, passive: true });
     W.timer = setInterval(() => {
       if (location.pathname === W.home) { W.at = Date.now(); return; }
-      for (let i = 0; i < window.frames.length; i++) {
-        try {
-          const f = window.frames[i];
-          if (W.seen && !W.seen.has(f)) { W.seen.add(f); f.addEventListener("pointerdown", touch, { capture: true, passive: true }); }
-        } catch (e) { /* another origin: its touches cannot be seen, so the clock runs */ }
-      }
+      /* Added again every pass on purpose: the same listener twice is one
+         listener, and a frame that reloaded has a new document without it. */
+      pdFrameDocs(document, []).forEach((d) => {
+        d.addEventListener("pointerdown", touch, { capture: true, passive: true });
+        if (d.documentElement && d.documentElement.dataset.busy) W.at = Date.now();
+      });
       if (Date.now() - W.at < W.ms) return;
       W.at = Date.now();
       history.pushState(null, "", W.home);
