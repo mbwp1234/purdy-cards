@@ -21,6 +21,8 @@ const NX_WORDS = [
 ];
 const NX_LIST_COL = ["#e0567a", "#7f9cff", "#f09a4a", "#7cc79a", "#c9a2f2", "#6fc3d6"];
 
+const NX_HOUSE = typeof window !== "undefined" && window.PurdyHouse && window.PurdyHouse.tile ? window.PurdyHouse : null;
+
 class PurdyNextCard extends PurdySkyCard {
   /* ---- config: borrowed from Skylight's own dashboard ---- */
   setConfig(config) {
@@ -132,7 +134,7 @@ class PurdyNextCard extends PurdySkyCard {
   _mount() {
     super._mount();
     const st = document.createElement("style");
-    st.textContent = NX_STYLES;
+    st.textContent = NX_STYLES + (NX_HOUSE ? NX_HOUSE.css : "");
     this.shadowRoot.appendChild(st);
     if (this.setAttribute) this.setAttribute("data-nx", "");
   }
@@ -501,13 +503,17 @@ class PurdyNextCard extends PurdySkyCard {
         <span class="nx-mt"><b>${psEsc(on.map((t) => t.name).join(" + "))} TV</b>${app && !/^(unknown|unavailable)$/.test(app) ? `<small>${psEsc(app)}</small>` : ""}</span><ha-icon icon="mdi:chevron-right"></ha-icon></div>`;
   }
 
-  /* Apps: a tile each with its one fact, then the notification log's door. */
+  /* Apps: icon cards, drawn by the same code every app's own drawer uses
+     (house/house-nav.js, bundled ahead of src/), so the drawer is one thing
+     wherever it opens. */
   _skAppsFan() {
-    if (this._skHas("tab")) return "";
+    if (this._skHas("tab") || !NX_HOUSE) return "";
     const on = this._skFanOpen() === "apps" ? 0 : -1;
-    const log = this._logOpenCount ? this._logOpenCount() : 0;
-    return this._skApps().map((a, n) => `<button class="sk-fanb nx-app" type="button" data-skapp="${n}" style="--c:${psEsc(a.color || "var(--ps-deep)")}" tabindex="${on}"><ha-icon icon="${psEsc(a.icon || "mdi:application-outline")}"></ha-icon><b>${psEsc(this._skAppHint(a) || "Open")}</b><span>${psEsc(a.name)}</span></button>`).join("")
-      + `<button class="nx-applog" type="button" data-sheet="notifications" data-skfanx="1" tabindex="${on}"><ha-icon icon="mdi:bell-outline"></ha-icon><span>Notifications</span>${log ? `<b>${log}</b>` : ""}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
+    const H = this._hass;
+    const card = (a, attr) => { const t = NX_HOUSE.tile(a, H, true); return `<button class="sk-fanb hn-c" type="button" ${attr} aria-label="${psEsc(a.name + (t.say ? ", " + t.say : ""))}" tabindex="${on}">${t.html}</button>`; };
+    return this._skApps().map((a, n) => card(a, `data-skapp="${n}"`)).join("")
+      + card({ name: "Notifications", art: "notes", count: this._logOpenCount ? this._logOpenCount() : 0 }, `data-sheet="notifications" data-skfanx="1"`)
+      + card({ name: "Home Assistant", art: "ha" }, `data-skmenu="1" data-skfanx="1"`);
   }
 
   /* ---- the Ledger: a week on one temperature scale ---- */

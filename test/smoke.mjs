@@ -12347,7 +12347,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
         b._fired.length === 0 && c2._fired.length === 0 && off._fired.length === 0;
     } finally { if (globalThis.window) globalThis.window.localStorage = had; }
   });
-  check('v1.134.0: Skylight publishes the house drawer list from the tab tier up, and only when it changes', () => {
+  check('v1.134.0: Skylight publishes the house app list on a phone and a desk alike, and only when it changes', () => {
     const store = {}; let writes = 0; const ls = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { writes++; store[k] = String(v); } };
     const hadW = globalThis.window && globalThis.window.localStorage; if (globalThis.window) globalThis.window.localStorage = ls;
     const hadL = globalThis.location; globalThis.location = { pathname: '/skylight-phone/home', hash: '' };
@@ -12360,7 +12360,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const j = JSON.parse(store['purdy-house-nav']);
       const once = writes;
       p._hass.states['sensor.g'] = { entity_id: 'sensor.g', state: '2', attributes: {} }; p._skPublishNav();
-      return phone === 0 && once === 1 && writes === 2 && j.v === 1 && j.home === '/skylight-phone/home' && j.apps.length === 1 && j.apps[0].path === '/garage' &&
+      return phone === 1 && once <= 2 && writes === once + 1 && typeof j.notes.count === 'number' && j.v === 1 && j.home === '/skylight-phone/home' && j.apps.length === 1 && j.apps[0].path === '/garage' &&
         j.apps[0].cached === '1 due' && j.apps[0].hint === 'sensor.g' && j.tabs[0].key === 'home' && typeof j.at === 'number' &&
         /this\._skSidebar\(\);\n    this\._skPublishNav\(\);/.test(skSrc);
     } finally { if (globalThis.window) globalThis.window.localStorage = hadW; globalThis.location = hadL; }
@@ -12380,11 +12380,11 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     } finally { globalThis.location = hadL; }
   });
   check('v1.134.0: the house drawer is one parsable block, falls back when nothing is published, and carries every rail icon', () => {
-    const d = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const d = fs.readFileSync(new URL('../house/house-nav.js', import.meta.url), 'utf8');
     const icons = ['mdi:home-variant-outline', 'mdi:weather-night', 'mdi:play-box-outline', 'mdi:view-grid-outline', 'mdi:thermostat', 'mdi:chef-hat', 'mdi:car-wrench', 'mdi:account-voice', 'mdi:bell-ring-outline', 'mdi:home-assistant', 'mdi:close'];
     let ok = true; try { new Function(d); } catch (e) { ok = false; }
-    return ok && /^\/\* house-drawer v1 BEGIN/.test(d) && /\/\* house-drawer v1 END \*\/\s*$/.test(d) && icons.every((i) => d.includes('"' + i + '"')) &&
-      /if \(!nav\) return false;/.test(d) && /"purdy-house-nav"/.test(d) && !/192\.168|homeassistant\.local/.test(d);
+    return ok && /^\/\* house-nav v3 BEGIN/.test(d) && /\/\* house-nav v3 END \*\/\s*$/.test(d) && icons.every((i) => d.includes('"' + i + '"')) &&
+      /if \(!read\(\)\) return false;/.test(d) && /"purdy-house-nav"/.test(d) && !/192\.168|homeassistant\.local/.test(d);
   });
   check('the bar\'s menu button steps aside while the rail carries the apps', () => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
@@ -13162,7 +13162,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     d._mode = 'systems'; check('home: the server pages are nas', /^#nas~/.test(d._nxSpot()));
     check('home: the live card records its path only', /_skHomePath = this\._skLastPath = location\.pathname;\n    this\._skMarkHome\(\);/.test(rd('88-sky-core.js')) && !SKY.prototype._nxSpot);
     check('home: the spot is written on the way out, before the base lets go', /disconnectedCallback\(\) \{\n    if \(!this\._nxWaiting\) this\._skMarkHome\(this\._nxSpot\(\)\);\n    super\.disconnectedCallback\(\);/.test(p1));
-    const src = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const src = fs.readFileSync(new URL('../house/house-nav.js', import.meta.url), 'utf8');
     const home = (raw) => {
       const W = { localStorage: { getItem: (k) => (k === 'purdy-house-home' ? raw : null) } };
       new Function('window', 'document', src)(W, { createElement: () => ({}) });

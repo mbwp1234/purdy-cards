@@ -350,7 +350,10 @@ class PurdyPadCard extends PurdySkyCard {
      (published from _skApps) all read the same list. */
   _skApps() {
     const hide = [].concat(this._pdCfg().hide_apps || []).map((x) => String(x).toLowerCase());
-    return super._skApps().filter((a) => hide.indexOf(String(a.name).toLowerCase()) < 0);
+    /* The apps read this list too, so what the nanny must not see is dropped
+       here, at the source, not only on the nanny face. */
+    const nanny = this._pdNanny();
+    return super._skApps().filter((a) => hide.indexOf(String(a.name).toLowerCase()) < 0 && !(nanny && /^\/first-words\b/.test(String(a.path))));
   }
 
   _pdApps() { return this._skApps().map((a, n) => ({ a, n })); }
