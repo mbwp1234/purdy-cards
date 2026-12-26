@@ -13446,5 +13446,46 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('next: one low battery is not "batteries"', () => p._nxNeeds([{ title: '1 low batteries', tag: '1' }])[0].title === 'Low battery' && p._nxNeeds([{ title: '2 low batteries', tag: '2' }])[0].title === '2 low batteries');
 }
 
+/* v1.146.0: the shelf on Listen is the house's own, kept in a to-do list. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const mk = (items, presets) => {
+    const calls = []; let n = 0; const db = items;
+    const p = Object.create(NX.prototype);
+    p._config = { shelf: { store: 'todo.s' } }; p._render = () => {}; p._toast = (m) => calls.push('toast ' + m);
+    p._skSec = () => ({ config_entry: 'x', presets });
+    p._hass = { states: { 'todo.s': { state: '0', last_updated: 'a' } },
+      callWS: async (m) => { if (m.type === 'todo/item/list') return { items: db.map((x) => ({ ...x })) };
+        calls.push('move'); const i = db.findIndex((x) => x.uid === m.uid), it = db.splice(i, 1)[0]; db.splice(m.previous_uid ? db.findIndex((x) => x.uid === m.previous_uid) + 1 : 0, 0, it); },
+      callService: async (d, s, a) => { calls.push(s);
+        if (s === 'add_item') db.push({ uid: 'u' + (++n), summary: a.item, description: a.description, status: 'needs_action' });
+        if (s === 'remove_item') db.splice(db.findIndex((x) => x.uid === a.item), 1);
+        if (s === 'update_item') Object.assign(db.find((x) => x.uid === a.item), { summary: a.rename, description: a.description }); } };
+    return { p, db, calls };
+  };
+  const pre = ['A', 'B', 'C'].map((n) => ({ name: n, uri: 'u://' + n }));
+  const { p, db, calls } = mk([], pre);
+  check('shelf: an empty list shows the config presets', () => p._nxShList().map((c) => c.name).join('') === 'ABC');
+  const names = () => db.map((x) => x.summary).join('');
+  let l = p._nxShList(); l = [l[2], l[0], l[1]];
+  await p._nxShSave(l);
+  check('shelf: the first edit copies every preset in, in the new order', () => names() === 'CAB' && p._nxShList().every((c) => c.uid));
+  calls.length = 0; l = p._nxShList().slice(); l.splice(2, 0, l.splice(0, 1)[0]);
+  await p._nxShSave(l);
+  check('shelf: a reorder only moves', () => names() === 'ABC' && calls.length > 0 && calls.every((c) => c === 'move'));
+  p._nxSlot = 1; p._nxShPick({ uri: 'u://Z', name: 'Z', kind: 'album', image: 'http://lan/x.png' }); await p._nxShBusy;
+  check('shelf: a swap keeps its place, and a picture that is not https is dropped', () => names() === 'AZC' && !p._nxShList()[1].image && p._nxShList()[1].kind === 'album');
+  const a = p._nxShList().slice(); a.splice(0, 1); const b1 = p._nxShSave(a); const c2 = a.slice(); c2.splice(0, 1); await Promise.all([b1, p._nxShSave(c2)]);
+  check('shelf: two quick edits both land', () => names() === 'C');
+  p._nxEd = true;
+  check('shelf: the last card cannot be removed', () => !/data-nxshx/.test(p._nxShHtml()) && /data-nxshadd/.test(p._nxShHtml()));
+  p._hass.callService = async () => { throw new Error('no'); }; await p._nxShSave([{ name: 'Q', uri: 'u://Q', kind: 'playlist' }]);
+  check('shelf: a write that fails says so', () => calls.includes('toast Not saved'));
+  const q = mk([], pre).p; q._config = {}; q._nxEd = true;
+  check('shelf: with no store there is nothing to edit', () => !/data-nxshx|data-nxshadd/.test(q._nxShHtml()));
+  check('shelf: its press ends on the window, and a cancel ends it too', () => { const s = NX.prototype._nxShDown.toString(); return /window\.addEventListener\("pointerup"/.test(s) && /window\.addEventListener\("pointercancel"/.test(s); });
+  check('shelf: the bind is called', () => /_nxShBind\(\)/.test(NX.prototype._skBind.toString()));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);

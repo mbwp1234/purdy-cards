@@ -202,10 +202,21 @@ const NX_STYLES = `
       .nx-tb { position: relative; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--sk-card); color: var(--sk-ink); display: grid; place-items: center; cursor: pointer; }
       .nx-tb.on { background: var(--nx-solid); color: var(--nx-onsolid); }
       .nx-tb i { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ps-good); border: 2px solid var(--sk-bg); }
-      .nx-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
-      .nx-list { height: 112px; padding: 14px 16px; border: 0; border-radius: 24px; background: var(--c); color: #10131a; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+      .nx-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .nx-ls { position: relative; min-width: 0; } .nx-lists.ed .nx-ls { transition: transform .16s; } .nx-lists.ed .nx-ls.lift { transition: none; z-index: 3; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+      .nx-list { width: 100%; height: 92px; padding: 11px 12px; border: 0; border-radius: 20px; background: var(--c); color: #10131a; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .nx-list:active { transform: scale(.98); }
-      .nx-list ha-icon { --mdc-icon-size: 32px; } .nx-list span { font-size: var(--pc-fs-lg); font-weight: 700; line-height: 1.15; }
+      .nx-list ha-icon { --mdc-icon-size: 26px; } .nx-list img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; pointer-events: none; }
+      .nx-list span { font-size: var(--pc-fs-md); font-weight: 700; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+      .nx-lists.ed .nx-list { touch-action: none; box-shadow: inset 0 0 0 2px rgba(16,19,26,.28); }
+      .nx-lists.ed .nx-list.add { background: none; box-shadow: none; border: 2px dashed var(--nx-line); color: var(--sk-ink); align-items: center; justify-content: center; }
+      .nx-lx { position: absolute; top: -7px; right: -7px; width: 30px; height: 30px; padding: 0; border: 3px solid var(--sk-bg); border-radius: 50%; background: var(--nx-solid); color: var(--nx-onsolid); display: grid; place-items: center; cursor: pointer; } .nx-lx::after { content: ""; position: absolute; inset: -8px; } .nx-lx ha-icon { --mdc-icon-size: 16px; }
+      .nx-ldone { grid-column: 1 / -1; padding: 0; text-align: center; min-height: 46px; border: 0; border-radius: var(--pc-r-pill); background: var(--nx-solid); color: var(--nx-onsolid); font: inherit; font-size: var(--pc-fs-md); font-weight: 700; cursor: pointer; }
+      .nx-shelfp .ps-miq, .nx-shelfp .ps-note { display: none; } .nx-shelfp .nx-opts .ps-note { display: block; }
+      .nx-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+      .nx-opt { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: var(--pc-r-lg); background: var(--sk-card2); color: var(--sk-ink); font: inherit; font-size: var(--pc-fs-sm); font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; }
+      .nx-opt img, .nx-opt i { width: 44px; height: 44px; flex: none; border-radius: var(--pc-r-md); object-fit: cover; display: grid; place-items: center; background: var(--sk-card); } .nx-opt span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+      .nx-tnr { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border: 0; color: var(--sk-ink); font: inherit; text-align: left; cursor: pointer; } .nx-tnr > :first-child { width: 44px; height: 44px; flex: none; } .nx-tnr b { flex: 1; min-width: 0; font-size: var(--pc-fs-md); } .nx-tnr em { font-style: normal; font-weight: 700; color: var(--nx-dim); } .nx-tnr > ha-icon { color: var(--nx-dim); --mdc-icon-size: 18px; }
       .nx-vols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
       .nx-vc { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
       .nx-vb { position: relative; width: 100%; max-width: 50px; height: 200px; padding: 0; border: 0; border-radius: var(--pc-r-lg); background: var(--sk-card2); overflow: hidden; cursor: pointer; font: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
@@ -342,7 +353,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { display: flex; flex-direction: column; height: calc(100dvh - 94px); min-height: 640px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > * { flex: none; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > :last-child { flex: 1 1 0; min-height: 0; overflow-y: auto; }
       .nx-bell { flex: none; width: 64px; height: 64px; margin-left: auto; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--nx-dim); display: grid; place-items: center; cursor: pointer; }
-      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-lists { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-list { height: 71px; min-height: 0; aspect-ratio: auto; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-list { height: 78px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-roomcard .nx-rooms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       /* A popup covers the dimmed dock instead of stopping above it. */
       :host([data-nx]:not([data-sk-w~="tab"])) .ps-sheet, :host([data-nx]:not([data-sk-w~="tab"])) .ps-sheet.tall { --ps-sheetbot: calc(14px + env(safe-area-inset-bottom, 0px)); max-height: min(84dvh, calc(var(--ps-sheettop) - 24px)); }

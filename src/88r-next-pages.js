@@ -59,6 +59,7 @@ Object.assign(PurdyNextCard.prototype, {
   /* Playlists first, because that is what the page is opened for; then the
      rooms as columns of volume; the player only while there is one. */
   _skListen() {
+    if (this._nxSlot != null && this._sheet !== "nxshelf") { this._nxSlot = null; this._query = ""; this._results = null; }
     const sec = this._skSec("music");
     if (!sec) return NXS._skListen.call(this);
     const h = this._hass;
@@ -85,13 +86,13 @@ Object.assign(PurdyNextCard.prototype, {
         ${tm ? this._queueHtml() : ""}
         ${this._note ? `<div class="ps-toast">${psEsc(this._note)}</div>` : ""}</div>` : "";
 
-    const find = this._nxSearch || this._query ? `<div class="sk-card sk-pad nx-find"><div class="ps-sbox"><ha-icon icon="mdi:magnify"></ha-icon>
+    const find = this._sheet !== "nxshelf" && (this._nxSearch || this._query) ? `<div class="sk-card sk-pad nx-find"><div class="ps-sbox"><ha-icon icon="mdi:magnify"></ha-icon>
           <input id="ps-q" type="search" placeholder="Search" value="${psEsc(this._query || "")}" aria-label="Search music" />
           ${this._query ? `<button class="ps-sclear" type="button" id="ps-qclear" aria-label="Clear"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
         <div id="ps-res">${this._resultsHtml()}</div></div>` : "";
 
-    const tiles = (sec.presets || []).length ? `<div class="nx-lists">${(sec.presets || []).map((p, i) =>
-      `<button class="nx-list" type="button" data-preset="${i}" style="--c:${p.color || NX_LIST_COL[i % NX_LIST_COL.length]}"><ha-icon icon="${psEsc(p.icon || "mdi:playlist-music")}"></ha-icon><span>${psEsc(p.name)}</span></button>`).join("")}</div>` : "";
+    this._nxShLoad();
+    const tiles = this._nxShHtml();
 
     const cols = (sec.players || []).map((p) => {
       const st = h.states[p.entity];
@@ -106,7 +107,7 @@ Object.assign(PurdyNextCard.prototype, {
 
     const pins = this._pinsHtml(), recent = this._recentHtml();
     return `${find}${player}<!--sk-player-end-->${tiles}
-      <div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div>
+      <div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div>${this._nxTonieRow()}
       ${pins || recent ? `<div class="sk-card sk-pad nx-recent">${pins}${recent}</div>` : ""}`;
   },
 

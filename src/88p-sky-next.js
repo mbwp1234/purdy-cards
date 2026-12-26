@@ -254,6 +254,7 @@ class PurdyNextCard extends PurdySkyCard {
   _sheetHtml(faults) {
     if (this._sheet === "needs") return this._nxNeedsSheet(faults || []);
     if (this._sheet === "alerts") return this._nxNeedsSheet(faults || []);
+    if (this._sheet === "nxshelf") return this._nxShSheet();
     if (this._sheet === "crew") return this._nxCrewSheet();
     if (this._sheet === "lights") return this._nxLightsSheet();
     return super._sheetHtml(faults);
@@ -263,10 +264,11 @@ class PurdyNextCard extends PurdySkyCard {
     const ids = super._collectWatched(), w = (this._skSec("crew") || {}).washer || {};
     const tv = (((this._config.sheets || {}).media || {}).card || {}).tvs || [];
     [w.entity, w.start_time].concat(...tv.map((t) => [t.media_player, t.remote, t.app_sensor, t.volume_track, t.volume_player])).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    if (this._nxShStore() && ids.indexOf(this._nxShStore()) < 0) ids.push(this._nxShStore());
     return ids;
   }
 
-  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); }
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); }
 
   /* The strip is the bell. */
   _skBell() { return ""; }
