@@ -326,7 +326,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialc b { font-size: var(--pc-fs-xl); }
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { width: 124px; height: 118px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-strip { flex: none; width: auto; padding: 0 20px; gap: 18px; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-si b { display: none; }
-      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb { flex: 0 0 292px; padding-left: 16px; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini.nx-tvb { flex: 0 0 336px; padding-left: 18px; gap: 0; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb > ha-icon { display: none; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-hap { padding-right: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-nn { display: none; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini { flex: 1 1 0; }
       /* the other pages, at the desk */

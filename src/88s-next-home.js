@@ -65,6 +65,13 @@ Object.assign(PurdyNextCard.prototype, {
     return it.length ? `<div class="nx-nows" style="--n:${it.length}">${it.join("")}</div>` : "";
   },
 
+  /* The weather opens the Weather app where there is one, and the sheet where
+     there is not. */
+  _nxWxDoor(tab) {
+    const a = this._skApps().find((x) => x.art === "weather");
+    return a ? `data-sknav="${psEsc(a.path + (tab ? `#tab=${tab}` : ""))}"` : `data-sheet="wx"`;
+  },
+
   /* ---- the level, on the water ---- */
   _nxLakeMark() {
     const c = this._skLakeCfg && this._skLakeCfg();
@@ -103,7 +110,7 @@ Object.assign(PurdyNextCard.prototype, {
 
   /* A room opens the Climate app on that room; the yard opens the weather. */
   _nxRoomDoor(x, sec) {
-    const attr = x.out ? `data-sheet="wx"` : sec.app ? `data-sknav="${psEsc(`${sec.app}#room=${encodeURIComponent(x.r.name)}`)}"` : "";
+    const attr = x.out ? this._nxWxDoor() : sec.app ? `data-sknav="${psEsc(`${sec.app}#room=${encodeURIComponent(x.r.name)}`)}"` : "";
     const tag = attr ? "button" : "div";
     return this._nxRoom(x).replace(/^<div class="nx-room/, `<${tag}${attr ? ` type="button" ${attr}` : ""} style="--c:${x.col || "currentColor"}" class="nx-room`).replace(/<\/div>$/, `</${tag}>`);
   },

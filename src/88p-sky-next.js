@@ -294,7 +294,7 @@ class PurdyNextCard extends PurdySkyCard {
       <div class="sk-heroin nx-hero sky-${band}" id="sk-heroin">
         <div class="nx-htop"><div class="sk-greet" id="sk-greet"><div class="nx-hi">${this._skGreeting(now)}${who ? `, ${psEsc(who)}` : ""}</div></div>
           <div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
-        <button class="sk-temp nx-temp" type="button" id="sk-temp" data-sheet="wx" aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
+        <button class="sk-temp nx-temp" type="button" id="sk-temp" ${this._nxWxDoor()} aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
           <span class="nx-tn">${t == null ? "—" : `${Math.round(t)}°`}</span>${side}</button>${bar}
         ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>${this._nxLakeMark()}`;
   }
@@ -310,7 +310,7 @@ class PurdyNextCard extends PurdySkyCard {
     if (v.length < 2) return "";
     const lo = Math.min(...v), sp = Math.max(1, Math.max(...v) - lo), H = 62;
     const y = (x) => skClamp((x - lo) / sp) * H;
-    return `<button class="nx-week" type="button" data-sheet="wx" aria-label="The week ahead">${rows.map((d) => {
+    return `<button class="nx-week" type="button" ${this._nxWxDoor("days")} aria-label="The week ahead">${rows.map((d) => {
       const has = d.lo != null && d.hi != null, pop = d.pop == null ? null : Math.round(d.pop);
       const b = has ? y(d.lo) : 0, t = has ? Math.max(b + 8, y(d.hi)) : 0;
       return `<span class="nx-wd${d.today ? " today" : ""}"><span class="nx-wb">${has
