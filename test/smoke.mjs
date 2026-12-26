@@ -13532,5 +13532,16 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('desk: a week cell opens its own week', () => /_skJWk = el\.dataset\.nxjwk/.test(bundle));
 }
 
+/* ---- found by pressing every control on the deployed preview ---- */
+{
+  const rd = (f) => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const shell = rd('70-shell-core.js'), rad = rd('89z-weather-radar.js'), wx = rd('89y-weather-card.js');
+  check('press: a row that IS a button opens its own details', () => /const b = e\.target\.closest\("button"\);\s+if \(b && b !== el\) return;/.test(shell));
+  const WX = globalThis.customElements.get('purdy-weather-card');
+  check('press: a radar tick after the page has gone draws nothing and throws nothing', () => { const c = Object.create(WX.prototype); c._map = null; Object.defineProperty(c, 'shadowRoot', { value: { querySelector: () => null } }); c._frame(3); c._stopRadar(); return c._need(2) === null; });
+  check('press: the place picker opens over the radar', () => /const rk = \[this\._find, this\._warnUp, this\._at/.test(wx) && /if \(same && this\._tab === "radar"/.test(wx));
+  check('press: a rebuilt radar stops the old one first', () => /this\._pause\(\);\s+const M = \(this\._map = \{/.test(rad));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);

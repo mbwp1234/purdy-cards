@@ -259,7 +259,7 @@ const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) =>
   const id = ++msgId;
   pending.set(id, { resolve, reject });
   ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-  setTimeout(() => { if (pending.delete(id)) reject(new Error("cdp timeout: " + method)); }, 30000);
+  setTimeout(() => { if (pending.delete(id)) reject(new Error("cdp timeout: " + method)); }, +(process.env.CDPT||30000));
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -358,7 +358,7 @@ async function main() {
       await sleep(600);
       const v = r.exceptionDetails ? "THREW " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)
         : JSON.stringify(r.result && r.result.value);
-      console.log(`  js ${name}: ${String(v).slice(0, 4000)}`);
+      console.log(`  js ${name}: ${String(v).slice(0, +(process.env.JSMAX||4000))}`);
     }
     const notesRes = await cdp("Runtime.evaluate", {
       expression: "JSON.stringify(typeof notes!=='undefined'?notes:[])", returnByValue: true,

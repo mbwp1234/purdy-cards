@@ -25,6 +25,7 @@ Object.assign(PurdyWeatherCard.prototype, {
   _radar(F) {
     const R = this.shadowRoot, box = R.querySelector(".map");
     if (!box) return;
+    this._pause();
     const M = (this._map = { box, z: this._mz || 7, lat: F.p.lat, lon: F.p.lon, p: F.p, dx: 0, dy: 0, f: WX_FRAMES - 1, dark: this._dark(), imgs: [] });
     const end = Math.floor((Date.now() - 4 * 60000) / 600000) * 600000;
     M.times = Array.from({ length: WX_FRAMES }, (_, i) => end - (WX_FRAMES - 1 - i) * 600000);
@@ -89,15 +90,17 @@ Object.assign(PurdyWeatherCard.prototype, {
     if (M.timer) this._fill();
   },
 
-  _need(i) { const g = this._map.imgs[i]; if (g && !g.src) { g.onload = () => { g._ok = true; if (this._map.f === i) this._frame(i); }; g.onerror = () => { g._bad = true; }; g.src = g.dataset.src; } return g; },
+  _need(i) { const M = this._map, g = M && M.imgs[i]; if (g && !g.src) { g.onload = () => { g._ok = true; if (this._map === M && M.f === i && M.imgs[i] === g) this._frame(i); }; g.onerror = () => { g._bad = true; }; g.src = g.dataset.src; } return g; },
   _fill() { for (let i = 0; i < WX_FRAMES; i += 1) this._need(i); },
 
   _frame(i) {
     const M = this._map, g = this._need(i), R = this.shadowRoot;
+    if (!M) return;
     M.f = i;
     if (!g) return;
     if (g._ok) M.imgs.forEach((x, k) => x.classList.toggle("on", k === i));
     const s = R.querySelector(".rb2 input"), b = R.querySelector(".rb2 b");
+    if (!s || !b) return;
     s.value = i;
     b.textContent = new Date(M.times[i]).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   },

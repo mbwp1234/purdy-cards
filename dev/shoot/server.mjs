@@ -283,7 +283,7 @@ async function iconMap(requested) {
   /* The bundle hardcodes plenty of icons the config never mentions, so scan it
    * too rather than trusting the caller's list. */
   const fromBundle = fs.readFileSync(BUNDLE, "utf8").match(/mdi:[a-z0-9-]+/g) || [];
-  const names = [...new Set([...(requested || []), ...fromBundle])].filter(Boolean);
+  const names = [...new Set([...(requested || []), ...fromBundle, "mdi:battery-alert-variant-outline"])].filter(Boolean);
   const icons = {}, missing = [];
   for (const n of names) {
     const key = "mdi" + n.slice(4).replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
