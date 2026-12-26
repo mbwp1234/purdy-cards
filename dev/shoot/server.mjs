@@ -214,7 +214,9 @@ function patchConfig(cfg, name) {
     };
     ordered = [...ordered].sort((a, b) => rank(a) - rank(b));
   }
-  out.sections = ordered;
+  /* A card that reads another dashboard (`from:`) has no sections of its own,
+     and an empty list here would lie over the ones it is about to read. */
+  if (cfg.sections || ordered.length) out.sections = ordered;
   /* WHO IS LOOKING. `visible_to:` drops a section for anyone else, so a section
      restricted to one person is unphotographable until the harness can say it
      is that person — the same problem `media=` and `wxrail=` solve for a face
@@ -316,7 +318,10 @@ async function cardConfig(view, tag, index, dash) {
   const v = (cfg.views || []).find((x) => x.path === view) || (cfg.views || [])[Number(view) || 0];
   if (!v) throw new Error("no view " + view);
   const cards = v.cards || [];
-  const hits = cards.filter((c) => c.type === tag);
+  /* Skylight's live card has been both; the pads look it up by either name. */
+  const same = ["custom:purdy-sky-card", "custom:purdy-next-card"];
+  let hits = cards.filter((c) => c.type === tag);
+  if (!hits.length && same.includes(tag)) hits = cards.filter((c) => same.includes(c.type));
   const picked = index != null ? cards[Number(index)] : hits[0];
   if (!picked) throw new Error(`no ${tag} in view ${view} (found: ${cards.map((c) => c.type).join(", ")})`);
   return picked;
