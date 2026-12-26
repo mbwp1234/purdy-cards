@@ -398,6 +398,11 @@ const NX_STYLES = `
         :host([data-nx][data-sk-w~="desk"]) .nx-joel .sk-jbars { --jb: 2.2; height: 214px; }
       }
       /* A short laptop window: Rooms and Parts share a row while both are shut, so House fits without a scroll. */
+      :host([data-nx][data-sk-w~="desk"]) .sk-calcol { min-height: max(260px, calc(100vh - 470px)); }
+      :host([data-nx][data-sk-w~="desk"]) .sk-calpage { min-height: calc(100vh - 90px); }
+      :host([data-nx][data-sk-w~="desk"]) #sk-sys .nx-facts { align-self: stretch; height: auto; align-items: center; align-content: center; }
+      :host([data-nx][data-sk-w~="desk"]) #sk-sys .nx-facts .nx-fact b { font-size: var(--pc-fs-3xl); font-weight: 600; }
+      :host([data-nx][data-sk-w~="desk"]) #sk-sys .nx-tkb { height: 150px; }
       @media (max-height: 800px) {
         :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) { padding-bottom: 14px; }
         :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { height: calc(100dvh - 86px); min-height: 0; }
