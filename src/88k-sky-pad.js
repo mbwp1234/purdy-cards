@@ -204,6 +204,8 @@ class PurdyPadCard extends PurdySkyCard {
     }
     const home = this._skView() === "home";
     if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-pd-home") !== home) this.toggleAttribute("data-pd-home", home);
+    const fresh = !!this._pdCfg().fresh;
+    if (this.toggleAttribute && this.hasAttribute && this.hasAttribute("data-pd-fresh") !== fresh) this.toggleAttribute("data-pd-fresh", fresh);
     super._render();
     if (!this._mounted) return;
     const S = this._pdState(new Date(this._nowMs ? this._nowMs() : Date.now()));
@@ -245,6 +247,7 @@ class PurdyPadCard extends PurdySkyCard {
       <div class="sk-sky sky-${band}"><div class="sk-stars"></div>${this._skLake(sky)}</div>
       <div class="sk-heroin pd-heroin sky-${band}" id="sk-heroin">
         <div class="pd-left">
+          <div class="sk-date pd-top">${psEsc(now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }))}</div>
           <div class="sk-hi pd-hi">${this._skGreeting(now)}${who ? `, ${psEsc(who)}` : ""}</div>
           <div class="pd-clock">${psEsc(hm)}${ap ? `<small>${psEsc(ap)}</small>` : ""}</div>
           <div class="sk-date pd-date">${psEsc(now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }))}</div>
@@ -350,7 +353,10 @@ class PurdyPadCard extends PurdySkyCard {
      (published from _skApps) all read the same list. */
   _skApps() {
     const hide = [].concat(this._pdCfg().hide_apps || []).map((x) => String(x).toLowerCase());
-    return super._skApps().filter((a) => hide.indexOf(String(a.name).toLowerCase()) < 0);
+    /* The apps read this list too, so what the nanny must not see is dropped
+       here, at the source, not only on the nanny face. */
+    const nanny = this._pdNanny();
+    return super._skApps().filter((a) => hide.indexOf(String(a.name).toLowerCase()) < 0 && !(nanny && /^\/first-words\b/.test(String(a.path))));
   }
 
   _pdApps() { return this._skApps().map((a, n) => ({ a, n })); }
@@ -661,6 +667,35 @@ const PAD_STYLES = `
   .pd-sep { width: 1px; height: 46px; background: var(--sk-edge); margin: 0 8px; }
   .pd-black { position: fixed; inset: 0; z-index: 60; border: 0; margin: 0; padding: 0; background: #000; cursor: default; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
   .pd-nclock { font: 200 120px/1 system-ui, -apple-system, sans-serif; color: #2a2f38; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  /* pad.fresh: the date leads, the weather sits in the open sky beside the
+     faces, and Joel's card draws the one week the hour is about, full width
+     (the other is behind its own button, as ever). */
+  .pd-top { display: none; }
+  :host([data-pd-fresh]) .pd-top { display: block; font-size: var(--pc-fs-xl) !important; font-weight: 600; color: #fff; }
+  :host([data-pd-fresh]) .pd-hi, :host([data-pd-fresh]) .pd-date { display: none; }
+  :host([data-pd-fresh]) .pd-clock { font-size: 132px; margin-top: 4px; text-shadow: 0 2px 24px rgba(10, 18, 40, .35); }
+  :host([data-pd-fresh]) .pd-right { display: grid; grid-template-columns: auto auto; column-gap: 26px; row-gap: 6px; align-items: center; justify-items: end; min-width: 0; }
+  :host([data-pd-fresh]) .pd-ppl { grid-column: 2; grid-row: 1; }
+  :host([data-pd-fresh]) .pd-temp { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+  :host([data-pd-fresh]) .pd-temp .sk-tn { font-size: 64px; }
+  :host([data-pd-fresh]) .pd-today { grid-column: 1; grid-row: 2; width: 190px; }
+  :host([data-pd-fresh]) .pd-card .sk-jwkp { grid-template-columns: minmax(0, 1fr); }
+  :host([data-pd-fresh]) .pd-card .sk-jwkp { flex: 1; }
+  :host([data-pd-fresh]) .pd-card .sk-jwkp > div { min-height: 196px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+  :host([data-pd-fresh]) .pd-card .sk-jwkp .sk-jbars { height: 118px; flex: none; }
+  /* The chips ride on the date's line: under the clock they were the first
+     thing a taller row of cards slid over. */
+  :host([data-pd-fresh]) .pd-left { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; align-content: start; }
+  :host([data-pd-fresh]) .pd-clock { grid-column: 1 / -1; grid-row: 2; }
+  :host([data-pd-fresh]) .pd-chips { grid-column: 2; grid-row: 1; margin: -6px 0; }
+  :host([data-pd-fresh]) .pd-room ha-icon { --mdc-icon-size: 38px; }
+  :host([data-pd-fresh]) .pd-room .pd-rn { margin-top: auto; }
+  :host([data-pd-fresh]) .pd-room .pd-rv { margin-top: 3px; }
+  :host([data-pd-fresh]) .pd-dinart ha-icon { --mdc-icon-size: 132px; opacity: .32; }
+  :host([data-pd-fresh]) .pd-tiles > .sk-tile { justify-content: flex-end; }
+  :host([data-pd-fresh]) .pd-tiles > .sk-tile > :first-child:not(.sk-tglow), :host([data-pd-fresh]) .pd-tiles > .sk-tile > .sk-tglow + * { margin-bottom: auto; }
+  :host([data-pd-fresh]) .pd-card .sk-jdoors:has(.sk-jdoor.hot:first-child) + .sk-jwkp > div:last-child,
+  :host([data-pd-fresh]) .pd-card .sk-jdoors:has(.sk-jdoor.hot:last-child) + .sk-jwkp > div:first-child { display: none; }
   @media (orientation: portrait) {
     .pd-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; }
     .pd-grid > :first-child { grid-column: 1 / -1; }

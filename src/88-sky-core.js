@@ -215,7 +215,7 @@ class PurdySkyCard extends PurdyShellCard {
   }
 
   /* Which dashboard the house apps' Home button goes back to: the last one
-     opened in this browser. PurdyHouseDrawer.home() reads it. */
+     opened in this browser. PurdyHouse.home() reads it. */
   _skMarkHome(hash) {
     if (typeof window === "undefined" || !window.localStorage || !this._skHomePath) return;
     try { window.localStorage.setItem("purdy-house-home", JSON.stringify({ path: this._skHomePath + (hash || ""), at: Date.now() })); } catch (e) { /* no storage: Home opens /skylight-phone */ }
@@ -681,22 +681,23 @@ class PurdySkyCard extends PurdyShellCard {
     return /^(none|nothing\b.*|)$/i.test(s) ? "" : s;
   }
 
-  /* The house drawer. Every house app's desktop ☰ draws this rail as a
-     drawer (purdy-cards/house/house-drawer.js, pasted into each app), and
-     the list comes from here: the tabs, the apps and the hints, written to
+  /* The way around the house. Every house app draws its own bar and app
+     drawer (purdy-cards/house/house-nav.js, pasted into each app), on a
+     phone as well as a desk, and the list comes from here: the tabs, the apps and the hints, written to
      localStorage, which every app shares because they are all same-origin.
      Written when the list changes, and at most every 5 minutes otherwise.
      The drawer drops the cached hints once they are 15 minutes old: a stale
      hint is a wrong one. */
   _skPublishNav() {
-    if (!this._skHas("tab") || !this._hass || typeof window === "undefined" || !window.localStorage || typeof location === "undefined") return;
+    if (!this._hass || typeof window === "undefined" || !window.localStorage || typeof location === "undefined") return;
     const vals = this._skTabVals();
     const body = {
       v: 1,
       title: "Skylight",
       home: location.pathname,
       tabs: this._skTabs().map((t) => ({ key: t.key, name: t.key === "joel" ? this._skTabName("joel") : t.name, icon: t.icon, hint: vals[t.key] || "" })),
-      apps: this._skApps().map((a) => ({ name: a.name, icon: a.icon || "", path: String(a.path), color: a.color || "", hint: a.hint || null, hint_unit: a.hint_unit || "", hint_attr: this._skHintAttr(a), cached: this._skAppHint(a) })),
+      apps: this._skApps().map((a) => ({ name: a.name, icon: a.icon || "", path: String(a.path), color: a.color || "", hint: a.hint || null, hint_unit: a.hint_unit || "", hint_attr: this._skHintAttr(a), cached: this._skAppHint(a), art: a.art || "" })),
+      notes: { count: this._logOpenCount ? this._logOpenCount() : 0 },
     };
     const sig = JSON.stringify(body);
     const now = Date.now();
@@ -912,6 +913,8 @@ class PurdySkyCard extends PurdyShellCard {
     if (!h || this._skHashDone === h) return;
     this._skHashDone = h;
     if (h === "nas" && this._sysCfg && this._sysCfg()) { this._skTab = "house"; this._mode = "systems"; return; }
+    /* The app drawer inside an app opens the notification log here. */
+    if (h === "notifications") { this._sheet = "notifications"; return; }
     const tab = this._skTabs().find((x) => x.key === h);
     if (tab) { this._skTab = tab.key; this._mode = null; }
   }
@@ -1555,7 +1558,7 @@ class PurdySkyCard extends PurdyShellCard {
         return;
       }
       const el = document.createElement(tag);
-      const cfg = { bare: true, ...(this._skHas("tab") ? {} : { apps_grid: 4 }), ...spec.card };
+      const cfg = { bare: true, ...(this._skHas("tab") ? (this.hasAttribute && this.hasAttribute("data-nx") ? { apps_wrap: true } : {}) : { apps_grid: 4 }), ...spec.card };
       if (!spec.keep_title) cfg.title = "";
       try { el.setConfig(cfg); } catch (e) {
         try { el.setConfig({ ...spec.card }); } catch (e2) {

@@ -12347,7 +12347,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
         b._fired.length === 0 && c2._fired.length === 0 && off._fired.length === 0;
     } finally { if (globalThis.window) globalThis.window.localStorage = had; }
   });
-  check('v1.134.0: Skylight publishes the house drawer list from the tab tier up, and only when it changes', () => {
+  check('v1.134.0: Skylight publishes the house app list on a phone and a desk alike, and only when it changes', () => {
     const store = {}; let writes = 0; const ls = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { writes++; store[k] = String(v); } };
     const hadW = globalThis.window && globalThis.window.localStorage; if (globalThis.window) globalThis.window.localStorage = ls;
     const hadL = globalThis.location; globalThis.location = { pathname: '/skylight-phone/home', hash: '' };
@@ -12360,7 +12360,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const j = JSON.parse(store['purdy-house-nav']);
       const once = writes;
       p._hass.states['sensor.g'] = { entity_id: 'sensor.g', state: '2', attributes: {} }; p._skPublishNav();
-      return phone === 0 && once === 1 && writes === 2 && j.v === 1 && j.home === '/skylight-phone/home' && j.apps.length === 1 && j.apps[0].path === '/garage' &&
+      return phone === 1 && once <= 2 && writes === once + 1 && typeof j.notes.count === 'number' && j.v === 1 && j.home === '/skylight-phone/home' && j.apps.length === 1 && j.apps[0].path === '/garage' &&
         j.apps[0].cached === '1 due' && j.apps[0].hint === 'sensor.g' && j.tabs[0].key === 'home' && typeof j.at === 'number' &&
         /this\._skSidebar\(\);\n    this\._skPublishNav\(\);/.test(skSrc);
     } finally { if (globalThis.window) globalThis.window.localStorage = hadW; globalThis.location = hadL; }
@@ -12380,11 +12380,11 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     } finally { globalThis.location = hadL; }
   });
   check('v1.134.0: the house drawer is one parsable block, falls back when nothing is published, and carries every rail icon', () => {
-    const d = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const d = fs.readFileSync(new URL('../house/house-nav.js', import.meta.url), 'utf8');
     const icons = ['mdi:home-variant-outline', 'mdi:weather-night', 'mdi:play-box-outline', 'mdi:view-grid-outline', 'mdi:thermostat', 'mdi:chef-hat', 'mdi:car-wrench', 'mdi:account-voice', 'mdi:bell-ring-outline', 'mdi:home-assistant', 'mdi:close'];
     let ok = true; try { new Function(d); } catch (e) { ok = false; }
-    return ok && /^\/\* house-drawer v1 BEGIN/.test(d) && /\/\* house-drawer v1 END \*\/\s*$/.test(d) && icons.every((i) => d.includes('"' + i + '"')) &&
-      /if \(!nav\) return false;/.test(d) && /"purdy-house-nav"/.test(d) && !/192\.168|homeassistant\.local/.test(d);
+    return ok && /^\/\* house-nav v3 BEGIN/.test(d) && /\/\* house-nav v3 END \*\/\s*$/.test(d) && icons.every((i) => d.includes('"' + i + '"')) &&
+      /if \(!read\(\)\) return false;/.test(d) && /"purdy-house-nav"/.test(d) && !/192\.168|homeassistant\.local/.test(d);
   });
   check('the bar\'s menu button steps aside while the rail carries the apps', () => {
     const css = fs.readFileSync(new URL('../src/88b-sky-styles.js', import.meta.url), 'utf8');
@@ -12517,7 +12517,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     return hg === 'internet' && /<h1>Internet/.test(phone) && !/sk-back/.test(phone) && /sk-back/.test(wide) && /id="sk-c-net"/.test(house) && !/<h1>Internet/.test(house);
   });
   check('Internet: the page is watched, scrubbed, bound and styled', () =>
-    /this\._skNetBind\(\);/.test(skSrc) && /this\._skNetWatch\(\)/.test(skSrc) && /SK_NET_STYLES;/.test(skSrc) && /kind === "net"/.test(fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8')) && /12:|\d+:\d\d/.test(ntCard().p._skNetReadout(.5)));
+    /this\._skNetBind\(\);/.test(skSrc) && /this\._skNetWatch\(\)/.test(skSrc) && /SK_NET_STYLES;/.test(skSrc) && /kind\.startsWith\("net"\)/.test(fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8')) && /12:|\d+:\d\d/.test(ntCard().p._skNetReadout(.5)));
   check('a Home tile lands on its own House page, and a fan pick opens that page at the top', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
     p._render = () => {}; p._skToHash = () => {}; p._skScroller = () => null;
@@ -13153,6 +13153,54 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('no zero is invented for a missing reading', !/\?\? 0\)/.test(p1 + p3));
   check('five glyphs, no gas beside the garage card', !/_nxGlyph\(\{[^}]*Gas/.test(p1));
   check('with nothing to raise, the desk still has a door to the log', /const bell = strip \? "" : [\s\S]{0,140}data-sheet="notifications"/.test(p1));
+  { /* v1.146.0: the weather app */
+    const WX = defined['purdy-weather-card'];
+    check('weather: the card is registered', !!WX);
+    const wsrc = rd('89w-weather-data.js'), W = new Function(wsrc + ';return { wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
+    const T0 = 1800000000 - (1800000000 % 86400), hrs = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
+    const mk = (f) => hrs.map(f), wave = (i) => 40 + 10 * Math.sin(i / 24 * 2 * Math.PI);
+    const A = { utc_offset_seconds: 0, current: { temperature_2m: 41, weather_code: 3, is_day: 1 },
+      hourly: { time: hrs, temperature_2m: mk((_, i) => wave(i)), precipitation_probability: mk((_, i) => (i >= 30 && i < 33 ? 80 : 0)), weather_code: mk(() => 3) },
+      daily: { time: [T0, T0 + 86400], weather_code: [61, 61], sunrise: [], sunset: [] } };
+    const B = { hourly: { time: hrs } };
+    W.WX_MODELS.forEach((m, j) => { B.hourly[`temperature_2m_${m}`] = mk((_, i) => wave(i) + j); B.hourly[`precipitation_${m}`] = mk((_, i) => (i >= 30 && i < 33 ? 0.1 : 0)); });
+    const now = T0 * 1000 + 36e5, M = W.wxModel(A, B, null, now), L = W.WX_MODELS.length;
+    check('weather: the number is the average of the models', Math.abs(M.H[0].T - (wave(0) + (L - 1) / 2)) < 0.01);
+    check('weather: it counts only the sources that answered', M.sources === L && W.wxModel(A, null, null, now).sources < L);
+    const b2 = JSON.parse(JSON.stringify(B)); b2.hourly[`temperature_2m_${W.WX_MODELS[0]}`] = mk(() => null);
+    check('weather: a model with no answer is left out, not averaged in as nought', Math.abs(W.wxModel(A, b2, null, now).H[0].T - (wave(0) + L / 2)) < 0.01);
+    check('weather: a day with no rain does not wear a rain icon', M.days[0].kind === 'cloud' && M.days[1].kind === 'rain');
+    const r = W.wxRain(M, now);
+    check('weather: the next rain has its start and its total', r && r.from === T0 + 30 * 3600 && Math.abs(r.tot - 0.3) < 0.01 && !r.snowy && !r.on);
+    check('weather: dry is null, not nought', W.wxRain(W.wxModel(A, { hourly: { time: hrs } }, null, now), now) === null);
+    check('weather: no answer at all is no forecast', W.wxModel(null, B, null, now) === null && W.wxNum(null) === null && W.wxMean([]) === null);
+    const files = ['89w-weather-data.js', '89x-weather-draw.js', '89y-weather-card.js', '89yb-weather-styles.js', '89z-weather-radar.js'].map(rd).join('\n');
+    check('weather: no home, address or coordinates in the public source', !/192\.168|-7\d\.\d{2}|3[78]\.\d{2,}/.test(files));
+    check('weather: an ended warning is not drawn', new WX()._warns({ now: 1000, S: { raw: { alerts: [{ ends: new Date(500).toISOString() }, { ends: new Date(5000).toISOString() }] } } }).length === 1);
+    check('weather: a refused forecast is asked for again', /const A = sure\(/.test(files) && /const B = sure\(/.test(files) && /S\.re = setTimeout/.test(files));
+    check('weather: no zero is invented', !/\?\? 0\)/.test(files));
+    const wc = new WX(); let threw = false; try { wc.setConfig({}); } catch (e) { threw = true; }
+    check('weather: an empty config still draws', !threw);
+  }
+  { /* v1.146.0: Home says what is happening now, and keeps everything it had */
+    const p4 = rd('88s-next-home.js');
+    const h = new NX(); h._hass = { states: {} }; h._config = {}; h._skHas = () => false;
+    h._skTonieCfg = () => null; h._skSitData = () => null; h._nxWash = () => null;
+    check('now: nothing on draws nothing at all', h._nxNow() === '');
+    h._nxWash = () => ({ gone: 10, len: 40, left: 30, frac: .25 });
+    check('now: a wash gives its time left and its door', /≈30/.test(h._nxNow()) && /data-skto="sk-c-washer"/.test(h._nxNow()) && /--n:1/.test(h._nxNow()));
+    h._skSitData = () => ({ on: true, live: null, since: null });
+    check('now: a sitter with no visit yet is not nought minutes ago', /no visit yet/.test(h._nxNow()) && !/>0</.test(h._nxNow()));
+    h._skSitData = () => ({ on: true, live: null, since: 1440 * 4 });
+    check('now: a long gap is in days', /<b>4<\/b><small>days ago/.test(h._nxNow()));
+    check('now: two things share the row', /--n:2/.test(h._nxNow()));
+    check('home keeps the climate dial, schedule and hold', /_holdHtml/.test(p4) && /sk-hstrip/.test(p4) && /nx-rooms/.test(p4));
+    check('the television bar and the bindings are CALLED', /this\._nxTvBar\(/.test(p4) && /this\._nxHomeBind\(\)/.test(p1) && /this\._nxLakeMark\(\)/.test(p1));
+    h._skApps = () => []; check('weather: with no app the temperature opens the sheet', h._nxWxDoor() === 'data-sheet="wx"');
+    h._skApps = () => [{ name: 'W', path: '/w', art: 'weather' }]; check('weather: with one it opens the app, on the right page', h._nxWxDoor('days') === 'data-sknav="/w#tab=days"');
+    check('no zero is invented on the new Home', !/\?\? 0\)/.test(p4));
+    check('the live card has none of the new Home', !SKY.prototype._nxNow && !PAD.prototype._nxTvBar);
+  }
   { /* v1.144.0: out to an app and back to the same spot */
     const d = new NX(); d._skTab = 'joel'; d._nxY = 640.4;
     check('home: the spot names the tab and the scroll', d._nxSpot() === '#joel~~640');
@@ -13162,7 +13210,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     d._mode = 'systems'; check('home: the server pages are nas', /^#nas~/.test(d._nxSpot()));
     check('home: the live card records its path only', /_skHomePath = this\._skLastPath = location\.pathname;\n    this\._skMarkHome\(\);/.test(rd('88-sky-core.js')) && !SKY.prototype._nxSpot);
     check('home: the spot is written on the way out, before the base lets go', /disconnectedCallback\(\) \{\n    if \(!this\._nxWaiting\) this\._skMarkHome\(this\._nxSpot\(\)\);\n    super\.disconnectedCallback\(\);/.test(p1));
-    const src = fs.readFileSync(new URL('../house/house-drawer.js', import.meta.url), 'utf8');
+    const src = fs.readFileSync(new URL('../house/house-nav.js', import.meta.url), 'utf8');
     const home = (raw) => {
       const W = { localStorage: { getItem: (k) => (k === 'purdy-house-home' ? raw : null) } };
       new Function('window', 'document', src)(W, { createElement: () => ({}) });
@@ -13396,6 +13444,92 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('next: the hourly line starts at the reading in the headline, and the forecast is not altered', () => /24 hours, 20° to 40°/.test(p._skWxHours()) && p._wxHrs === hrs && hrs[0].t === 33);
   p._skSec = () => null; p._skVehCfgs = () => [];
   check('next: one low battery is not "batteries"', () => p._nxNeeds([{ title: '1 low batteries', tag: '1' }])[0].title === 'Low battery' && p._nxNeeds([{ title: '2 low batteries', tag: '2' }])[0].title === '2 low batteries');
+}
+
+/* v1.146.0: the Internet page keeps a record. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const src = fs.readFileSync(new URL('../src/88u-next-net.js', import.meta.url), 'utf8');
+  const nxnDays = new Function(src.slice(src.indexOf('function nxnDays'), src.indexOf('function nxnAgo')) + 'return nxnDays;')();
+  const now = new Date(2026, 5, 10, 12).getTime(), H = 36e5;
+  const d = nxnDays([{ t: now - 2 * H, mean: 100 }, { t: now - H, mean: 50 }], [{ t: now - 50 * H, s: 'on' }, { t: now - 26 * H, s: 'off' }, { t: now - 25 * H, s: 'on' }], now, 5);
+  check('net: an unwatched day is null, a watched clean day is 0, an outage is its minutes', () => JSON.stringify(d.map((x) => x.v)) === '[null,null,0,60,30]');
+  check('net: a day that was only unavailable is not a clean day', () => nxnDays([], [{ t: now - 30 * H, s: 'unavailable' }], now, 1)[0].v === null);
+  const p = Object.create(NX.prototype); p._render = () => {}; p._skW = '';
+  const S = (state, attributes = {}) => ({ state, attributes, last_changed: new Date(now).toISOString(), last_updated: new Date(now).toISOString() });
+  p._hass = { states: { 'sensor.d': S('5'), 'device_tracker.a': S('home', { connected_ap: 'Den' }), 'switch.a': S('on'), 'device_tracker.b': S('not_home'), 'device_tracker.z': S('home', { friendly_name: 'Zed Wi-Fi' }) }, entities: { 'device_tracker.z': { platform: 'googlewifi' } } };
+  p._config = { internet: { down: 'sensor.d', groups: [{ name: 'Ann', pause: true, devices: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', quiet: true }] }] } };
+  const g = p._skNetGroups(), html = p._skNetGroupsHtml(g).join('');
+  check('net: a device the config does not name is New and comes first', () => g[0].fresh && g[0].name === 'New device' && g[0].devs[0].name === 'Zed');
+  check('net: the pause key still points at its own group', () => /data-sknetgrp="1"/.test(html) && g[1].name === 'Ann');
+  check('net: a device says where it is, and the away ones are a tap off', () => />Den</.test(html) && /Show 1 away/.test(html) && g[1].devs.length === 1);
+  p._nxnAll = true; p._nxnS = { seen: { b: Date.now() - 3 * H } };
+  check('net: shown, an away device says when it was last here', () => />3h ago</.test(p._skNetGroupsHtml(p._skNetGroups()).join('')));
+  const base = { sections: [{ type: 'lights', moods: [{ name: 'X' }, { name: 'All off' }] }], sheets: { media: { card: { apps: [{ name: 'P', activity: 'old' }, { name: 'J', activity: 'j' }, { name: 'N', activity: 'n' }] } } } };
+  const was = JSON.stringify(base), t = p._nxTrim({ ...base, moods: ['All off'], links: { P: 'new', J: null } });
+  check('next: moods and app links are trimmed without touching the shared config', () => t.sections[0].moods.length === 1 && t.sheets.media.card.apps.map((a) => a.activity).join() === 'new,n' && JSON.stringify(base) === was);
+}
+
+/* v1.146.0: the shelf on Listen is the house's own, kept in a to-do list. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const mk = (items, presets) => {
+    const calls = []; let n = 0; const db = items;
+    const p = Object.create(NX.prototype);
+    p._config = { shelf: { store: 'todo.s' } }; p._render = () => {}; p._toast = (m) => calls.push('toast ' + m);
+    p._skSec = () => ({ config_entry: 'x', presets });
+    p._hass = { states: { 'todo.s': { state: '0', last_updated: 'a' } },
+      callWS: async (m) => { if (m.type === 'todo/item/list') return { items: db.map((x) => ({ ...x })) };
+        calls.push('move'); const i = db.findIndex((x) => x.uid === m.uid), it = db.splice(i, 1)[0]; db.splice(m.previous_uid ? db.findIndex((x) => x.uid === m.previous_uid) + 1 : 0, 0, it); },
+      callService: async (d, s, a) => { calls.push(s);
+        if (s === 'add_item') db.push({ uid: 'u' + (++n), summary: a.item, description: a.description, status: 'needs_action' });
+        if (s === 'remove_item') db.splice(db.findIndex((x) => x.uid === a.item), 1);
+        if (s === 'update_item') Object.assign(db.find((x) => x.uid === a.item), { summary: a.rename, description: a.description }); } };
+    return { p, db, calls };
+  };
+  const pre = ['A', 'B', 'C'].map((n) => ({ name: n, uri: 'u://' + n }));
+  const { p, db, calls } = mk([], pre);
+  check('shelf: an empty list shows the config presets', () => p._nxShList().map((c) => c.name).join('') === 'ABC');
+  const names = () => db.map((x) => x.summary).join('');
+  let l = p._nxShList(); l = [l[2], l[0], l[1]];
+  await p._nxShSave(l);
+  check('shelf: the first edit copies every preset in, in the new order', () => names() === 'CAB' && p._nxShList().every((c) => c.uid));
+  calls.length = 0; l = p._nxShList().slice(); l.splice(2, 0, l.splice(0, 1)[0]);
+  await p._nxShSave(l);
+  check('shelf: a reorder only moves', () => names() === 'ABC' && calls.length > 0 && calls.every((c) => c === 'move'));
+  p._nxSlot = 1; p._nxShPick({ uri: 'u://Z', name: 'Z', kind: 'album', image: 'http://lan/x.png' }); await p._nxShBusy;
+  check('shelf: a swap keeps its place, and a picture that is not https is dropped', () => names() === 'AZC' && !p._nxShList()[1].image && p._nxShList()[1].kind === 'album');
+  const a = p._nxShList().slice(); a.splice(0, 1); const b1 = p._nxShSave(a); const c2 = a.slice(); c2.splice(0, 1); await Promise.all([b1, p._nxShSave(c2)]);
+  check('shelf: two quick edits both land', () => names() === 'C');
+  p._nxEd = true;
+  check('shelf: the last card cannot be removed', () => !/data-nxshx/.test(p._nxShHtml()) && /data-nxshadd/.test(p._nxShHtml()));
+  p._hass.callService = async () => { throw new Error('no'); }; await p._nxShSave([{ name: 'Q', uri: 'u://Q', kind: 'playlist' }]);
+  check('shelf: a write that fails says so', () => calls.includes('toast Not saved'));
+  const q = mk([], pre).p; q._config = {}; q._nxEd = true;
+  check('shelf: with no store there is nothing to edit', () => !/data-nxshx|data-nxshadd/.test(q._nxShHtml()));
+  check('shelf: its press ends on the window, and a cancel ends it too', () => { const s = NX.prototype._nxShDown.toString(); return /window\.addEventListener\("pointerup"/.test(s) && /window\.addEventListener\("pointercancel"/.test(s); });
+  check('shelf: the bind is called', () => /_nxShBind\(\)/.test(NX.prototype._skBind.toString()));
+}
+
+/* ---- the desk pages deal every card, once ---- */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const c = Object.create(NX.prototype); let desk = true; c._skHas = () => desk;
+  const flat = (x) => x.flat().join('').split('').sort().join('');
+  const house = [['L', 'T'], ['V'], ['N', 'I', 'S', 'W']];
+  check('desk: House deals every card it was given, once', () => flat(c._nxDeskCols(house, 'sk-housecols')) === flat(house));
+  const media = [['H', 'W'], ['h', 'a<!--nx-rooms-->R<!--/nx-rooms-->b']], out = c._nxDeskCols(media, 'sk-mediacols');
+  check('desk: the room volumes move under the television and are not left behind too', () => /R/.test(out[0][2]) && !/R/.test(out[1].join('')) && /a/.test(out[1][1]) && /b/.test(out[1][1]));
+  check('desk: media with no rooms is left alone', () => c._nxDeskCols([['H', 'W'], ['h', 'ab']], 'sk-mediacols')[1][1] === 'ab');
+  c._nxNights = () => 'NN'; c._nxWeeks = () => 'WW'; c._nxWord = () => 'XX';
+  const T = '<i id="sk-c-jtoday"></i>', N = '<i id="sk-c-jnight"></i>', P = '<i id="sk-c-naps"></i>', K = '<i id="sk-c-jweeks"></i>';
+  for (const [n, cols] of [['wide', [[T, K], [N], [P]]], ['split', [[T, P], [N, K]]]]) {
+    const h = c._nxJoelDesk(cols);
+    check(`desk: Joel ${n} holds tonight, today, nights, naps, weeks and the word`, () => [T, N, P, 'NN', 'WW', 'XX'].every((x) => h.split(x).length === 2));
+  }
+  desk = false;
+  check('desk: a phone is not re-dealt', () => c._nxDeskCols(house, 'sk-housecols') === null);
+  check('desk: a week cell opens its own week', () => /_skJWk = el\.dataset\.nxjwk/.test(bundle));
 }
 
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
