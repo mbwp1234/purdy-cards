@@ -89,12 +89,8 @@ const NX_STYLES = `
 
       /* trays */
       :host([data-nx]) .sk-fan { border: 0; border-radius: 28px; background: var(--sk-bg); padding: 12px; gap: 10px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
-      .nx-app { position: relative; align-items: flex-start; justify-content: flex-end; min-height: 112px; }
-      :host([data-nx]) .nx-app { padding: 12px 12px; border-radius: 20px; background: var(--sk-card); gap: 1px; text-align: left; }
-      .nx-app ha-icon { --mdc-icon-size: 26px; margin-bottom: auto; color: var(--c); }
-      .nx-app b { font-size: var(--pc-fs-lg); font-weight: 700; line-height: 1.2; color: var(--sk-ink); text-wrap: balance; } .nx-app span { font-size: var(--pc-fs-md); color: var(--nx-dim); }
-      .nx-applog { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--sk-card); color: var(--sk-ink); font: inherit; font-size: var(--pc-fs-lg); font-weight: 600; cursor: pointer; }
-      .nx-applog span { flex: 1; text-align: left; } .nx-applog ha-icon { --mdc-icon-size: 22px; color: var(--nx-dim); }
+      :host([data-nx]) .sk-appfan { padding: 20px 18px 18px; gap: 14px 12px; border-radius: 32px; --hn-ground: var(--sk-bg); --ink: var(--sk-ink); }
+      :host([data-nx]) .sk-appfan .hn-c { display: block; padding: 0; border-radius: 26px; color: var(--sk-ink); background: none; }
 
       /* sheets */
       :host([data-nx]) .ps-sheet { border: 0; border-radius: 28px; background: var(--sk-bg); }
