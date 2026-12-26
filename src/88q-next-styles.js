@@ -248,6 +248,27 @@ const NX_STYLES = `
       .nx-fan > span:first-child { width: 44px; text-align: left; font-weight: 600; } .nx-fan .nx-bar { flex: 1; } .nx-fan b { width: 58px; text-align: right; font-weight: 600; color: var(--nx-dim); }
       .nx-nio span { flex: 1; font-weight: 600; }
 
+      /* the Internet page */
+      .nx-nup .sk-ntsv { margin-left: auto; } :host([data-nx]) .sk-ntap .sk-ico ha-icon { --mdc-icon-size: 26px; }
+      .nx-ndays { position: relative; display: flex; gap: 3px; height: 52px; margin-top: 12px; touch-action: pan-y; }
+      .nx-ndays i { flex: 1; min-width: 0; border-radius: 3px; background: var(--ps-good); opacity: .85; }
+      .nx-ndays i.none { opacity: .4; background: repeating-linear-gradient(135deg, var(--ps-dim) 0 1px, transparent 1px 5px); }
+      .nx-ndays i.some { background: var(--ps-warn); opacity: 1; } .nx-ndays i.bad { background: var(--ps-bad); opacity: 1; }
+      .nx-ndays .ps-cross { background: var(--ps-text); opacity: .5; }
+      .nx-nmini { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+      .nx-nln { grid-column: 1 / -1; display: block; width: 100%; height: 56px; overflow: visible; } .nx-nln polyline { fill: none; stroke: var(--sk-net); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+      .nx-nsp .sk-ntbars { height: 64px; margin-top: 12px; gap: 4px; } .nx-nspv { display: flex; align-items: baseline; gap: 12px; } .nx-nspv .sk-ntup { margin: 0; font-size: var(--pc-fs-lg); }
+      .nx-npair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
+      .nx-non { margin-left: auto; font-size: var(--pc-fs-lg); font-weight: 650; color: var(--ps-dim); font-variant-numeric: tabular-nums; } .nx-non + .sk-ntgo { margin-left: 12px; }
+      .sk-ntd .wh { margin-top: -5px; font-size: var(--pc-fs-sm); color: var(--ps-dim); line-height: 1.2; text-align: center; }
+      :host([data-nx]) .sk-ntd .nm { color: var(--sk-ink); font-weight: 600; } :host([data-nx]) .sk-ntd.off .nm { color: var(--ps-dim); }
+      .sk-ntgrp.fresh { box-shadow: inset 0 0 0 2px var(--nx-al); } .sk-ntgrp.fresh .sk-hn { color: var(--nx-al); }
+      .nx-nall { justify-self: center; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--sk-card2); color: var(--sk-ink); font: inherit; font-weight: 650; cursor: pointer; }
+      .nx-nwide { display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+      .nx-ngrps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+      :host([data-nx]) .nx-ngrps .sk-ntgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+      .nx-ngrps .nx-nall { grid-column: 1 / -1; }
+
       /* lights: a level is the fill itself, with no outline and no glow */
       :host([data-nx]) .pl-row { background: var(--sk-card2); border: 0; box-shadow: none !important; border-radius: var(--pc-r-xl); }
       :host([data-nx]) .pl-moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; }

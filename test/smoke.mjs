@@ -12517,7 +12517,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     return hg === 'internet' && /<h1>Internet/.test(phone) && !/sk-back/.test(phone) && /sk-back/.test(wide) && /id="sk-c-net"/.test(house) && !/<h1>Internet/.test(house);
   });
   check('Internet: the page is watched, scrubbed, bound and styled', () =>
-    /this\._skNetBind\(\);/.test(skSrc) && /this\._skNetWatch\(\)/.test(skSrc) && /SK_NET_STYLES;/.test(skSrc) && /kind === "net"/.test(fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8')) && /12:|\d+:\d\d/.test(ntCard().p._skNetReadout(.5)));
+    /this\._skNetBind\(\);/.test(skSrc) && /this\._skNetWatch\(\)/.test(skSrc) && /SK_NET_STYLES;/.test(skSrc) && /kind\.startsWith\("net"\)/.test(fs.readFileSync(new URL('../src/70-shell-core.js', import.meta.url), 'utf8')) && /12:|\d+:\d\d/.test(ntCard().p._skNetReadout(.5)));
   check('a Home tile lands on its own House page, and a fan pick opens that page at the top', () => {
     const p = new SK(); p.setConfig(skCfg()); p._hass = d2Hass();
     p._render = () => {}; p._skToHash = () => {}; p._skScroller = () => null;
@@ -13444,6 +13444,30 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('next: the hourly line starts at the reading in the headline, and the forecast is not altered', () => /24 hours, 20° to 40°/.test(p._skWxHours()) && p._wxHrs === hrs && hrs[0].t === 33);
   p._skSec = () => null; p._skVehCfgs = () => [];
   check('next: one low battery is not "batteries"', () => p._nxNeeds([{ title: '1 low batteries', tag: '1' }])[0].title === 'Low battery' && p._nxNeeds([{ title: '2 low batteries', tag: '2' }])[0].title === '2 low batteries');
+}
+
+/* v1.146.0: the Internet page keeps a record. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const src = fs.readFileSync(new URL('../src/88u-next-net.js', import.meta.url), 'utf8');
+  const nxnDays = new Function(src.slice(src.indexOf('function nxnDays'), src.indexOf('function nxnAgo')) + 'return nxnDays;')();
+  const now = new Date(2026, 5, 10, 12).getTime(), H = 36e5;
+  const d = nxnDays([{ t: now - 2 * H, mean: 100 }, { t: now - H, mean: 50 }], [{ t: now - 50 * H, s: 'on' }, { t: now - 26 * H, s: 'off' }, { t: now - 25 * H, s: 'on' }], now, 5);
+  check('net: an unwatched day is null, a watched clean day is 0, an outage is its minutes', () => JSON.stringify(d.map((x) => x.v)) === '[null,null,0,60,30]');
+  check('net: a day that was only unavailable is not a clean day', () => nxnDays([], [{ t: now - 30 * H, s: 'unavailable' }], now, 1)[0].v === null);
+  const p = Object.create(NX.prototype); p._render = () => {}; p._skW = '';
+  const S = (state, attributes = {}) => ({ state, attributes, last_changed: new Date(now).toISOString(), last_updated: new Date(now).toISOString() });
+  p._hass = { states: { 'sensor.d': S('5'), 'device_tracker.a': S('home', { connected_ap: 'Den' }), 'switch.a': S('on'), 'device_tracker.b': S('not_home'), 'device_tracker.z': S('home', { friendly_name: 'Zed Wi-Fi' }) }, entities: { 'device_tracker.z': { platform: 'googlewifi' } } };
+  p._config = { internet: { down: 'sensor.d', groups: [{ name: 'Ann', pause: true, devices: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', quiet: true }] }] } };
+  const g = p._skNetGroups(), html = p._skNetGroupsHtml(g).join('');
+  check('net: a device the config does not name is New and comes first', () => g[0].fresh && g[0].name === 'New device' && g[0].devs[0].name === 'Zed');
+  check('net: the pause key still points at its own group', () => /data-sknetgrp="1"/.test(html) && g[1].name === 'Ann');
+  check('net: a device says where it is, and the away ones are a tap off', () => />Den</.test(html) && /Show 1 away/.test(html) && g[1].devs.length === 1);
+  p._nxnAll = true; p._nxnS = { seen: { b: Date.now() - 3 * H } };
+  check('net: shown, an away device says when it was last here', () => />3h ago</.test(p._skNetGroupsHtml(p._skNetGroups()).join('')));
+  const base = { sections: [{ type: 'lights', moods: [{ name: 'X' }, { name: 'All off' }] }], sheets: { media: { card: { apps: [{ name: 'P', activity: 'old' }, { name: 'J', activity: 'j' }, { name: 'N', activity: 'n' }] } } } };
+  const was = JSON.stringify(base), t = p._nxTrim({ ...base, moods: ['All off'], links: { P: 'new', J: null } });
+  check('next: moods and app links are trimmed without touching the shared config', () => t.sections[0].moods.length === 1 && t.sheets.media.card.apps.map((a) => a.activity).join() === 'new,n' && JSON.stringify(base) === was);
 }
 
 /* v1.146.0: the shelf on Listen is the house's own, kept in a to-do list. */

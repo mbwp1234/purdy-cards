@@ -9178,8 +9178,8 @@ class PurdyShellCard extends PcBaseCard {
           
           html = this._skLakeReadout ? this._skLakeReadout(f) : null;
           if (!html) return;
-        } else if (kind === "net") {
-          html = this._skNetReadout ? this._skNetReadout(f) : null;
+        } else if (kind.startsWith("net")) {
+          html = this._skNetReadout ? this._skNetReadout(f, kind) : null;
           if (!html) return;
         } else {
           const d = this._hypData;
@@ -38353,11 +38353,27 @@ class PurdyNextCard extends PurdySkyCard {
     super.setConfig(this._nxMerge(c));
   }
 
+  
+
+
+  _nxTrim(out) {
+    if (Array.isArray(out.moods) && out.sections) {
+      out.sections = out.sections.map((s) => (s && s.moods ? { ...s, moods: s.moods.filter((m) => out.moods.indexOf(m.name) >= 0) } : s));
+    }
+    const media = out.sheets && out.sheets.media, card = media && media.card;
+    if (out.links && card && card.apps) {
+      const L = out.links;
+      const apps = card.apps.filter((a) => L[a.name] !== null).map((a) => (L[a.name] ? { ...a, activity: L[a.name] } : a));
+      out.sheets = { ...out.sheets, media: { ...media, card: { ...card, apps } } };
+    }
+    return out;
+  }
+
   _nxMerge(c) {
     const base = this._nxSrc || {};
     const out = { ...base, ...c, type: c.type || base.type };
     delete out.from; delete out.pad_home;
-    return out;
+    return this._nxTrim(out);
   }
 
   set hass(h) {
@@ -38575,6 +38591,7 @@ class PurdyNextCard extends PurdySkyCard {
   _sheetHtml(faults) {
     if (this._sheet === "needs") return this._nxNeedsSheet(faults || []);
     if (this._sheet === "alerts") return this._nxNeedsSheet(faults || []);
+    if (this._sheet === "nxshelf") return this._nxShSheet();
     if (this._sheet === "crew") return this._nxCrewSheet();
     if (this._sheet === "lights") return this._nxLightsSheet();
     return super._sheetHtml(faults);
@@ -38584,10 +38601,11 @@ class PurdyNextCard extends PurdySkyCard {
     const ids = super._collectWatched(), w = (this._skSec("crew") || {}).washer || {};
     const tv = (((this._config.sheets || {}).media || {}).card || {}).tvs || [];
     [w.entity, w.start_time].concat(...tv.map((t) => [t.media_player, t.remote, t.app_sensor, t.volume_track, t.volume_player])).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    if (this._nxShStore() && ids.indexOf(this._nxShStore()) < 0) ids.push(this._nxShStore());
     return ids;
   }
 
-  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); }
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); }
 
   
   _skBell() { return ""; }
@@ -39127,10 +39145,21 @@ const NX_STYLES = `
       .nx-tb { position: relative; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--sk-card); color: var(--sk-ink); display: grid; place-items: center; cursor: pointer; }
       .nx-tb.on { background: var(--nx-solid); color: var(--nx-onsolid); }
       .nx-tb i { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ps-good); border: 2px solid var(--sk-bg); }
-      .nx-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
-      .nx-list { height: 112px; padding: 14px 16px; border: 0; border-radius: 24px; background: var(--c); color: #10131a; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+      .nx-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .nx-ls { position: relative; min-width: 0; } .nx-lists.ed .nx-ls { transition: transform .16s; } .nx-lists.ed .nx-ls.lift { transition: none; z-index: 3; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+      .nx-list { width: 100%; height: 92px; padding: 11px 12px; border: 0; border-radius: 20px; background: var(--c); color: #10131a; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .nx-list:active { transform: scale(.98); }
-      .nx-list ha-icon { --mdc-icon-size: 32px; } .nx-list span { font-size: var(--pc-fs-lg); font-weight: 700; line-height: 1.15; }
+      .nx-list ha-icon { --mdc-icon-size: 26px; } .nx-list img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; pointer-events: none; }
+      .nx-list span { font-size: var(--pc-fs-md); font-weight: 700; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+      .nx-lists.ed .nx-list { touch-action: none; box-shadow: inset 0 0 0 2px rgba(16,19,26,.28); }
+      .nx-lists.ed .nx-list.add { background: none; box-shadow: none; border: 2px dashed var(--nx-line); color: var(--sk-ink); align-items: center; justify-content: center; }
+      .nx-lx { position: absolute; top: -7px; right: -7px; width: 30px; height: 30px; padding: 0; border: 3px solid var(--sk-bg); border-radius: 50%; background: var(--nx-solid); color: var(--nx-onsolid); display: grid; place-items: center; cursor: pointer; } .nx-lx::after { content: ""; position: absolute; inset: -8px; } .nx-lx ha-icon { --mdc-icon-size: 16px; }
+      .nx-ldone { grid-column: 1 / -1; padding: 0; text-align: center; min-height: 46px; border: 0; border-radius: var(--pc-r-pill); background: var(--nx-solid); color: var(--nx-onsolid); font: inherit; font-size: var(--pc-fs-md); font-weight: 700; cursor: pointer; }
+      .nx-shelfp .ps-miq, .nx-shelfp .ps-note { display: none; } .nx-shelfp .nx-opts .ps-note { display: block; }
+      .nx-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; }
+      .nx-opt { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: var(--pc-r-lg); background: var(--sk-card2); color: var(--sk-ink); font: inherit; font-size: var(--pc-fs-sm); font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; }
+      .nx-opt img, .nx-opt i { width: 44px; height: 44px; flex: none; border-radius: var(--pc-r-md); object-fit: cover; display: grid; place-items: center; background: var(--sk-card); } .nx-opt span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+      .nx-tnr { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border: 0; color: var(--sk-ink); font: inherit; text-align: left; cursor: pointer; } .nx-tnr > :first-child { width: 44px; height: 44px; flex: none; } .nx-tnr b { flex: 1; min-width: 0; font-size: var(--pc-fs-md); } .nx-tnr em { font-style: normal; font-weight: 700; color: var(--nx-dim); } .nx-tnr > ha-icon { color: var(--nx-dim); --mdc-icon-size: 18px; }
       .nx-vols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
       .nx-vc { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
       .nx-vb { position: relative; width: 100%; max-width: 50px; height: 200px; padding: 0; border: 0; border-radius: var(--pc-r-lg); background: var(--sk-card2); overflow: hidden; cursor: pointer; font: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
@@ -39161,6 +39190,27 @@ const NX_STYLES = `
       .nx-fans { margin-top: 14px; } .nx-fan, .nx-nio { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 40px; border: 0; padding: 0; background: none; color: var(--sk-ink); font: inherit; font-size: var(--pc-fs-md); }
       .nx-fan > span:first-child { width: 44px; text-align: left; font-weight: 600; } .nx-fan .nx-bar { flex: 1; } .nx-fan b { width: 58px; text-align: right; font-weight: 600; color: var(--nx-dim); }
       .nx-nio span { flex: 1; font-weight: 600; }
+
+      /* the Internet page */
+      .nx-nup .sk-ntsv { margin-left: auto; } :host([data-nx]) .sk-ntap .sk-ico ha-icon { --mdc-icon-size: 26px; }
+      .nx-ndays { position: relative; display: flex; gap: 3px; height: 52px; margin-top: 12px; touch-action: pan-y; }
+      .nx-ndays i { flex: 1; min-width: 0; border-radius: 3px; background: var(--ps-good); opacity: .85; }
+      .nx-ndays i.none { opacity: .4; background: repeating-linear-gradient(135deg, var(--ps-dim) 0 1px, transparent 1px 5px); }
+      .nx-ndays i.some { background: var(--ps-warn); opacity: 1; } .nx-ndays i.bad { background: var(--ps-bad); opacity: 1; }
+      .nx-ndays .ps-cross { background: var(--ps-text); opacity: .5; }
+      .nx-nmini { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+      .nx-nln { grid-column: 1 / -1; display: block; width: 100%; height: 56px; overflow: visible; } .nx-nln polyline { fill: none; stroke: var(--sk-net); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+      .nx-nsp .sk-ntbars { height: 64px; margin-top: 12px; gap: 4px; } .nx-nspv { display: flex; align-items: baseline; gap: 12px; } .nx-nspv .sk-ntup { margin: 0; font-size: var(--pc-fs-lg); }
+      .nx-npair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
+      .nx-non { margin-left: auto; font-size: var(--pc-fs-lg); font-weight: 650; color: var(--ps-dim); font-variant-numeric: tabular-nums; } .nx-non + .sk-ntgo { margin-left: 12px; }
+      .sk-ntd .wh { margin-top: -5px; font-size: var(--pc-fs-sm); color: var(--ps-dim); line-height: 1.2; text-align: center; }
+      :host([data-nx]) .sk-ntd .nm { color: var(--sk-ink); font-weight: 600; } :host([data-nx]) .sk-ntd.off .nm { color: var(--ps-dim); }
+      .sk-ntgrp.fresh { box-shadow: inset 0 0 0 2px var(--nx-al); } .sk-ntgrp.fresh .sk-hn { color: var(--nx-al); }
+      .nx-nall { justify-self: center; align-self: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--sk-card2); color: var(--sk-ink); font: inherit; font-weight: 650; cursor: pointer; }
+      .nx-nwide { display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+      .nx-ngrps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+      :host([data-nx]) .nx-ngrps .sk-ntgrid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+      .nx-ngrps .nx-nall { grid-column: 1 / -1; }
 
       /* lights: a level is the fill itself, with no outline and no glow */
       :host([data-nx]) .pl-row { background: var(--sk-card2); border: 0; box-shadow: none !important; border-radius: var(--pc-r-xl); }
@@ -39267,7 +39317,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { display: flex; flex-direction: column; height: calc(100dvh - 94px); min-height: 640px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > * { flex: none; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > :last-child { flex: 1 1 0; min-height: 0; overflow-y: auto; }
       .nx-bell { flex: none; width: 64px; height: 64px; margin-left: auto; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--nx-dim); display: grid; place-items: center; cursor: pointer; }
-      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-lists { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-list { height: 71px; min-height: 0; aspect-ratio: auto; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-list { height: 78px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-roomcard .nx-rooms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       /* A popup covers the dimmed dock instead of stopping above it. */
       :host([data-nx]:not([data-sk-w~="tab"])) .ps-sheet, :host([data-nx]:not([data-sk-w~="tab"])) .ps-sheet.tall { --ps-sheetbot: calc(14px + env(safe-area-inset-bottom, 0px)); max-height: min(84dvh, calc(var(--ps-sheettop) - 24px)); }
@@ -39363,6 +39413,7 @@ Object.assign(PurdyNextCard.prototype, {
   
 
   _skListen() {
+    if (this._nxSlot != null && this._sheet !== "nxshelf") { this._nxSlot = null; this._query = ""; this._results = null; }
     const sec = this._skSec("music");
     if (!sec) return NXS._skListen.call(this);
     const h = this._hass;
@@ -39389,13 +39440,13 @@ Object.assign(PurdyNextCard.prototype, {
         ${tm ? this._queueHtml() : ""}
         ${this._note ? `<div class="ps-toast">${psEsc(this._note)}</div>` : ""}</div>` : "";
 
-    const find = this._nxSearch || this._query ? `<div class="sk-card sk-pad nx-find"><div class="ps-sbox"><ha-icon icon="mdi:magnify"></ha-icon>
+    const find = this._sheet !== "nxshelf" && (this._nxSearch || this._query) ? `<div class="sk-card sk-pad nx-find"><div class="ps-sbox"><ha-icon icon="mdi:magnify"></ha-icon>
           <input id="ps-q" type="search" placeholder="Search" value="${psEsc(this._query || "")}" aria-label="Search music" />
           ${this._query ? `<button class="ps-sclear" type="button" id="ps-qclear" aria-label="Clear"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
         <div id="ps-res">${this._resultsHtml()}</div></div>` : "";
 
-    const tiles = (sec.presets || []).length ? `<div class="nx-lists">${(sec.presets || []).map((p, i) =>
-      `<button class="nx-list" type="button" data-preset="${i}" style="--c:${p.color || NX_LIST_COL[i % NX_LIST_COL.length]}"><ha-icon icon="${psEsc(p.icon || "mdi:playlist-music")}"></ha-icon><span>${psEsc(p.name)}</span></button>`).join("")}</div>` : "";
+    this._nxShLoad();
+    const tiles = this._nxShHtml();
 
     const cols = (sec.players || []).map((p) => {
       const st = h.states[p.entity];
@@ -39410,7 +39461,7 @@ Object.assign(PurdyNextCard.prototype, {
 
     const pins = this._pinsHtml(), recent = this._recentHtml();
     return `${find}${player}<!--sk-player-end-->${tiles}
-      <div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div>
+      <div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div>${this._nxTonieRow()}
       ${pins || recent ? `<div class="sk-card sk-pad nx-recent">${pins}${recent}</div>` : ""}`;
   },
 
@@ -39920,6 +39971,509 @@ Object.assign(PurdyNextCard.prototype, {
     if (!all) return null;
     const end = new Date(this._skNow ? this._skNow() : Date.now()); end.setHours(23, 59, 59, 999);
     return all.filter((it) => { const t = skTodoDueMs(it.due); return t != null && t <= end.getTime(); }).length;
+  },
+});
+
+
+
+
+
+
+
+
+
+
+const NX_KIND_ICON = { playlist: "mdi:playlist-music", album: "mdi:album", artist: "mdi:account-music", radio: "mdi:radio", track: "mdi:music-note" };
+
+Object.assign(PurdyNextCard.prototype, {
+
+  _nxShStore() {
+    const s = this._config && this._config.shelf;
+    return s && s.store && this._hass && this._hass.states[s.store] ? s.store : null;
+  },
+
+  _nxShPresets() {
+    return ((this._skSec("music") || {}).presets || []).map((p, i) => ({
+      name: p.name, uri: p.uri, kind: p.media_type || "playlist", icon: p.icon || "mdi:playlist-music", image: null,
+      color: p.color || NX_LIST_COL[i % NX_LIST_COL.length] }));
+  },
+
+  _nxShParse(items) {
+    return (items || []).filter((it) => it.status !== "completed").map((it, i) => {
+      let d = null;
+      try { d = JSON.parse(it.description || ""); } catch (e) { d = null; }
+      return d && d.u ? { uid: it.uid, name: it.summary, uri: d.u, kind: d.k || "playlist", icon: d.i || NX_KIND_ICON[d.k] || "mdi:playlist-music",
+        image: /^https:/.test(d.m || "") ? d.m : null, color: d.c || NX_LIST_COL[i % NX_LIST_COL.length] } : null;
+    }).filter(Boolean);
+  },
+
+  _nxShCode(c) {
+    const o = { u: c.uri, k: c.kind, i: c.icon, c: c.color };
+    if (c.image) o.m = c.image;
+    return JSON.stringify(o);
+  },
+
+  _nxShList() {
+    const own = this._nxShStore() && this._nxSh;
+    return own && own.length ? own : this._nxShPresets();
+  },
+
+  async _nxShFetch() {
+    const r = await this._hass.callWS({ type: "todo/item/list", entity_id: this._nxShStore() });
+    return this._nxShParse(r && r.items);
+  },
+
+  
+
+  _nxShLoad() {
+    const store = this._nxShStore();
+    if (!store || !this._hass.callWS || this._nxShBusy || this._nxEd) return;
+    const key = this._hass.states[store].last_updated;
+    if (this._nxShKey === key && Date.now() - this._nxShAt < 3e5) return;
+    this._nxShKey = key; this._nxShAt = Date.now();
+    this._nxShFetch().then((l) => {
+      if (this._nxShBusy || this._nxEd) return;
+      this._nxSh = l; this._last = null; this._render();
+    }).catch(() => {});
+  },
+
+  
+
+  _nxShSave(list) {
+    this._nxSh = list;
+    this._nxShWant = list;
+    if (this._nxShBusy) return this._nxShBusy;
+    const store = this._nxShStore(), h = () => this._hass;
+    const same = (a, b) => a.name === b.name && this._nxShCode(a) === this._nxShCode(b);
+    const run = async () => {
+      while (this._nxShWant) {
+        const want = this._nxShWant; this._nxShWant = null;
+        let have = await this._nxShFetch();
+        for (const o of have) {
+          if (!want.some((c) => c.uid === o.uid)) await h().callService("todo", "remove_item", { entity_id: store, item: o.uid });
+        }
+        for (const c of want) {
+          const o = c.uid && have.find((x) => x.uid === c.uid);
+          if (o && !same(o, c)) await h().callService("todo", "update_item", { entity_id: store, item: c.uid, rename: c.name, description: this._nxShCode(c) });
+          if (!o) {
+            await h().callService("todo", "add_item", { entity_id: store, item: c.name, description: this._nxShCode(c) });
+            const now = await this._nxShFetch();
+            const mine = now.filter((x) => !want.some((w) => w.uid === x.uid) && same(x, c)).pop();
+            if (!mine) throw new Error("not stored");
+            c.uid = mine.uid;
+          }
+        }
+        have = await this._nxShFetch();
+        const order = have.map((x) => x.uid);
+        for (let i = 0; i < want.length; i++) {
+          const uid = want[i].uid;
+          if (order[i] === uid) continue;
+          const msg = { type: "todo/item/move", entity_id: store, uid };
+          if (i) msg.previous_uid = want[i - 1].uid;
+          await h().callWS(msg);
+          order.splice(order.indexOf(uid), 1); order.splice(i, 0, uid);
+        }
+      }
+    };
+    this._nxShBusy = run().catch(() => {
+      this._nxShWant = null; this._nxEd = false; this._nxShKey = null;
+      this._toast("Not saved");
+    }).then(() => { this._nxShBusy = null; this._last = null; this._render(); });
+    return this._nxShBusy;
+  },
+
+  _nxShHtml() {
+    const list = this._nxShList();
+    if (!list.length) return "";
+    const ed = !!(this._nxEd && this._nxShStore());
+    const face = (c) => `${c.image ? `<img src="${psEsc(c.image)}" alt="" draggable="false"/>` : `<ha-icon icon="${psEsc(c.icon)}"></ha-icon>`}<span>${psEsc(c.name)}</span>`;
+    return `<div class="nx-lists${ed ? " ed" : ""}">${list.map((c, i) =>
+      `<div class="nx-ls"><button class="nx-list" type="button" data-nxsh="${i}" style="--c:${psEsc(c.color)}"${ed ? ` aria-label="Change ${psEsc(c.name)}"` : ""}>${face(c)}</button>${
+        ed && list.length > 1 ? `<button class="nx-lx" type="button" data-nxshx="${i}" aria-label="Remove ${psEsc(c.name)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>`).join("")}${
+      ed ? `<div class="nx-ls"><button class="nx-list add" type="button" data-nxshadd="1" aria-label="Add a card"><ha-icon icon="mdi:plus"></ha-icon></button></div>
+        <button class="nx-ldone" type="button" data-nxshdone="1">Done</button>` : ""}</div>`;
+  },
+
+  
+
+  _nxShOpen(slot) {
+    this._nxSlot = slot; this._sheet = "nxshelf"; this._query = ""; this._results = null;
+    if (!this._nxLib) this._nxShLib();
+    this._last = null; this._render();
+  },
+
+  _nxShLib() {
+    const sec = this._skSec("music") || {};
+    if (!sec.config_entry || !this._hass.callService) return;
+    this._hass.callService("music_assistant", "get_library", { config_entry_id: sec.config_entry, media_type: "playlist", limit: 100 }, undefined, false, true).then((r) => {
+      const items = (r && r.response && r.response.items) || [];
+      this._nxLib = items.map((x) => ({ uri: x.uri, name: x.name, kind: x.media_type || "playlist", image: /^https:/.test(x.image || "") ? x.image : null }));
+      this._last = null; this._render();
+    }).catch(() => { this._nxLib = []; this._last = null; this._render(); });
+  },
+
+  _nxShSheet() {
+    const old = this._nxShList()[this._nxSlot];
+    const lib = this._nxLib, have = new Set(this._nxShList().map((c) => c.uri));
+    const pins = (this._pins || []).map((p) => ({ uri: p.uri, name: p.name, kind: p.kind || (String(p.uri).match(/(album|artist|radio|track)/) || ["playlist"])[0], image: null }));
+    this._nxOpts = pins.concat((lib || []).filter((x) => !pins.some((p) => p.uri === x.uri))).filter((x) => !have.has(x.uri));
+    const rows = this._nxOpts.map((x, i) => `<button class="nx-opt" type="button" data-nxopt="${i}">${x.image ? `<img src="${psEsc(x.image)}" alt="" loading="lazy"/>` : `<i><ha-icon icon="${NX_KIND_ICON[x.kind] || "mdi:playlist-music"}"></ha-icon></i>`}<span>${psEsc(x.name)}</span></button>`).join("");
+    return `<div class="ps-scrim" id="ps-scrim"></div>
+      <div class="ps-sheet tall nx-shelfp">
+        <div class="ps-sheeth"><span class="ps-lbl">${old ? `Swap ${psEsc(old.name)}` : "Add a card"}</span>${this._skSheetClose()}</div>
+        <div class="ps-sbox"><ha-icon icon="mdi:magnify"></ha-icon><input id="ps-q" type="search" placeholder="Playlist, album, artist or station" value="${psEsc(this._query || "")}" aria-label="Search music" /></div>
+        <div id="ps-res">${this._query ? this._resultsHtml() : ""}</div>
+        <div class="nx-opts">${rows || `<div class="ps-note">${lib ? "No playlists" : "Loading"}</div>`}</div>
+      </div>`;
+  },
+
+  _nxShPick(it) {
+    const list = this._nxShList().slice(), at = this._nxSlot, old = list[at];
+    const used = list.map((c) => c.color);
+    const card = { name: it.name, uri: it.uri, kind: it.kind || "playlist", icon: NX_KIND_ICON[it.kind] || "mdi:playlist-music",
+      image: /^https:/.test(it.image || "") ? it.image : null,
+      color: old ? old.color : NX_LIST_COL.find((c) => used.indexOf(c) < 0) || NX_LIST_COL[list.length % NX_LIST_COL.length] };
+    if (old && old.uid) card.uid = old.uid;
+    if (old) list[at] = card; else list.push(card);
+    this._nxSlot = null; this._sheet = null; this._query = ""; this._results = null; this._dragging = false;
+    this._nxShSave(list); this._last = null; this._render();
+  },
+
+  
+  _playUri(uri, kind) {
+    if (this._nxSlot == null || this._sheet !== "nxshelf") return NXS._playUri.call(this, uri, kind);
+    const it = [].concat(this._results || [], this._recent || [], this._pins || []).find((x) => x.uri === uri);
+    if (it) this._nxShPick({ uri, kind: kind || it.kind, name: it.name, image: it.image });
+  },
+
+  _nxShBind() {
+    const root = this.shadowRoot;
+    const on = (sel, fn) => root.querySelectorAll(sel).forEach((b) => { if (b._nxs) return; b._nxs = 1; fn(b); });
+    const paint = () => { this._last = null; this._render(); };
+    on("[data-nxshdone]", (b) => b.addEventListener("click", () => { this._nxEd = false; paint(); }));
+    on("[data-nxshadd]", (b) => b.addEventListener("click", () => this._nxShOpen(this._nxShList().length)));
+    on("[data-nxshx]", (b) => b.addEventListener("click", () => {
+      const l = this._nxShList().slice(); l.splice(+b.dataset.nxshx, 1); this._nxShSave(l); paint();
+    }));
+    on("[data-nxopt]", (b) => b.addEventListener("click", () => this._nxShPick(this._nxOpts[+b.dataset.nxopt])));
+    on("[data-nxsh]", (b) => {
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      b.addEventListener("click", () => {
+        if (this._nxShEat && Date.now() - this._nxShEat < 700) { this._nxShEat = 0; return; }
+        const i = +b.dataset.nxsh, c = this._nxShList()[i];
+        if (!c) return;
+        if (this._nxEd) return this._nxShOpen(i);
+        const target = this._activePlayer();
+        if (target) this._hass.callService("music_assistant", "play_media", { entity_id: target, media_id: c.uri, media_type: c.kind });
+      });
+      b.addEventListener("pointerdown", (e) => this._nxShDown(e, b));
+    });
+  },
+
+  
+
+
+  _nxShDown(e, b) {
+    if (e.button || !this._nxShStore() || this._nxShG) return;
+    if (this._scrollAt && Date.now() - this._scrollAt < 150) return;
+    const x0 = e.clientX, y0 = e.clientY, from = +b.dataset.nxsh, id = e.pointerId;
+    const G = this._nxShG = { to: from, on: false };
+    const cells = [...b.closest(".nx-lists").querySelectorAll(".nx-ls")].filter((c) => c.querySelector("[data-nxsh]"));
+    const box = cells.map((c) => c.getBoundingClientRect());
+    if (!this._nxEd) G.t = setTimeout(() => {
+      end(); this._nxEd = true; this._nxShEat = Date.now(); this._last = null; this._render();
+    }, 500);
+    const lay = (dx, dy) => cells.forEach((c, i) => {
+      let to = i;
+      if (i === from) { c.style.transform = `translate(${dx}px,${dy}px) scale(1.05)`; return; }
+      if (from < G.to && i > from && i <= G.to) to = i - 1;
+      if (from > G.to && i >= G.to && i < from) to = i + 1;
+      c.style.transform = to === i ? "" : `translate(${box[to].left - box[i].left}px,${box[to].top - box[i].top}px)`;
+    });
+    const move = (ev) => {
+      if (ev.pointerId !== id) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0, far = Math.hypot(dx, dy);
+      if (!this._nxEd) { if (far > 10) end(); return; }
+      if (!G.on && far < 8) return;
+      if (!G.on) { G.on = true; this._dragging = true; cells[from].classList.add("lift"); }
+      const cx = box[from].left + box[from].width / 2 + dx, cy = box[from].top + box[from].height / 2 + dy;
+      let best = Infinity;
+      box.forEach((r, i) => { const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy); if (d < best) { best = d; G.to = i; } });
+      lay(dx, dy);
+    };
+    const end = () => {
+      clearTimeout(G.t);
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", off);
+      if (G.on) { this._dragging = false; this._nxShEat = Date.now(); cells.forEach((c) => { c.style.transform = ""; c.classList.remove("lift"); }); }
+      this._nxShG = null;
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== id) return;
+      const moved = G.on && G.to !== from, to = G.to, was = G.on;
+      end();
+      if (moved) { const l = this._nxShList().slice(); l.splice(to, 0, l.splice(from, 1)[0]); this._nxShSave(l); }
+      if (was) { this._last = null; this._render(); }
+    };
+    const off = (ev) => { if (ev.pointerId === id) { const was = G.on; end(); if (was) this._render(); } };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", off);
+  },
+
+  
+  _nxTonieRow() {
+    const T = this._skTonie && this._skTonie();
+    if (!T) return "";
+    const right = T.live && T.left != null ? skTonieClock(T.left) : T.bat == null ? "" : `${Math.round(T.bat)}%`;
+    return `<button class="sk-card nx-tnr" type="button" data-sheet="tonie" aria-label="${psEsc(T.name)}">${this._skTonieArt(T)}<b>${psEsc(T.figure || T.name)}</b>
+      ${T.live ? `<span class="nx-vj me">${T.playing ? `<i class="sk-live"></i>` : `<ha-icon icon="mdi:pause"></ha-icon>`}</span>` : T.gone ? `<ha-icon icon="mdi:wifi-off"></ha-icon>` : T.asleep ? `<ha-icon icon="mdi:sleep"></ha-icon>` : ""}<em>${right}</em></button>`;
+  },
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const NXN_DAYS = 30, NXN_SPEED = 14, NXN_STALE = 20 * 60000;
+
+
+
+
+function nxnDays(hours, on, now, n) {
+  const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const a = new Date(d0); a.setDate(a.getDate() - i);
+    const b = new Date(a); b.setDate(b.getDate() + 1);
+    const from = a.getTime(), to = Math.min(b.getTime(), now);
+    const hs = (hours || []).filter((h) => h.t >= from && h.t < b.getTime());
+    let v = null;
+    if (hs.length) v = hs.reduce((m, h) => m + (1 - Math.max(0, Math.min(100, h.mean)) / 100) * 60, 0);
+    const live = (on || []).filter((x, k, l) => x.t < to && (k + 1 < l.length ? l[k + 1].t : now) > from);
+    if (!hs.length && live.some((x) => x.s === "on" || x.s === "off")) {
+      v = live.reduce((m, x) => {
+        if (x.s !== "off") return m;
+        const next = on[on.indexOf(x) + 1];
+        return m + (Math.min(to, next ? next.t : now) - Math.max(from, x.t)) / 60000;
+      }, 0);
+    }
+    out.push({ at: from, v: v == null ? null : Math.round(v) });
+  }
+  return out;
+}
+
+function nxnAgo(ms) {
+  const m = Math.round(ms / 60000);
+  return m < 1 ? "now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+}
+
+function nxnMins(m) { return m < 60 ? [String(m), "min"] : [(m / 60).toFixed(m < 600 ? 1 : 0), "h"]; }
+
+Object.assign(PurdyNextCard.prototype, {
+
+  
+  _skNetCfg() {
+    const c = NXS._skNetCfg.call(this);
+    if (!c || !this._nxnAll) return c;
+    if (this._nxnFull && this._nxnFull.src === c) return this._nxnFull.c;
+    const full = { ...c, groups: (c.groups || []).map((g) => ({ ...g, devices: (g.devices || []).map((d) => ({ ...d, quiet: false })) })) };
+    this._nxnFull = { src: c, c: full };
+    return full;
+  },
+
+  _skNetWatch() {
+    const c = this._skNetCfg();
+    return NXS._skNetWatch.call(this).concat(c ? [c.reach, c.ping].filter(Boolean) : []);
+  },
+
+  
+  _skNetGroups() {
+    const gs = NXS._skNetGroups.call(this);
+    const c = this._skNetCfg();
+    const named = (c.groups || []).some((g) => g.name === "Other");
+    if (gs.length && !named && gs[gs.length - 1].name === "Other") {
+      const g = gs.pop();
+      gs.unshift({ ...g, name: g.devs.length > 1 ? "New devices" : "New device", fresh: true });
+    }
+    return gs;
+  },
+
+  _nxnAway() {
+    const c = NXS._skNetCfg.call(this);
+    return [].concat(...((c && c.groups) || []).map((g) => g.devices || []))
+      .filter((d) => d.quiet && (this._hass.states["device_tracker." + d.id] || {}).state !== "home").length;
+  },
+
+  
+
+  async _nxnLoad() {
+    const c = this._skNetCfg(), h = this._hass;
+    const S = this._nxnS || (this._nxnS = { at: 0, busy: false, hr: null, ping: null, sp: null, on: null, seen: {}, err: false });
+    const now = Date.now();
+    if (!c || !h || !h.callWS || S.busy || now - S.at < NXN_STALE) return;
+    S.busy = true; S.at = now;
+    const stats = (id, period, ms) => (!id ? Promise.resolve(null) : h.callWS({
+      type: "recorder/statistics_during_period", start_time: new Date(now - ms).toISOString(), end_time: pcNowIso(),
+      statistic_ids: [id], period, types: ["mean"] })
+      .then((r) => ((r || {})[id] || []).map((p) => ({ t: typeof p.start === "number" ? p.start : Date.parse(p.start), mean: Number(p.mean) }))
+        .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.mean))));
+    const online = [].concat(c.online || []).find((x) => x.startsWith("binary_sensor."));
+    const trackers = [].concat(...(c.groups || []).map((g) => g.devices || [])).map((d) => "device_tracker." + d.id);
+    const past = (ids) => (!ids.length ? Promise.resolve({}) : h.callApi("GET",
+      `history/period/${new Date(now - 10 * 864e5).toISOString()}?filter_entity_id=${ids.join(",")}&end_time=${encodeURIComponent(pcNowIso())}&minimal_response&no_attributes`)
+      .then((res) => {
+        const m = {};
+        (res || []).forEach((ser) => { if (ser && ser.length && ser[0].entity_id) m[ser[0].entity_id] = ser.map((p) => ({ t: new Date(p.last_changed || p.last_updated).getTime(), s: p.state })).filter((p) => Number.isFinite(p.t)); });
+        return m;
+      }));
+    const got = await Promise.allSettled([stats(c.reach, "hour", NXN_DAYS * 864e5), stats(c.ping, "5minute", 864e5), stats(c.speed_down, "day", NXN_SPEED * 864e5), past(online ? [online].concat(trackers) : trackers)]);
+    const val = (i, was) => (got[i].status === "fulfilled" ? got[i].value : was);
+    S.err = got.every((g) => g.status === "rejected");
+    S.hr = val(0, S.hr); S.ping = val(1, S.ping); S.sp = val(2, S.sp);
+    const H = val(3, null);
+    if (H) {
+      S.on = online ? H[online] || null : null;
+      
+
+
+
+      S.seen = {};
+      trackers.forEach((id) => {
+        const r = H[id] || [];
+        for (let i = r.length - 1; i >= 0; i--) if (r[i].s === "home") { S.seen[id.slice(15)] = r[i + 1] ? r[i + 1].t : now; break; }
+      });
+    }
+    S.busy = false;
+    this._last = null;
+    this._render();
+  },
+
+  
+
+  _nxnDayList() {
+    const S = this._nxnS || {};
+    return nxnDays(S.hr, S.on, Date.now(), NXN_DAYS);
+  },
+
+  _nxnUptime() {
+    const c = this._skNetCfg();
+    if (!c.reach && !(c.online || []).length) return "";
+    const days = this._nxnDayList();
+    const known = days.filter((d) => d.v != null);
+    const sum = known.reduce((m, d) => m + d.v, 0);
+    const [n, u] = nxnMins(sum);
+    const day = (t) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+    return `<div class="sk-card sk-pad nx-nup"><div class="sk-hd"><span class="sk-hn">Time down</span><span class="sk-ntsv"><b>${known.length ? n : "—"}</b>${known.length ? `<small>${u}</small>` : ""}</span></div>
+        <div class="nx-ndays" data-scrub="net-days" aria-hidden="true"><div class="ps-cross" hidden></div>${days.map((d) =>
+          `<i class="${d.v == null ? "none" : d.v < 1 ? "ok" : d.v < 15 ? "some" : "bad"}"></i>`).join("")}</div>
+        <div class="sk-ntax" data-readout="net-days"><span>${day(days[0].at)}</span><span>Today</span></div></div>`;
+  },
+
+  _nxnPing() {
+    const c = this._skNetCfg();
+    if (!c.ping) return "";
+    const v = pcNum(this._hass, c.ping);
+    const pts = ((this._nxnS || {}).ping || []).concat(v == null ? [] : [{ t: Date.now(), mean: v }]);
+    const top = Math.max(40, ...pts.map((p) => p.mean));
+    const t0 = Date.now() - 864e5;
+    const xy = pts.map((p) => [Math.max(0, (p.t - t0) / 864e5) * 100, 40 - (p.mean / top) * 36]);
+    const line = xy.length > 1 ? `<svg class="nx-nln" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map((p) => p.map((q) => q.toFixed(1)).join(",")).join(" ")}" vector-effect="non-scaling-stroke"></polyline></svg>` : `<span class="nx-nln"></span>`;
+    return `<div class="sk-card sk-pad nx-nmini"><span class="sk-hn">Response</span><span class="sk-ntsv"><b>${v == null ? "—" : Math.round(v)}</b><small>ms</small></span>${line}</div>`;
+  },
+
+  _nxnSpeed() {
+    const c = this._skNetCfg();
+    if (!c.speed_down) return "";
+    const d = pcNum(this._hass, c.speed_down), u = pcNum(this._hass, c.speed_up), busy = this._skNetTesting();
+    const vals = this._nxnSpeeds();
+    const top = Math.max(1, ...vals.map((x) => x.v || 0));
+    return `<div class="sk-card sk-pad nx-nsp"><div class="sk-hd"><span class="sk-hn">Speed test</span><button class="sk-ntgo ${busy ? "busy" : ""}" type="button" data-sknettest="1" aria-label="${busy ? "Testing speed" : "Run a speed test"}"${busy ? " disabled" : ""}><ha-icon icon="${busy ? "mdi:loading" : "mdi:play"}"></ha-icon></button></div>
+        <div class="nx-nspv"><span class="sk-ntsv"><b>${skNetRate(d)}</b><small>Mbit/s</small></span><span class="sk-ntup"><ha-icon icon="mdi:arrow-up"></ha-icon>${skNetRate(u)}</span></div>
+        <div class="sk-ntbars" data-scrub="net-speed" aria-hidden="true"><div class="ps-cross" hidden></div>${vals.map((x) => (x.v == null ? `<i class="none"></i>` : `<i style="height:${Math.max(4, (x.v / top) * 100).toFixed(1)}%"></i>`)).join("")}</div>
+        <div class="sk-ntax" data-readout="net-speed"><span>${new Date(vals[0].at).toLocaleDateString([], { month: "short", day: "numeric" })}</span><span>Today</span></div></div>`;
+  },
+
+  _nxnSpeeds() {
+    const got = (this._nxnS || {}).sp || [];
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    return Array.from({ length: NXN_SPEED }, (_, k) => {
+      const a = new Date(d0); a.setDate(a.getDate() - (NXN_SPEED - 1 - k));
+      const p = got.find((x) => new Date(x.t).toDateString() === a.toDateString());
+      return { at: a.getTime(), v: p ? p.mean : k === NXN_SPEED - 1 ? pcNum(this._hass, this._skNetCfg().speed_down) : null };
+    });
+  },
+
+  _skNetReadout(f, kind) {
+    const pick = (l) => l[Math.max(0, Math.min(l.length - 1, Math.floor(f * l.length)))];
+    const day = (t) => new Date(t).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    if (kind === "net-days") {
+      const d = pick(this._nxnDayList());
+      return `<b>${day(d.at)}</b><span>${d.v == null ? "Not recorded" : d.v < 1 ? "No outage" : `Down ${nxnMins(d.v).join(" ")}`}</span>`;
+    }
+    if (kind === "net-speed") {
+      const d = pick(this._nxnSpeeds());
+      return `<b>${day(d.at)}</b><span>${d.v == null ? "No test" : `${skNetRate(d.v)} Mbit/s`}</span>`;
+    }
+    return NXS._skNetReadout.call(this, f);
+  },
+
+  
+
+  
+  _nxnWhere(d) {
+    if (d.on) return d.paused ? "Paused" : d.ap;
+    const t = ((this._nxnS || {}).seen || {})[d.id];
+    return t ? nxnAgo(Date.now() - t) : "Offline";
+  },
+
+  _skNetGroupsHtml(groups) {
+    const cards = groups.map((g, i) => {
+      const can = g.devs.filter((d) => d.can && !d.lock);
+      const all = can.length > 0 && can.every((d) => d.paused);
+      const on = g.devs.filter((d) => d.on).length;
+      return `<div class="sk-card sk-pad sk-ntgrp ${g.fresh ? "fresh" : ""}"><div class="sk-hd"><span class="sk-hn">${psEsc(g.name)}</span>${g.fresh ? "" : `<span class="nx-non">${on}</span>`}${
+        g.pause && can.length ? `<button class="sk-ntgo ${all ? "warn" : ""}" type="button" data-sknetgrp="${i}" aria-pressed="${all}" aria-label="${all ? "Resume" : "Pause"} ${psEsc(g.name)}"><ha-icon icon="${all ? "mdi:play" : "mdi:pause"}"></ha-icon></button>` : ""}</div>
+        <div class="sk-ntgrid">${g.devs.map((d) => this._skNetOrb(d).replace("</button>", `<span class="wh">${psEsc(this._nxnWhere(d))}</span></button>`)).join("")}</div></div>`;
+    });
+    const n = this._nxnAway();
+    if (n) cards.push(`<button class="nx-nall" type="button" data-nxnall="1" aria-pressed="${!!this._nxnAll}">${this._nxnAll ? "Hide away devices" : `Show ${n} away`}</button>`);
+    return cards;
+  },
+
+  _skNetSheet() {
+    const html = NXS._skNetSheet.call(this);
+    const d = html && this._skNetFind(this._skNetId);
+    return d && !d.on ? html.replace("<small>Offline</small>", `<small>${psEsc(this._nxnWhere(d) === "Offline" ? "Offline" : `Last here ${this._nxnWhere(d)}`)}</small>`) : html;
+  },
+
+  _skNetPage(wide) {
+    this._skNetLoad();
+    this._nxnLoad();
+    const groups = this._skNetGroups();
+    const s = this._skNetState(groups);
+    const back = wide ? `<button class="sk-back" type="button" data-sktab="house"><ha-icon icon="mdi:chevron-left"></ha-icon>House</button>` : "";
+    const head = back + this._skTitle("Internet", this._skNetStatus(s));
+    const cards = this._skNetGroupsHtml(groups);
+    const fresh = groups[0] && groups[0].fresh ? cards.shift() : "";
+    const rec = this._nxnUptime();
+    const sp = this._nxnSpeed(), pg = this._nxnPing();
+    if (!this._skHas("split")) return `${head}${fresh}${this._skNetHero(s)}${rec}${this._skNetAps()}${pg}${sp}${cards.join("")}`;
+    return `${head}<div class="nx-nwide"><div class="sk-col">${this._skNetHero(s)}${rec}${this._skNetAps()}<div class="nx-npair">${pg}${sp}</div></div><div class="nx-ngrps">${fresh}${cards.join("")}</div></div>`;
+  },
+
+  _nxnBind() {
+    this._each("[data-nxnall]", (el) => el.addEventListener("click", (e) => { e.stopPropagation(); this._nxnAll = !this._nxnAll; this._last = null; this._render(); }));
   },
 });
 

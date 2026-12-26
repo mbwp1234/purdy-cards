@@ -32,11 +32,27 @@ class PurdyNextCard extends PurdySkyCard {
     super.setConfig(this._nxMerge(c));
   }
 
+  /* Two small overrides that would otherwise mean carrying a copy of a whole
+     block: which light moods to keep, by name, and corrected app links (null
+     removes the app). Copies on the way down; the source config is shared. */
+  _nxTrim(out) {
+    if (Array.isArray(out.moods) && out.sections) {
+      out.sections = out.sections.map((s) => (s && s.moods ? { ...s, moods: s.moods.filter((m) => out.moods.indexOf(m.name) >= 0) } : s));
+    }
+    const media = out.sheets && out.sheets.media, card = media && media.card;
+    if (out.links && card && card.apps) {
+      const L = out.links;
+      const apps = card.apps.filter((a) => L[a.name] !== null).map((a) => (L[a.name] ? { ...a, activity: L[a.name] } : a));
+      out.sheets = { ...out.sheets, media: { ...media, card: { ...card, apps } } };
+    }
+    return out;
+  }
+
   _nxMerge(c) {
     const base = this._nxSrc || {};
     const out = { ...base, ...c, type: c.type || base.type };
     delete out.from; delete out.pad_home;
-    return out;
+    return this._nxTrim(out);
   }
 
   set hass(h) {
@@ -268,7 +284,7 @@ class PurdyNextCard extends PurdySkyCard {
     return ids;
   }
 
-  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); }
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); }
 
   /* The strip is the bell. */
   _skBell() { return ""; }
