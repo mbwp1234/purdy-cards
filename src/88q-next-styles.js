@@ -317,8 +317,9 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .sk-db ha-icon { --mdc-icon-size: 24px; } :host([data-nx][data-sk-w~="desk"]) .sk-rapp ha-icon { color: inherit; }
       :host([data-nx][data-sk-w~="desk"]) .sk-barrow { padding: 0 16px; }
 
-      :host([data-nx][data-sk-w~="desk"]) .sk-view[data-v="home"].on { padding: 0; margin-top: 0; display: flex; flex-direction: column; min-height: calc(100dvh - var(--sk-barh)); box-sizing: border-box; }
-      :host([data-nx][data-sk-w~="desk"]) .sk-hero { flex: none; min-height: 0; height: clamp(250px, 37dvh, 420px); margin-left: -120px; padding-left: 120px; box-sizing: border-box; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-view[data-v="home"].on { padding: 0; margin-top: 0; display: flex; flex-direction: column; height: calc(100dvh - var(--sk-barh)); box-sizing: border-box; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-view[data-v="home"].on > :not(.sk-hero) { flex-shrink: 0; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-hero { flex: 0 1 auto; min-height: 192px; height: clamp(250px, 37dvh, 420px); margin-left: -120px; padding-left: 120px; box-sizing: border-box; }
       :host([data-nx][data-sk-w~="desk"]) .nx-hero.sk-heroin { display: block; position: relative; height: 100%; padding: 0 16px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-htop { min-height: 64px; padding: 0 0 0 16px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-tn { font-size: clamp(96px, 15dvh, 136px); }
@@ -346,6 +347,7 @@ const NX_STYLES = `
 
       :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows { display: flex; flex: none; gap: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-hap { min-height: 64px; height: 64px; padding: 8px 20px 8px 10px; max-width: 260px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-lkm { left: 140px; bottom: 20px; }
+      @media (max-height: 780px) { :host([data-nx][data-sk-w~="desk"]) .nx-lkm { left: 330px; bottom: 14px; } }
       /* the desk's Climate: dial beside goal and plan, rooms under both */
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 60px 52px minmax(0, 1fr); column-gap: 24px; align-items: center; }
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-hd, :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .nx-rooms { grid-column: 1 / 3; }
@@ -387,7 +389,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .pg-docker > .nx-cts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
       :host([data-nx][data-sk-w~="desk"]) .pg-docker > .nx-facts { grid-column: 1 / -1; }
       @media (max-height: 860px) {
-        :host([data-nx][data-sk-w~="desk"]) .sk-hero { height: clamp(192px, calc(100dvh - 548px), 318px); }
+        :host([data-nx][data-sk-w~="desk"]) .sk-hero { height: clamp(192px, calc(100dvh - 590px), 318px); }
         :host([data-nx][data-sk-w~="desk"]) .nx-tn { font-size: var(--pc-fs-6xl); }
         :host([data-nx][data-sk-w~="desk"]) .sk-hero .sk-st { display: none; } :host([data-nx][data-sk-w~="desk"]) .pl-row, :host([data-nx][data-sk-w~="desk"]) .pl-face { height: 46px; min-height: 0; }
         :host([data-nx][data-sk-w~="desk"]) .nx-tkb { height: 72px; } :host([data-nx][data-sk-w~="desk"]) .sk-ttl { min-height: 44px; }

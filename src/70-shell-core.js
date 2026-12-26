@@ -1153,7 +1153,9 @@ class PurdyShellCard extends PcBaseCard {
     this._each("[data-info]", (el) => {
       if (!el.dataset.info) return;
       el.addEventListener("click", (e) => {
-        if (e.target.closest("button")) return;
+        /* A button INSIDE the row keeps its own press; the row may itself be one. */
+        const b = e.target.closest("button");
+        if (b && b !== el) return;
         pcMoreInfo(this, el.dataset.info);
       });
     });

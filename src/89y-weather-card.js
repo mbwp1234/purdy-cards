@@ -240,7 +240,12 @@ class PurdyWeatherCard extends HTMLElement {
     const cls = `w ${dark ? "dark" : "light"} ${desk ? "desk" : tab ? "tab" : "phone"} p-${this._tab} k-${kind || "cloud"} ${day ? "is-day" : "is-night"}`;
     const html = `<div class="${cls}"><div class="sky" aria-hidden="true">${this._scene(kind, day)}</div>${this._head(F)}${page}${this._sheet(F)}</div>`;
     if (html === this._last) return;
-    if (this._tab === "radar" && this._last && this.shadowRoot.querySelector(".map")) { this._last = html; this._navUp(); return; }
+    /* A fresh reading must not rebuild the map under a thumb. Anything a person
+       just asked for (the place picker, a warning, another place) has to. */
+    const rk = [this._find, this._warnUp, this._at, dark, w, this._saved.length, (this._found || []).length, !!this._found].join("|");
+    const same = rk === this._rk;
+    this._rk = rk;
+    if (same && this._tab === "radar" && this._last && this.shadowRoot.querySelector(".map")) { this._last = html; this._navUp(); return; }
     this._last = html;
     const f = this.shadowRoot.activeElement, keep = f && f.id === "wx-q" ? { v: f.value, s: f.selectionStart } : null;
     if (!this._styled) { this.shadowRoot.innerHTML = `<style>${WX_CSS}${wxLakeCss()}</style><div id="r"></div>`; this._styled = true; }
