@@ -34468,7 +34468,8 @@ Object.assign(PurdySkyCard.prototype, {
     if (err) return `<div class="sk-empty">The history would not load — ${psEsc(err)}</div>`;
     const ser = this._skLakeSeries(rk);
     if (!ser) return `<div class="sk-lkchart wait" role="img" aria-label="Loading"></div>`;
-    const SW = 326, H = 150, P = 22, VH = H + 26;
+    
+    const SW = this._skLkW || 326, H = this._skLkH || 150, P = 22, VH = H + 26;
     const W = SW;
     const full = Number(c.full == null ? 795 : c.full);
     const normal = c.normal == null ? null : Number(c.normal);
@@ -34523,7 +34524,7 @@ Object.assign(PurdySkyCard.prototype, {
         const lbl = rk === "m" ? d.toLocaleDateString([], { month: "short", day: "numeric" }).toUpperCase()
           : rk === "y" ? d.toLocaleDateString([], { month: "short" }).toUpperCase() + (d.getMonth() === 0 ? ` ${d.getFullYear()}` : "")
           : String(d.getFullYear());
-        if (W - x > 44 && x - lastX >= 46) lastX = x, ticks.push(`<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P}" y2="${H}"/><text class="ax" x="${(x + 4).toFixed(1)}" y="${H + 18}">${psEsc(lbl)}</text>`);
+        if (W - x > 74 && x - lastX >= 46) lastX = x, ticks.push(`<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P}" y2="${H}"/><text class="ax" x="${(x + 4).toFixed(1)}" y="${H + 18}">${psEsc(lbl)}</text>`);
         if (rk === "m") d.setDate(d.getDate() + 7); else if (rk === "y") d.setMonth(d.getMonth() + 1); else d.setFullYear(d.getFullYear() + 1);
       }
     }
@@ -38614,7 +38615,7 @@ class PurdyNextCard extends PurdySkyCard {
       <div class="sk-heroin nx-hero sky-${band}" id="sk-heroin">
         <div class="nx-htop"><div class="sk-greet" id="sk-greet"><div class="nx-hi">${this._skGreeting(now)}${who ? `, ${psEsc(who)}` : ""}</div></div>
           <div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
-        <button class="sk-temp nx-temp" type="button" id="sk-temp" data-sheet="wx" aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
+        <button class="sk-temp nx-temp" type="button" id="sk-temp" ${this._nxWxDoor()} aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
           <span class="nx-tn">${t == null ? "—" : `${Math.round(t)}°`}</span>${side}</button>${bar}
         ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>${this._nxLakeMark()}`;
   }
@@ -38630,7 +38631,7 @@ class PurdyNextCard extends PurdySkyCard {
     if (v.length < 2) return "";
     const lo = Math.min(...v), sp = Math.max(1, Math.max(...v) - lo), H = 62;
     const y = (x) => skClamp((x - lo) / sp) * H;
-    return `<button class="nx-week" type="button" data-sheet="wx" aria-label="The week ahead">${rows.map((d) => {
+    return `<button class="nx-week" type="button" ${this._nxWxDoor("days")} aria-label="The week ahead">${rows.map((d) => {
       const has = d.lo != null && d.hi != null, pop = d.pop == null ? null : Math.round(d.pop);
       const b = has ? y(d.lo) : 0, t = has ? Math.max(b + 8, y(d.hi)) : 0;
       return `<span class="nx-wd${d.today ? " today" : ""}"><span class="nx-wb">${has
@@ -39250,7 +39251,7 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialc b { font-size: var(--pc-fs-xl); }
       :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { width: 124px; height: 118px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-strip { flex: none; width: auto; padding: 0 20px; gap: 18px; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-si b { display: none; }
-      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb { flex: 0 0 292px; padding-left: 16px; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini.nx-tvb { flex: 0 0 336px; padding-left: 18px; gap: 0; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb > ha-icon { display: none; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-hap { padding-right: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-nn { display: none; }
       :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini { flex: 1 1 0; }
       /* the other pages, at the desk */
@@ -39807,6 +39808,13 @@ Object.assign(PurdyNextCard.prototype, {
   },
 
   
+
+  _nxWxDoor(tab) {
+    const a = this._skApps().find((x) => x.art === "weather");
+    return a ? `data-sknav="${psEsc(a.path + (tab ? `#tab=${tab}` : ""))}"` : `data-sheet="wx"`;
+  },
+
+  
   _nxLakeMark() {
     const c = this._skLakeCfg && this._skLakeCfg();
     if (!c) return "";
@@ -39844,7 +39852,7 @@ Object.assign(PurdyNextCard.prototype, {
 
   
   _nxRoomDoor(x, sec) {
-    const attr = x.out ? `data-sheet="wx"` : sec.app ? `data-sknav="${psEsc(`${sec.app}#room=${encodeURIComponent(x.r.name)}`)}"` : "";
+    const attr = x.out ? this._nxWxDoor() : sec.app ? `data-sknav="${psEsc(`${sec.app}#room=${encodeURIComponent(x.r.name)}`)}"` : "";
     const tag = attr ? "button" : "div";
     return this._nxRoom(x).replace(/^<div class="nx-room/, `<${tag}${attr ? ` type="button" ${attr}` : ""} style="--c:${x.col || "currentColor"}" class="nx-room`).replace(/<\/div>$/, `</${tag}>`);
   },
@@ -40793,6 +40801,1152 @@ const PD_STYLES = `
         .pd-panelwrap { border-left: 0 !important; border-top: 1px solid var(--ps-hair-soft); }
       }
     `;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const WX_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless", "ukmo_seamless", "ncep_nbm_conus"];
+const WX_NAMES = { ecmwf_ifs025: "Europe", gfs_seamless: "US", icon_seamless: "Germany", gem_seamless: "Canada", ukmo_seamless: "UK", ncep_nbm_conus: "US blend", nws: "NWS" };
+const WX_HEAT = [[15, 74, 88, 200], [32, 62, 134, 232], [45, 52, 178, 214], [57, 76, 184, 122], [68, 226, 184, 40], [79, 240, 138, 36], [92, 222, 70, 52]];
+
+function wxHeat(f) {
+  if (f == null || !Number.isFinite(f)) return "var(--wx-dim)";
+  const S = WX_HEAT, n = S.length;
+  if (f <= S[0][0]) return `rgb(${S[0].slice(1).join(",")})`;
+  if (f >= S[n - 1][0]) return `rgb(${S[n - 1].slice(1).join(",")})`;
+  const i = S.findIndex((s) => f < s[0]), a = S[i - 1], b = S[i], k = (f - a[0]) / (b[0] - a[0]);
+  return `rgb(${[1, 2, 3].map((j) => Math.round(a[j] + (b[j] - a[j]) * k)).join(",")})`;
+}
+
+function wxKind(c) {
+  if (c == null) return null;
+  if (c <= 1) return "clear";
+  if (c === 2) return "partly";
+  if (c === 3) return "cloud";
+  if (c <= 48) return "fog";
+  if (c <= 57) return "drizzle";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow";
+  if (c >= 95) return "storm";
+  return "rain";
+}
+const WX_WORD = { clear: "Clear", partly: "Partly cloudy", cloud: "Cloudy", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow", storm: "Storms" };
+
+const wxMean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const wxNum = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+
+
+
+
+function wxModel(A, B, N, now) {
+  if (!A || !A.hourly || !Array.isArray(A.hourly.time)) return null;
+  const off = A.utc_offset_seconds || 0;
+  const h = A.hourly, b = (B && B.hourly) || {};
+  const at = (k, i) => wxNum((h[k] || [])[i]);
+  const bi = new Map((b.time || []).map((t, i) => [t, i]));
+  const nws = new Map();
+  ((N && N.properties && N.properties.periods) || []).forEach((p) => {
+    const t = Date.parse(p.startTime) / 1000;
+    if (Number.isFinite(t)) nws.set(t, { T: p.temperatureUnit === "C" ? wxNum(p.temperature) * 1.8 + 32 : wxNum(p.temperature), pop: wxNum((p.probabilityOfPrecipitation || {}).value) });
+  });
+  const H = h.time.map((t, i) => {
+    const j = bi.get(t), src = {}, wet = {}, snow = [];
+    if (j != null) {
+      WX_MODELS.forEach((m) => {
+        const T = wxNum((b[`temperature_2m_${m}`] || [])[j]), R = wxNum((b[`precipitation_${m}`] || [])[j]), S = wxNum((b[`snowfall_${m}`] || [])[j]);
+        if (T != null) src[m] = T;
+        if (R != null) wet[m] = R;
+        if (S != null) snow.push(S);
+      });
+    }
+    const n = nws.get(t);
+    if (n && n.T != null) src.nws = n.T;
+    const all = Object.values(src).sort((x, y) => x - y);
+    const raw = at("temperature_2m", i), T = all.length ? wxMean(all) : raw;
+    const cut = all.length >= 5 ? 1 : 0;
+    const pops = [at("precipitation_probability", i), n ? n.pop : null].filter((v) => v != null);
+    const R = wxMean(Object.values(wet)), app = at("apparent_temperature", i);
+    return {
+      t, T, src, wet, R, snow: wxMean(snow), pop: pops.length ? Math.round(wxMean(pops)) : null,
+      lo: all.length ? all[cut] : T, hi: all.length ? all[all.length - 1 - cut] : T,
+      feels: T != null && app != null && raw != null ? T + app - raw : app,
+      wind: at("wind_speed_10m", i), gust: at("wind_gusts_10m", i), dir: at("wind_direction_10m", i),
+      hum: at("relative_humidity_2m", i), dew: at("dew_point_2m", i), uv: at("uv_index", i), code: at("weather_code", i), day: at("is_day", i) !== 0,
+    };
+  }).filter((x) => x.T != null);
+
+  const d = A.daily || {}, trim = (list) => {
+    const s = list.filter((v) => v != null).sort((x, y) => x - y);
+    return s.length < 4 ? null : [s[1], s[s.length - 2]];
+  };
+  const days = (d.time || []).map((t0, i) => {
+    const t1 = (d.time || [])[i + 1] || t0 + 86400;
+    const hs = H.filter((x) => x.t >= t0 && x.t < t1);
+    if (hs.length < 12) return null;
+    const by = {};
+    [...WX_MODELS, "nws"].forEach((m) => {
+      const ts = hs.map((x) => x.src[m]).filter((v) => v != null), rs = hs.map((x) => x.wet[m]).filter((v) => v != null);
+      if (ts.length >= 20) by[m] = { hi: Math.max(...ts), lo: Math.min(...ts), rain: rs.length >= 20 ? rs.reduce((x, y) => x + y, 0) : null };
+    });
+    const S = Object.values(by), rain = hs.some((x) => x.R != null) ? hs.reduce((a, x) => a + (x.R || 0), 0) : null;
+    const snow = hs.reduce((a, x) => a + (x.snow || 0), 0), pops = hs.map((x) => x.pop).filter((v) => v != null), pop = pops.length ? Math.max(...pops) : null;
+    let kind = wxKind(wxNum((d.weather_code || [])[i]));
+    const worth = rain != null && rain >= 0.01 && pop != null && pop >= 20;
+    if (!worth && /rain|drizzle|snow|storm/.test(kind || "")) kind = "cloud";
+    const uv = hs.map((x) => x.uv).filter((v) => v != null);
+    return {
+      t: t0, end: t1, hs, by, n: S.length, kind,
+      hi: Math.max(...hs.map((x) => x.T)), lo: Math.min(...hs.map((x) => x.T)),
+      hiR: trim(S.map((x) => x.hi)), loR: trim(S.map((x) => x.lo)),
+      rain, rainR: trim(S.map((x) => x.rain)), snow, pop, snowy: rain != null && snow / 7 > rain * 0.5,
+      say: rain != null && pop != null && pop >= 50 && rain >= 0.01 ? "amount" : pop != null && pop >= 20 && worth ? "chance" : null,
+      wind: Math.max(...hs.map((x) => (x.gust == null ? -1 : x.gust))), uv: uv.length ? Math.max(...uv) : null,
+      rise: wxNum((d.sunrise || [])[i]), set: wxNum((d.sunset || [])[i]),
+    };
+  }).filter(Boolean);
+  const names = new Set();
+  H.forEach((x) => Object.keys(x.src).forEach((k) => names.add(k)));
+  const c = A.current || {}, near = H.reduce((a, x) => (Math.abs(x.t - now / 1000) < Math.abs(a.t - now / 1000) ? x : a), H[0]);
+  return {
+    off, H, days, sources: names.size,
+    now: { T: near ? near.T : wxNum(c.temperature_2m), feels: near && near.feels != null && near.T != null ? near.feels - near.T : null, kind: wxKind(wxNum(c.weather_code)), day: c.is_day !== 0, h: near },
+    soon: ((A.minutely_15 || {}).precipitation || []).map((v, i) => ({ t: A.minutely_15.time[i], v: wxNum(v) })),
+  };
+}
+
+
+
+function wxRain(m, now) {
+  if (!m) return null;
+  const n = now / 1000 - 3600, wet = m.H.filter((x) => x.t > n && x.R != null && x.R >= 0.01 && x.pop != null && x.pop >= 25);
+  let run = [];
+  for (const x of wet) {
+    if (run.length && x.t - run[run.length - 1].t >= 6 * 3600) {
+      if (run.reduce((a, y) => a + y.R, 0) >= 0.05) break;
+      run = [];
+    }
+    run.push(x);
+  }
+  const tot = run.reduce((a, y) => a + y.R, 0);
+  if (tot < 0.05) return null;
+  const snow = run.reduce((a, y) => a + (y.snow || 0), 0);
+  return { from: run[0].t, to: run[run.length - 1].t + 3600, tot, snow, snowy: snow / 7 > tot * 0.5, on: run[0].t * 1000 <= now };
+}
+
+const wxLocal = (t, off) => new Date((t + off) * 1000);
+const WX_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function wxHour(t, off) {
+  const h = wxLocal(t, off).getUTCHours();
+  return `${h % 12 || 12}${h < 12 ? "a" : "p"}`;
+}
+function wxClock(t, off) {
+  const d = wxLocal(t, off), h = d.getUTCHours();
+  return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}${h < 12 ? "a" : "p"}`;
+}
+const wxDow = (t, off) => WX_DOW[wxLocal(t, off).getUTCDay()];
+const wxSameDay = (a, b, off) => Math.floor((a + off) / 86400) === Math.floor((b + off) / 86400);
+const wxIn = (v) => (v == null ? "—" : `${v < 0.995 && v >= 0.1 ? v.toFixed(1) : v < 0.1 ? v.toFixed(2) : v.toFixed(1)}″`);
+
+
+
+function wxWear(m, now) {
+  if (!m) return null;
+  let hs = m.H.filter((x) => x.t * 1000 > now - 36e5 && x.t * 1000 < now + 14 * 36e5);
+  const out = hs.filter((x) => { const h = wxLocal(x.t, m.off).getUTCHours(); return h >= 7 && h < 20; });
+  if (out.length >= 3) hs = out;
+  const fs = hs.map((x) => (x.feels == null ? x.T : x.feels));
+  if (!fs.length) return null;
+  const lo = Math.min(...fs), hi = Math.max(...fs), mid = (lo + hi) / 2;
+  const top = mid < 36 ? "coat" : mid < 54 ? "jacket" : mid < 67 ? "sweater" : "tee";
+  const add = [], R = hs.reduce((a, x) => a + (x.R || 0), 0), pop = Math.max(...hs.map((x) => x.pop || 0));
+  if (R >= 0.03 && pop >= 35) add.push(hs.reduce((a, x) => a + (x.snow || 0), 0) / 7 > R * 0.5 ? "boots" : "umbrella");
+  if (lo < 34) add.push("hat");
+  const uv = Math.max(...hs.map((x) => x.uv || 0));
+  if (uv >= 3) add.push("shades");
+  return { top, add, lo, hi, layers: hi - lo >= 18 && top !== "tee" };
+}
+const WX_WEAR = { coat: "Heavy coat", jacket: "Jacket", sweater: "Long sleeves", tee: "T-shirt", umbrella: "umbrella", boots: "boots", hat: "hat", shades: "sunscreen" };
+
+const WX_AQI = [[50, "Good", "#37B36B"], [100, "Fair", "#E2B828"], [150, "Sensitive", "#F08A24"], [200, "Bad", "#DE4634"], [300, "Very bad", "#9B4FC4"], [1e9, "Hazard", "#7A2338"]];
+const WX_UV = [[3, "Low", "#37B36B"], [6, "Medium", "#E2B828"], [8, "High", "#F08A24"], [11, "Very high", "#DE4634"], [1e9, "Extreme", "#9B4FC4"]];
+const wxBand = (T, v) => T.find((x) => (T === WX_AQI ? v <= x[0] : v < x[0]));
+const WX_PTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const wxPt = (d) => (d == null ? "" : WX_PTS[Math.round(d / 45) % 8]);
+
+
+
+
+
+
+
+
+
+const WX_CLOUD = "M27 47a12 12 0 0 1-1.500-23.900 16 16 0 0 1 30.700-2.600A13.500 13.500 0 0 1 55 47z";
+function wxGlyph(kind, night, cls) {
+  const sun = (x, y, r) => `<g class="wg-sun"><circle cx="${x}" cy="${y}" r="${r}"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) =>
+    `<path d="M${x} ${y - r - 4}v-${(r * 0.32).toFixed(1)}" transform="rotate(${a} ${x} ${y})"/>`).join("")}</g>`;
+  const moon = (x, y, s) => `<path class="wg-moon" transform="translate(${x} ${y}) scale(${s})" d="M4-13A13.500 13.500 0 1 0 13 6 11 11 0 0 1 4-13z"/>`;
+  const orb = (x, y, r) => (night ? moon(x, y, r / 11) : sun(x, y, r));
+  const cl = (c) => `<path class="wg-cl ${c || ""}" d="${WX_CLOUD}"/>`;
+  const drops = (n, l) => `<g class="wg-rain">${[30, 41, 52].slice(0, n).map((x) => `<path d="M${x} 52l-${l / 3} ${l}"/>`).join("")}</g>`;
+  const inner = {
+    clear: orb(32, 32, 13),
+    partly: orb(24, 23, 10) + `<g transform="translate(4 7)">${cl()}</g>`,
+    cloud: `<g transform="translate(9 -4) scale(.82)">${cl("bk")}</g><g transform="translate(-5 6)">${cl()}</g>`,
+    fog: `<g transform="translate(-6 -4)">${cl()}</g><g class="wg-fog"><path d="M14 50h36M20 57h28"/></g>`,
+    drizzle: `<g transform="translate(-8 -4)">${cl()}</g><g transform="translate(-8 -3)">${drops(2, 6)}</g>`,
+    rain: `<g transform="translate(-8 -6)">${cl("dk")}</g><g transform="translate(-8 -5)">${drops(3, 11)}</g>`,
+    snow: `<g transform="translate(-8 -6)">${cl()}</g><g class="wg-snow"><circle cx="22" cy="49" r="2.600"/><circle cx="33" cy="54" r="2.600"/><circle cx="44" cy="49" r="2.600"/></g>`,
+    storm: `<g transform="translate(-8 -7)">${cl("dk")}</g><path class="wg-bolt" d="M34 38l-9 13h7l-3 10 11-14h-7l4-9z"/>`,
+  }[kind];
+  return `<svg class="wg ${cls || ""}" viewBox="0 0 64 64" aria-hidden="true">${inner || ""}</svg>`;
+}
+
+const WX_ART = {
+  tee: '<path d="M22 14l-13 8 6 11 6-3v23h22V30l6 3 6-11-13-8c-3 5-17 5-20 0z" fill="#4CB3E8"/><path d="M22 14c3 5 17 5 20 0" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>',
+  sweater: '<path d="M23 12L10 20 5 48l8 2 6-20v24h26V30l6 20 8-2-5-28-13-8c-3 5-15 5-18 0z" fill="#58B47C"/><path d="M19 49h26" stroke="#fff" stroke-width="2.500" opacity=".55"/><path d="M23 12c3 6 15 6 18 0" fill="none" stroke="#fff" stroke-width="2.500" opacity=".55"/>',
+  jacket: '<path d="M23 11L10 19 5 48l8 2 6-20v24h26V30l6 20 8-2-5-29-13-8-9 6z" fill="#E08A2E"/><path d="M32 17v37" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M23 11l9 6 9-6 2 8-11 5-11-5z" fill="#fff" opacity=".35"/><path d="M23 42h5M36 42h5" stroke="#fff" stroke-width="2" opacity=".6"/>',
+  coat: '<path d="M23 9L9 18 4 46l9 2 5-18v29h28V30l5 18 9-2-5-28-14-9-9 5z" fill="#4D63C9"/><path d="M32 16v43" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M22 9l10 6 10-6 3 10-13 5-13-5z" fill="#F4E9D8"/><g fill="#fff" opacity=".85"><circle cx="36.500" cy="31" r="1.500"/><circle cx="36.500" cy="39" r="1.500"/><circle cx="36.500" cy="47" r="1.500"/></g><path d="M4 45.500l9 2M60 45.500l-9 2" stroke="#F4E9D8" stroke-width="4"/>',
+  umbrella: '<path d="M32 10v6M32 32v20a6 6 0 0 0 11 0" fill="none" stroke="#8C98AA" stroke-width="4" stroke-linecap="round"/><path d="M7 36a25 23 0 0 1 50 0c-4-5-12-5-16 0-4-5-14-5-18 0-4-5-12-5-16 0z" fill="#3E86E8"/>',
+  hat: '<circle cx="32" cy="12" r="6" fill="#F4E9D8"/><path d="M13 42c0-16 8-25 19-25s19 9 19 25z" fill="#D8485B"/><rect x="9" y="39" width="46" height="13" rx="6.500" fill="#F4E9D8"/>',
+  shades: '<path d="M6 26h52" stroke="#2C3648" stroke-width="4" stroke-linecap="round"/><path d="M8 27h21v7a10 10 0 0 1-21 0zM35 27h21v7a10 10 0 0 1-21 0z" fill="#2C3648"/><path d="M13 31l5 8M40 31l5 8" stroke="#fff" stroke-width="2.500" opacity=".5"/>',
+  boots: '<path d="M20 10h18v26c8 4 16 4 17 14H18c0-14 2-26 2-40z" fill="#9C6B43"/><rect x="16" y="49" width="41" height="6" rx="3" fill="#2C3648"/><rect x="18" y="9" width="22" height="7" rx="3.500" fill="#F4E9D8"/>',
+};
+const wxArt = (k, cls) => `<svg class="wa ${cls || ""}" viewBox="0 0 64 64" aria-hidden="true">${WX_ART[k] || ""}</svg>`;
+
+const wxPath = (p) => p.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join("");
+
+
+
+const WX_KEYS = [["temp", "Temp"], ["rain", "Rain"], ["wind", "Wind"], ["hum", "Humidity"], ["uv", "UV"]];
+function wxPlot(m, t0, t1, key, o) {
+  const H = m.H.filter((x) => x.t >= t0 && x.t <= t1);
+  if (H.length < 3) return "";
+  const off = m.off, X = (t) => ((t - t0) / (t1 - t0)) * 100, W = 1000, HH = 300, sx = (t) => X(t) * 10;
+  const every = (o && o.every) || 6;
+  let body = "", tags = "", defs = "";
+  const nights = [];
+  m.days.forEach((d, i) => {
+    if (!d.rise || !d.set) return;
+    if (i === 0) nights.push([t0, d.rise]);
+    nights.push([d.set, m.days[i + 1] && m.days[i + 1].rise ? m.days[i + 1].rise : d.end]);
+  });
+  nights.forEach(([a, b]) => {
+    const l = Math.max(a, t0), r = Math.min(b, t1);
+    if (r > l) body += `<rect class="nt" x="${sx(l).toFixed(1)}" y="0" width="${(sx(r) - sx(l)).toFixed(1)}" height="${HH}"/>`;
+  });
+  const tag = (x, y, t, c) => `<span class="tg ${c || ""}" style="left:${Math.min(96, Math.max(4, x)).toFixed(1)}%;top:${((y / HH) * 100).toFixed(1)}%">${t}</span>`;
+  const id = `wg${key}${Math.round(t0)}`;
+  if (key === "temp") {
+    let lo = Math.min(...H.map((x) => x.lo)), hi = Math.max(...H.map((x) => x.hi));
+    if (hi - lo < 16) { const c = (hi + lo) / 2; lo = c - 8; hi = c + 8; }
+    const Y = (v) => 262 - ((v - lo) / (hi - lo)) * 212;
+    defs = `<linearGradient id="${id}" x1="0" x2="${W}" y1="0" y2="0" gradientUnits="userSpaceOnUse">${H.filter((_, i) => i % 2 === 0).map((x) => `<stop offset="${X(x.t).toFixed(1)}%" stop-color="${wxHeat(x.T)}"/>`).join("")}</linearGradient>
+      <linearGradient id="${id}m" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}k"><rect width="${W}" height="${HH}" fill="url(#${id}m)"/></mask>`;
+    const line = H.map((x) => [sx(x.t), Y(x.T)]);
+    body += `<path d="${wxPath(line)}L${W} ${HH}L0 ${HH}Z" fill="url(#${id})" mask="url(#${id}k)" opacity=".55"/>`;
+    body += `<path class="bd" d="${wxPath(H.map((x) => [sx(x.t), Y(x.hi)]))}${wxPath(H.slice().reverse().map((x) => [sx(x.t), Y(x.lo)])).replace("M", "L")}Z" fill="url(#${id})"/>`;
+    body += `<path class="ln" d="${wxPath(line)}" stroke="url(#${id})"/>`;
+    m.days.forEach((d) => {
+      const hs = d.hs.filter((x) => x.t >= t0 && x.t <= t1);
+      if (hs.length < 8) return;
+      const a = hs.reduce((p, x) => (x.T > p.T ? x : p)), b = hs.reduce((p, x) => (x.T < p.T ? x : p));
+      if (X(a.t) > 3 && X(a.t) < 97) tags += tag(X(a.t), Y(a.hi) - 4, `${Math.round(a.T)}°`, "up");
+      if (X(b.t) > 3 && X(b.t) < 97 && Math.abs(X(a.t) - X(b.t)) > 5) tags += tag(X(b.t), Y(b.lo) + 4, `${Math.round(b.T)}°`, "dn");
+    });
+  } else if (key === "rain") {
+    const mx = Math.max(0.08, ...H.map((x) => x.R || 0)), bw = (W / ((t1 - t0) / 3600)) * 0.72, Y = (v) => (v / mx) * 220;
+    const known = H.some((x) => x.R != null), any = H.some((x) => (x.R || 0) >= 0.005);
+    H.forEach((x) => {
+      if (x.R == null) return;
+      if (x.R < 0.004) return;
+      const hh = Math.max(4, Y(x.R)), sn = (x.snow || 0) / 7 > x.R * 0.5;
+      body += `<rect class="${sn ? "sb" : "rb"}" x="${(sx(x.t) + bw * 0.14).toFixed(1)}" y="${(HH - hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" opacity="${(0.35 + 0.65 * Math.min(1, (x.pop == null ? 60 : x.pop) / 80)).toFixed(2)}"/>`;
+    });
+    const top = H.reduce((a, x) => ((x.R || 0) > (a.R || 0) ? x : a), H[0]);
+    if (any && top.R >= 0.01) tags += tag(X(top.t), HH - Y(top.R) - 4, `${wxIn(top.R)}<small>/h</small>`, "up");
+    if (!any) tags += `<span class="none">${known ? "Dry" : "No reading"}</span>`;
+  } else if (key === "wind") {
+    const mx = Math.max(20, ...H.map((x) => Math.max(x.gust || 0, x.wind || 0))) * 1.12, Y = (v) => 270 - (v / mx) * 240, hs = H.filter((x) => x.wind != null);
+    const line = hs.map((x) => [sx(x.t), Y(x.wind)]);
+    body += `<path class="gs" d="${wxPath(hs.map((x) => [sx(x.t), Y(x.gust == null ? x.wind : x.gust)]))}${wxPath(line.slice().reverse()).replace("M", "L")}Z"/><path class="ln wd" d="${wxPath(line)}"/>`;
+    const g = hs.reduce((a, x) => ((x.gust || 0) > (a.gust || 0) ? x : a), hs[0]);
+    if (g && g.gust) tags += tag(X(g.t), Y(g.gust) - 4, `${Math.round(g.gust)}`, "up");
+  } else if (key === "hum") {
+    const Y = (v) => 285 - (v / 100) * 265, hs = H.filter((x) => x.hum != null), line = hs.map((x) => [sx(x.t), Y(x.hum)]);
+    if (line.length) body += `<path class="hf" d="${wxPath(line)}L${line[line.length - 1][0]} ${HH}L${line[0][0]} ${HH}Z"/><path class="ln hu" d="${wxPath(line)}"/>`;
+    const a = hs.reduce((p, x) => (x.hum > p.hum ? x : p), hs[0]), b = hs.reduce((p, x) => (x.hum < p.hum ? x : p), hs[0]);
+    if (a) tags += tag(X(a.t), Y(a.hum) - 4, `${Math.round(a.hum)}%`, "up") + (Math.abs(X(a.t) - X(b.t)) > 6 ? tag(X(b.t), Y(b.hum) + 4, `${Math.round(b.hum)}%`, "dn") : "");
+  } else {
+    const hs = H.filter((x) => x.uv != null), mx = Math.max(8, ...hs.map((x) => x.uv)), bw = (W / ((t1 - t0) / 3600)) * 0.72;
+    hs.forEach((x) => {
+      if (x.uv < 0.1) return;
+      const hh = (x.uv / mx) * 230;
+      body += `<rect x="${(sx(x.t) + bw * 0.14).toFixed(1)}" y="${(HH - hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${wxBand(WX_UV, x.uv)[2]}"/>`;
+    });
+    const a = hs.reduce((p, x) => (x.uv > p.uv ? x : p), hs[0]);
+    if (a && a.uv >= 0.5) tags += tag(X(a.t), HH - (a.uv / mx) * 230 - 4, `${Math.round(a.uv)}`, "up");
+    if (!hs.length) tags += '<span class="none">No reading</span>';
+  }
+  let ax = "", gl = "";
+  H.forEach((x) => {
+    const hr = wxLocal(x.t, off).getUTCHours(), px = X(x.t);
+    if (hr % every || px < 2 || px > 98) return;
+    ax += `<i class="${hr ? "" : "d"}" style="left:${px.toFixed(2)}%">${hr ? wxHour(x.t, off) : wxDow(x.t, off)}</i>`;
+    if (hr === 0) body += `<path class="md" d="M${sx(x.t).toFixed(1)} 0V${HH}"/>`;
+    const dir = key === "wind" && x.dir != null ? `<svg class="wg ar" viewBox="0 0 64 64" style="transform:rotate(${Math.round(x.dir + 180)}deg)"><path d="M32 12l13 38-13-9-13 9z"/></svg>` : "";
+    gl += `<i style="left:${px.toFixed(2)}%">${key === "wind" ? dir : wxGlyph(wxKind(x.code), !x.day)}</i>`;
+  });
+  return `<div class="pl" data-k="${key}" data-t0="${t0}" data-t1="${t1}" style="--ph:${(o && o.h) || 150}px">
+    <div class="pg">${gl}</div>
+    <div class="pb"><svg viewBox="0 0 ${W} ${HH}" preserveAspectRatio="none"><defs>${defs}</defs>${body}</svg>${tags}<b class="cr" hidden></b></div>
+    <div class="pa">${ax}</div><div class="rd" hidden></div></div>`;
+}
+
+function wxRead(m, x, key) {
+  const when = `${wxDow(x.t, m.off)} ${wxHour(x.t, m.off)}`;
+  const v = {
+    temp: () => [`${Math.round(x.T)}°`, x.hi - x.lo >= 2 ? `${Math.round(x.lo)}–${Math.round(x.hi)}°` : `feels ${Math.round(x.feels)}°`],
+    rain: () => [x.R == null ? "—" : wxIn(x.R), x.pop == null ? "" : `${x.pop}%`],
+    wind: () => [x.wind == null ? "—" : `${Math.round(x.wind)} mph`, `${wxPt(x.dir)}${x.gust ? ` · gust ${Math.round(x.gust)}` : ""}`],
+    hum: () => [x.hum == null ? "—" : `${Math.round(x.hum)}%`, x.dew == null ? "" : `dew ${Math.round(x.dew)}°`],
+    uv: () => [x.uv == null ? "—" : `${x.uv.toFixed(0)}`, x.uv == null ? "" : wxBand(WX_UV, x.uv)[1]],
+  }[key]();
+  return `<span>${when}</span><b>${v[0]}</b><span>${v[1]}</span>`;
+}
+
+
+
+function wxBar(d, lo, hi) {
+  const P = (v) => (((v - lo) / (hi - lo || 1)) * 100).toFixed(1), a = d.loR ? Math.min(d.loR[0], d.lo) : d.lo, b = d.hiR ? Math.max(d.hiR[1], d.hi) : d.hi;
+  const stops = [0, 0.25, 0.5, 0.75, 1].map((k) => wxHeat(d.lo + (d.hi - d.lo) * k)).join(",");
+  return `<span class="br"><i class="sp" style="left:${P(a)}%;right:${(100 - P(b)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i><i style="left:${P(d.lo)}%;right:${(100 - P(d.hi)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i></span>`;
+}
+const wxSay = (d) => (d.say === "amount" ? `${d.snowy ? `${Math.max(1, Math.round(d.snow))}″` : wxIn(d.rain)}` : d.say === "chance" ? `${d.pop}%` : "");
+
+
+function wxDots(d, k, cls) {
+  const L = Object.entries(d.by).filter(([, v]) => v[k] != null).map(([m, v]) => [m, v[k]]);
+  if (L.length < 2) return "";
+  const vs = L.map((x) => x[1]), rain = k === "rain";
+  let lo = rain ? 0 : Math.min(...vs) - 1, hi = Math.max(...vs) + (rain ? 0.05 : 1);
+  if (!rain && hi - lo < 10) { const c = (hi + lo) / 2; lo = c - 5; hi = c + 5; }
+  if (rain && hi < 0.25) hi = 0.25;
+  const P = (v) => (4 + ((v - lo) / (hi - lo)) * 92).toFixed(1), avg = k === "hi" ? d.hi : k === "lo" ? d.lo : d.rain;
+  const f = (v) => (rain ? wxIn(v) : `${Math.round(v)}°`);
+  return `<div class="dt ${cls || ""}"><span>${{ hi: "High", lo: "Low", rain: "Rain" }[k]}</span><em>${L.map(([m, v]) => `<i title="${WX_NAMES[m]} ${f(v)}" style="left:${P(v)}%;background:${rain ? "var(--wx-rain)" : wxHeat(v)}"></i>`).join("")}<u style="left:${P(Math.min(hi, Math.max(lo, avg)))}%"></u></em><b>${f(avg)}</b></div>`;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const WX_OM = "https://api.open-meteo.com/v1/forecast";
+const WX_TABS = [
+  { key: "now", label: "Now", icon: "mdi:weather-partly-cloudy" },
+  { key: "days", label: "Days", icon: "mdi:calendar-week" },
+  { key: "radar", label: "Radar", icon: "mdi:radar" },
+  { key: "lake", label: "Lake", icon: "mdi:waves" },
+];
+const WX_ICO = {
+  x: "M6 6l12 12M18 6L6 18", plus: "M12 5v14M5 12h14", minus: "M5 12h14", play: "M8 5l11 7-11 7z", pause: "M8 5v14M16 5v14",
+  pin: "M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", find: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.500 16.500L21 21",
+  warn: "M12 4l9 16H3zM12 10v4M12 17v.5", down: "M6 9l6 6 6-6",
+};
+const wxIco = (k, c) => `<svg class="ic ${c || ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${WX_ICO[k]}"/></svg>`;
+const wxDist = (a, b, c, d) => Math.hypot((a - c) * 69, (b - d) * 69 * Math.cos((a * Math.PI) / 180));
+
+class PurdyWeatherCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._tab = "now";
+    this._k = "temp";
+    this._at = "home";
+    this._wx = {};
+    this._saved = [];
+    this._skLkR = "m";
+  }
+
+  setConfig(c) {
+    if (!c || typeof c !== "object") throw new Error("purdy-weather-card needs a config");
+    this._config = c;
+    this._last = null;
+    if (this._hass) this._render();
+  }
+
+  static getStubConfig() { return {}; }
+  getCardSize() { return 12; }
+
+  set hass(h) {
+    const first = !this._hass;
+    this._hass = h;
+    if (first) this._begin();
+    const sig = this._sig();
+    if (first || sig !== this._sg) { this._sg = sig; this._render(); }
+    if (this._nav && this._nav.update) this._nav.update({ hass: h, dark: this._dark() });
+  }
+  get hass() { return this._hass; }
+
+  
+  _sig() {
+    const h = this._hass, c = this._config || {}, o = c.own || {}, l = c.lake || {}, p = this._person();
+    const s = (e) => (e && h.states[e] ? h.states[e].state : "");
+    return [s(o.temp), s(o.hum), s(l.entity), ...(l.also || []).map((a) => s(a.entity)), p ? `${(+p.latitude).toFixed(2)},${(+p.longitude).toFixed(2)}` : "", this._dark()].join("|");
+  }
+
+  _dark() {
+    const t = this._skThemeCfg || (this._config || {}).theme;
+    if (t === "dark" || t === "light") return t === "dark";
+    const h = this._hass;
+    if (h && h.themes && typeof h.themes.darkMode === "boolean") return h.themes.darkMode;
+    return !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+
+  _person() {
+    const h = this._hass, me = h && h.user && h.user.id;
+    if (!me) return null;
+    const p = Object.values(h.states).find((s) => s.entity_id.startsWith("person.") && s.attributes.user_id === me);
+    return p && Number.isFinite(p.attributes.latitude) ? p.attributes : null;
+  }
+
+  _places() {
+    const g = (this._hass && this._hass.config) || {}, out = [];
+    if (Number.isFinite(g.latitude)) out.push({ key: "home", name: "Home", lat: g.latitude, lon: g.longitude });
+    ((this._config || {}).places || []).forEach((p, i) => {
+      if (p && Number.isFinite(Number(p.latitude))) out.push({ key: `p${i}`, name: String(p.name || "Place"), lat: Number(p.latitude), lon: Number(p.longitude), lake: !!p.lake });
+    });
+    const me = this._person();
+    if (me && !out.some((p) => wxDist(p.lat, p.lon, me.latitude, me.longitude) < 4)) out.push({ key: "here", name: "Here", lat: me.latitude, lon: me.longitude, here: true });
+    this._saved.forEach((p) => out.push({ ...p, key: `s${p.lat},${p.lon}`, saved: true }));
+    return out;
+  }
+
+  _place() {
+    const L = this._places();
+    if (this._tab === "lake") return L.find((p) => p.lake) || L[0];
+    return L.find((p) => p.key === this._at) || L[0];
+  }
+
+  
+  _begin() {
+    const m = /[#&]tab=(\w+)/.exec(location.hash || "");
+    if (m && WX_TABS.some((t) => t.key === m[1])) this._tab = m[1];
+    const pl = /[#&]at=(\w+)/.exec(location.hash || "");
+    if (pl && pl[1] === "lake") { const L = this._places().find((p) => p.lake); if (L) this._at = L.key; }
+    const h = this._hass;
+    if (h && h.callWS) {
+      h.callWS({ type: "frontend/get_user_data", key: "purdy_weather" }).then((r) => {
+        const v = r && r.value;
+        if (v && Array.isArray(v.places)) { this._saved = v.places.filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)); this._render(); }
+      }, () => {});
+    }
+  }
+
+  connectedCallback() {
+    if (!this._ro && window.ResizeObserver) {
+      this._ro = new ResizeObserver(() => {
+        const w = Math.round(this.getBoundingClientRect().width);
+        if (w && Math.abs(w - (this._w || 0)) > 1) { this._w = w; this._render(); }
+      });
+    }
+    if (this._ro) this._ro.observe(this);
+    clearInterval(this._tick);
+    this._tick = setInterval(() => { if (document.visibilityState !== "hidden") this._render(); }, 60000);
+    this._vis = () => { if (document.visibilityState !== "hidden") this._render(); };
+    document.addEventListener("visibilitychange", this._vis);
+    if (this._hass) this._render();
+  }
+
+  disconnectedCallback() {
+    if (this._ro) this._ro.disconnect();
+    clearInterval(this._tick);
+    this._stopRadar();
+    document.removeEventListener("visibilitychange", this._vis);
+    if (this._nav) { this._nav.remove(); this._nav = null; }
+  }
+
+  _navUp() {
+    if (this._nav || !window.PurdyHouse || !window.PurdyHouse.bar || !this.isConnected) return;
+    this._nav = window.PurdyHouse.bar({
+      tabs: this._tabs(), current: this._tab, accent: "#2F80ED", hass: this._hass, dark: this._dark(),
+      onTab: (k) => this._go(k),
+      onHA: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })),
+    });
+  }
+  _tabs() { return WX_TABS.filter((t) => t.key !== "lake" || (this._config || {}).lake); }
+
+  _go(k) {
+    if (k === this._tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    this._tab = k;
+    this._warnUp = false;
+    this._stopRadar();
+    try { history.replaceState(history.state, "", `#tab=${k}`); } catch (e) {  }
+    this._render();
+    window.scrollTo(0, 0);
+    if (this._nav) this._nav.update({ current: k });
+  }
+
+  
+  _load(p) {
+    if (!p) return null;
+    const id = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+    let S = this._wx[id];
+    if (!S) {
+      S = this._wx[id] = { at: 0, try: 0, busy: false, raw: null, err: null };
+      try {
+        const c = JSON.parse(localStorage.getItem(`purdy-wx:${id}`) || "null");
+        if (c && c.raw && Date.now() - c.at < 12 * 36e5) { S.raw = c.raw; S.at = c.at; }
+      } catch (e) {  }
+    }
+    const now = Date.now();
+    if (!S.busy && now - S.at > 15 * 60000 && now - S.try > 60000) this._fetch(p, id, S);
+    if (S.raw && (S.mAt !== S.at || now - (S.mT || 0) > 10 * 60000)) {
+      S.m = wxModel(S.raw.A, S.raw.B, S.raw.N, now);
+      S.mAt = S.at; S.mT = now;
+    }
+    return S;
+  }
+
+  _fetch(p, id, S) {
+    S.busy = true; S.try = Date.now();
+    const ask = (u, ms) => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
+      return fetch(u, { signal: c.signal }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).finally(() => clearTimeout(t));
+    };
+    
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const sure = (u) => ask(u).catch(() => wait(2500).then(() => ask(u))).catch(() => wait(9000).then(() => ask(u)));
+    const no = () => null, q = `?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&timezone=auto&timeformat=unixtime`;
+    const A = sure(`${WX_OM}${q}&forecast_days=10&precipitation_unit=inch&temperature_unit=fahrenheit&wind_speed_unit=mph&current=temperature_2m,weather_code,is_day&minutely_15=precipitation&forecast_minutely_15=16&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,uv_index,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=weather_code,sunrise,sunset`);
+    const B = sure(`${WX_OM}${q}&forecast_days=10&precipitation_unit=inch&temperature_unit=fahrenheit&hourly=temperature_2m,precipitation,snowfall&models=${WX_MODELS.join(",")}`).catch(no);
+    const Q = ask(`https://air-quality-api.open-meteo.com/v1/air-quality${q}&current=us_aqi`).catch(no);
+    const W = ask(`https://api.weather.gov/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).catch(no);
+    const N = W.then((r) => (r && r.properties && r.properties.forecastHourly ? ask(r.properties.forecastHourly).catch(no) : null));
+    const L = ask(`https://api.weather.gov/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).catch(no);
+    Promise.all([A, B, N, Q, L]).then(([a, b, n, aq, al]) => {
+      S.at = Date.now(); S.err = null;
+      S.raw = {
+        A: a, B: b,
+        N: n && n.properties ? { properties: { periods: (n.properties.periods || []).map((x) => ({ startTime: x.startTime, temperature: x.temperature, temperatureUnit: x.temperatureUnit, probabilityOfPrecipitation: x.probabilityOfPrecipitation })) } } : null,
+        aqi: aq && aq.current ? wxNum(aq.current.us_aqi) : null,
+        alerts: al ? (al.features || []).map((f) => f.properties).map((x) => ({ event: x.event, severity: x.severity, ends: x.ends || x.expires, text: x.description, what: x.instruction })) : null,
+      };
+      try { localStorage.setItem(`purdy-wx:${id}`, JSON.stringify({ at: S.at, raw: S.raw })); } catch (e) {  }
+    }, (e) => { S.err = (e && e.message) || "no answer"; clearTimeout(S.re); S.re = setTimeout(() => { if (this.isConnected) { S.try = 0; this._render(); } }, 45000); }).then(() => { S.busy = false; this._render(); });
+  }
+
+  
+  _gauge() {
+    const g = (this._config || {}).gauge;
+    if (!g || !g.station) return null;
+    const S = this._gg || (this._gg = { at: 0, busy: false, days: null });
+    const now = Date.now();
+    if (!S.busy && now - S.at > 36e5) {
+      S.busy = true;
+      const d = new Date(now), pv = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+      const u = (x) => fetch(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${encodeURIComponent(g.station)}&network=${encodeURIComponent(g.network)}&year=${x.getFullYear()}&month=${x.getMonth() + 1}`).then((r) => r.json()).then((r) => r.data || []);
+      Promise.all([u(pv), u(d)]).then(([a, b]) => { S.days = [...a, ...b].map((x) => ({ d: x.date, v: wxNum(x.precip) })); }, () => {}).then(() => { S.at = now; S.busy = false; this._render(); });
+    }
+    return S.days;
+  }
+
+  
+  _render() {
+    if (!this._hass || !this._config) return;
+    if (this._drag) { this._owed = true; return; }
+    const w = this._w || Math.round(this.getBoundingClientRect().width) || 390;
+    const desk = w >= 1000, tab = w >= 700;
+    const p = this._place(), S = this._load(p), m = S && S.m, now = Date.now();
+    const kind = m ? m.now.kind : "clear", day = m ? m.now.day : true, dark = this._dark();
+    const F = { w, desk, tab, p, S, m, now };
+    if (this._nav && this._navDark !== dark) { this._navDark = dark; this._nav.update({ dark }); }
+    const page = this._tab === "radar" ? this._pRadar(F) : !m ? this._pWait(F) : this._tab === "days" ? this._pDays(F) : this._tab === "lake" ? this._pLake(F) : this._pNow(F);
+    const cls = `w ${dark ? "dark" : "light"} ${desk ? "desk" : tab ? "tab" : "phone"} p-${this._tab} k-${kind || "cloud"} ${day ? "is-day" : "is-night"}`;
+    const html = `<div class="${cls}"><div class="sky" aria-hidden="true">${this._scene(kind, day)}</div>${this._head(F)}${page}${this._sheet(F)}</div>`;
+    if (html === this._last) return;
+    if (this._tab === "radar" && this._last && this.shadowRoot.querySelector(".map")) { this._last = html; this._navUp(); return; }
+    this._last = html;
+    const f = this.shadowRoot.activeElement, keep = f && f.id === "wx-q" ? { v: f.value, s: f.selectionStart } : null;
+    if (!this._styled) { this.shadowRoot.innerHTML = `<style>${WX_CSS}${wxLakeCss()}</style><div id="r"></div>`; this._styled = true; }
+    const sc = this.shadowRoot.querySelector(".plc"), left = sc ? sc.scrollLeft : 0;
+    this.shadowRoot.getElementById("r").innerHTML = html;
+    const s2 = this.shadowRoot.querySelector(".plc");
+    if (s2) s2.scrollLeft = left;
+    if (keep) { const q = this.shadowRoot.getElementById("wx-q"); if (q) { q.value = keep.v; q.focus(); q.setSelectionRange(keep.s, keep.s); } }
+    this._bind(F);
+    this._navUp();
+    if (this._tab === "radar") this._radar(F);
+  }
+
+  _scene(kind, day) {
+    const wet = kind === "rain" || kind === "drizzle" || kind === "storm";
+    let s = "";
+    if (!day && (kind === "clear" || kind === "partly")) {
+      for (let i = 0; i < 46; i += 1) s += `<i class="st" style="left:${(i * 37.7) % 100}%;top:${(i * 23.3) % 78}%;--s:${1 + (i % 3) * 0.6}px;--d:${(i % 7) * 0.9}s"></i>`;
+    }
+    if (wet || kind === "snow") for (let i = 0; i < 34; i += 1) s += `<i class="${kind === "snow" ? "fl" : "dr"}" style="left:${(i * 29.3) % 100}%;--d:${((i * 0.37) % 2.4).toFixed(2)}s;--u:${(0.7 + (i % 5) * 0.12).toFixed(2)}"></i>`;
+    return s;
+  }
+
+  _head(F) {
+    if (this._tab === "lake") return "";
+    const L = this._places();
+    return `<div class="plc" role="tablist">${L.map((p) => `<button type="button" role="tab" data-at="${psEsc(p.key)}" aria-selected="${p.key === F.p.key}">${p.here ? wxIco("pin") : ""}${psEsc(p.name)}</button>`).join("")}<button type="button" class="add" data-do="find" aria-label="Add a place">${wxIco("find")}</button></div>`;
+  }
+
+  _pWait(F) {
+    const e = F.S && F.S.err;
+    return e ? `<div class="card gone"><b>No forecast</b><button type="button" data-do="again">Try again</button></div>`
+      : `<div class="hero wait"><b class="big">&nbsp;</b></div><div class="card sk" style="height:260px"></div><div class="tiles">${"<div class=\"card sk\" style=\"height:150px\"></div>".repeat(4)}</div>`;
+  }
+
+  
+  _temp(F) {
+    const o = (this._config.own || {}), own = F.p.key === "home" ? pcNum(this._hass, o.temp) : null, m = F.m;
+    const T = own != null ? own : m.now.T;
+    return { T, own: own != null, feels: T != null && m.now.feels != null ? T + m.now.feels : null, hum: (F.p.key === "home" ? pcNum(this._hass, o.hum) : null) };
+  }
+
+  
+  _warns(F) { return ((F.S && F.S.raw && F.S.raw.alerts) || []).filter((x) => !(Date.parse(x.ends) < F.now)); }
+  _alerts(F) {
+    const a = this._warns(F);
+    if (!a.length) return "";
+    const off = F.m.off;
+    return a.slice(0, 3).map((x, i) => {
+      const t = Date.parse(x.ends) / 1000;
+      return `<button type="button" class="alrt" data-warn="${i}">${wxIco("warn")}<b>${psEsc(x.event)}</b>${Number.isFinite(t) ? `<span>to ${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}</span>` : ""}</button>`;
+    }).join("");
+  }
+
+  _rainSay(F) {
+    const r = wxRain(F.m, F.now), off = F.m.off, soon = F.m.soon.filter((x) => x.t * 1000 > F.now - 9e5);
+    const wet = soon.findIndex((x) => x.v >= 0.004);
+    if (wet > 0 && !(r && r.on)) return { t: `${r && r.snowy ? "Snow" : "Rain"} in ${Math.max(5, Math.round((soon[wet].t - F.now / 1000) / 300) * 5)} min`, i: "rain" };
+    if (!r) return { t: F.m.days.length > 6 ? "Dry all week" : "Dry", i: null };
+    const w = r.snowy ? "Snow" : "Rain", n = r.snowy ? `${Math.max(1, Math.round(r.snow))}″` : wxIn(r.tot);
+    const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
+    return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: r.snowy ? "snow" : "rain" };
+  }
+
+  _hero(F) {
+    const t = this._temp(F), m = F.m, w = wxWear(m, F.now), r = this._rainSay(F), d = m.days[0];
+    const old = F.now - F.S.at > 90 * 60000 ? `<span class="old">${Math.round((F.now - F.S.at) / 36e5)}h old</span>` : "";
+    return `<div class="hero">
+      <div class="hl"><b class="big">${t.T == null ? "—" : Math.round(t.T)}<sup>°</sup></b>
+        <div class="hs"><b>${WX_WORD[m.now.kind] || ""}</b>${t.feels != null && Math.abs(t.feels - t.T) >= 2 ? `<span>feels ${Math.round(t.feels)}°</span>` : ""}${old}</div>
+        ${d ? `<div class="hh"><i style="color:${wxHeat(d.hi)}">▲</i>${Math.round(d.hi)}°<i style="color:${wxHeat(d.lo)}">▼</i>${Math.round(d.lo)}°</div>` : ""}</div>
+      ${wxGlyph(m.now.kind, !m.now.day, "hg")}
+      <div class="hp"><button type="button" class="pill" data-k="rain">${r.i ? wxGlyph(r.i) : wxGlyph("clear")}<b>${r.t}</b>${r.n ? `<span>${r.n}</span>` : ""}</button>
+      ${w ? `<div class="pill">${wxArt(w.top)}${w.add.map((a) => wxArt(a)).join("")}<b>${WX_WEAR[w.top]}</b></div>` : ""}</div>
+    </div>`;
+  }
+
+  _hours(F, t0, t1, o) {
+    const seg = `<div class="seg" role="tablist">${WX_KEYS.map(([k, l]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === this._k}">${l}</button>`).join("")}</div>`;
+    return `<div class="card hrs">${seg}${wxPlot(F.m, t0, t1, this._k, o)}</div>`;
+  }
+
+  _tiles(F) {
+    const m = F.m, x = m.now.h || {}, t = this._temp(F), off = m.off, out = [];
+    const T = (cls, k, g, n, u, l) => out.push(`<${k ? `button type="button" data-k="${k}"` : "div"} class="card tl ${cls}">${g}<span class="tn"><b>${n}</b>${u ? `<small>${u}</small>` : ""}</span><span class="tk">${l}</span></${k ? "button" : "div"}>`);
+    
+    const gd = F.p.key === "home" ? this._gauge() : null, today = wxLocal(F.now / 1000, off).toISOString().slice(0, 10);
+    const past = gd ? Array.from({ length: 7 }, (_, i) => { const k = new Date(Date.parse(today) - (7 - i) * 864e5).toISOString().slice(0, 10); const r = gd.find((y) => y.d === k); return r ? r.v : null; }) : [];
+    const next = m.days.slice(0, 7).map((d) => (d.say ? d.rain : 0));
+    const mx = Math.max(0.3, ...past.map((v) => v || 0), ...next.map((v) => v || 0));
+    const bars = `<span class="rn">${past.map((v) => (v == null ? '<i class="na"></i>' : `<i style="height:${Math.max(3, (v / mx) * 100)}%"></i>`)).join("")}${past.length ? "<u></u>" : ""}${next.map((v) => `<i class="f" style="height:${Math.max(3, ((v || 0) / mx) * 100)}%"></i>`).join("")}</span>`;
+    const got = past.filter((v) => v != null), fell = got.reduce((a, b) => a + b, 0), exp = next.reduce((a, b) => a + (b || 0), 0);
+    if (got.length) T("rain", "rain", bars, fell < 0.005 ? "0″" : wxIn(fell), "", "Fell in 7 days");
+    else T("rain", "rain", bars, exp < 0.005 ? "0″" : wxIn(exp), "", "Next 7 days");
+    const tk = Array.from({ length: 24 }, (_, i) => `<path d="M50 6v${i % 6 ? 5 : 9}" transform="rotate(${i * 15} 50 50)"/>`).join("");
+    T("wind", "wind", `<svg class="dg cmp" viewBox="0 0 100 100"><g class="tck">${tk}</g><text x="50" y="27">N</text>${x.dir == null ? "" : `<g transform="rotate(${Math.round(x.dir + 180)} 50 50)"><path class="ndl" d="M50 20l11 26-11-6-11 6z"/><path class="tl2" d="M50 44v34"/></g>`}</svg>`, x.wind == null ? "—" : Math.round(x.wind), "mph", x.gust ? `Gusts ${Math.round(x.gust)}` : "Wind");
+    const dial = (v, max, col) => { const C = 2 * Math.PI * 38, a = C * 0.75; return `<svg class="dg" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="52" r="38" stroke-dasharray="${a} ${C}"/><circle cx="50" cy="52" r="38" stroke="${col}" class="vl" stroke-dasharray="${v == null ? 0 : Math.max(0.01, Math.min(1, v / max)) * a} ${C}"/></svg>`; };
+    const q = F.S.raw.aqi, qb = q == null ? null : wxBand(WX_AQI, q);
+    T("dl", "", dial(q, 200, qb ? qb[2] : "transparent"), q == null ? "—" : Math.round(q), "", qb ? `Air · ${qb[1]}` : "Air");
+    const dn = m.days[0] && m.days[0].uv, un = x.day ? x.uv : null, uv = un != null && un >= 0.5 ? un : null, ub = uv == null ? null : wxBand(WX_UV, uv), nx = m.days[1];
+    const late = m.days[0] && m.days[0].set && F.now / 1000 > m.days[0].set - 3600, uu = uv != null ? uv : late && nx ? nx.uv : dn, uw = wxBand(WX_UV, uu == null ? 0 : uu);
+    T("dl", "uv", dial(uu, 11, uu == null ? "transparent" : uw[2]), uu == null ? "—" : Math.round(uu), "", uu == null ? "UV" : ub ? `UV · ${ub[1]}` : late ? "UV tomorrow" : "UV peak today");
+    const hu = t.hum != null ? t.hum : x.hum;
+    T("dl hu", "hum", `<svg class="dg" viewBox="0 0 100 100"><defs><clipPath id="hc"><path d="M50 8C66 32 78 46 78 62a28 28 0 0 1-56 0c0-16 12-30 28-54z"/></clipPath></defs><path class="tr2" d="M50 8C66 32 78 46 78 62a28 28 0 0 1-56 0c0-16 12-30 28-54z"/>${hu == null ? "" : `<rect clip-path="url(#hc)" class="hw" x="20" width="60" y="${90 - hu * 0.82}" height="90"/>`}</svg>`, hu == null ? "—" : `${Math.round(hu)}%`, "", x.dew == null ? "Humidity" : `Dew point ${Math.round(x.dew)}°`);
+    const d0 = m.days[0], d1 = m.days[1];
+    if (d0 && d0.rise && d0.set) {
+      const s = F.now / 1000, f = Math.min(1, Math.max(0, (s - d0.rise) / (d0.set - d0.rise))), up = s > d0.rise && s < d0.set, a = Math.PI * (1 - f), ph = skMoonPhase(F.now);
+      const nt = s < d0.rise ? d0.rise : s < d0.set ? d0.set : d1 ? d1.rise : null;
+      T("sun", "", `<svg class="dg" viewBox="0 0 100 100"><path class="arc" d="M10 70a40 40 0 0 1 80 0"/>${up ? `<circle class="sd" cx="${(50 + 40 * Math.cos(a)).toFixed(1)}" cy="${(70 - 40 * Math.sin(a)).toFixed(1)}" r="8"/>` : `<g transform="translate(50 48)"><circle class="mb" r="22"/><path class="ml" d="${skMoonPath(ph, 22)}"/></g>`}<path class="hz" d="M4 70h92"/></svg>`, nt ? wxClock(nt, off) : "—", "", nt === d0.set ? "Sunset" : "Sunrise");
+    }
+    return `<div class="tiles">${out.join("")}</div>`;
+  }
+
+  _rows(F, n, pick) {
+    const D = F.m.days.slice(0, n), lo = Math.min(...D.map((d) => (d.loR ? d.loR[0] : d.lo))), hi = Math.max(...D.map((d) => (d.hiR ? d.hiR[1] : d.hi)));
+    return `<div class="card rows">${D.map((d, i) => `<button type="button" class="dy" data-day="${i}" ${pick === i ? 'aria-current="true"' : ""}><b>${i ? wxDow(d.t, F.m.off) : "Today"}</b>${wxGlyph(d.kind)}<em class="${d.snowy ? "sn" : ""}">${wxSay(d)}</em><span>${Math.round(d.lo)}°</span>${wxBar(d, lo, hi)}<span class="h">${Math.round(d.hi)}°</span></button>${this._tab === "days" && !F.desk && pick === i ? this._dayMore(F, d) : ""}`).join("")}</div>`;
+  }
+
+  _dayMore(F, d) {
+    const g = d.wind > 0 ? Math.round(d.wind) : null;
+    return `<div class="dm">${this._hours(F, d.t, d.end, { every: F.desk ? 3 : 6, h: F.desk ? 250 : 130 })}
+      <div class="dts">${wxDots(d, "hi")}${wxDots(d, "lo")}${wxDots(d, "rain")}<div class="dk"><span>${d.n} of 7 forecasts</span></div></div>
+      <div class="ds">${d.rise ? `<span><i>Sun</i><b>${wxClock(d.rise, F.m.off)}–${wxClock(d.set, F.m.off)}</b></span>` : ""}${g ? `<span><i>Gusts</i><b>${g} mph</b></span>` : ""}${d.uv != null ? `<span><i>UV</i><b>${Math.round(d.uv)}</b></span>` : ""}</div></div>`;
+  }
+
+  _pNow(F) {
+    const t0 = Math.floor(F.now / 36e5) * 3600, hrs = this._hours(F, t0, t0 + (F.desk ? 60 : 36) * 3600, { every: F.tab ? 6 : 6, h: F.desk ? 230 : 150 });
+    if (F.desk) return `<div class="g3"><div class="c1">${this._hero(F)}${this._alerts(F)}</div><div class="c2">${hrs}${this._tiles(F)}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
+    return `${this._hero(F)}${this._alerts(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : this._tiles(F)}`;
+  }
+
+  _pDays(F) {
+    const i = Math.min(this._day == null ? 0 : this._day, F.m.days.length - 1), d = F.m.days[i];
+    if (F.desk) return `<div class="gd">${this._rows(F, 10, i)}<div class="card day"><div class="dh"><b>${i ? wxLocal(d.t, F.m.off).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }) : "Today"}</b>${wxGlyph(d.kind, false, "g44")}</div>${this._dayMore(F, d)}</div></div>`;
+    return this._rows(F, 10, this._day === -1 ? null : i);
+  }
+
+  
+  _pLake(F) {
+    const c = this._config.lake;
+    if (!c) return "";
+    this._skLakeLoad();
+    const h = this._hass, v = pcNum(h, c.entity), full = Number(c.full), gap = v == null || !Number.isFinite(full) ? null : v - full;
+    const d2 = this._skLakeDelta(48, 6), x = F.m.now.h || {}, r = this._rainSay(F);
+    const rg = Array.isArray(c.range) ? c.range : [full - 9, full + 3], P = (n) => Math.min(100, Math.max(0, ((n - rg[0]) / (rg[1] - rg[0])) * 100));
+    const rk = this._skLkR;
+    const also = (c.also || []).map((a) => { const av = pcNum(h, a.entity); return `<div class="card tl"><span class="tn"><b>${av == null ? "—" : skLakeFt(av - Number(a.full))}</b><small>ft</small></span><span class="tk">${psEsc(a.name || "")}</span></div>`; }).join("");
+    const post = `<svg class="post" viewBox="0 0 60 200"><rect class="pt" x="14" y="4" width="32" height="192" rx="10"/><clipPath id="pc"><rect x="14" y="4" width="32" height="192" rx="10"/></clipPath>${v == null ? "" : `<g clip-path="url(#pc)"><rect class="pw" x="14" width="32" y="${196 - P(v) * 1.92}" height="200"/></g>`}${Number.isFinite(full) ? `<path class="pf" d="M8 ${196 - P(full) * 1.92}h44"/>` : ""}</svg>`;
+    const lev = `<div class="card lev"><div class="lv">${post}<div class="lt"><div data-lkout class="lo"><b class="lb">${gap == null ? "—" : skLakeFt(gap)}<small>ft</small></b><span>${v == null ? "No reading" : `${v.toFixed(2)} ft`}</span></div>${d2 && Math.abs(d2.d) >= 0.05 ? `<em class="${d2.d > 0 ? "up" : "dn"}">${d2.d > 0 ? "▲" : "▼"} ${Math.abs(d2.d).toFixed(1)} in ${this._skLakeSpan(d2.hrs)}</em>` : ""}</div></div></div>`;
+    const seg = `<div class="seg">${SK_LAKE_TABS.map(([k, l]) => `<button type="button" data-lk="${k}" aria-selected="${k === rk}">${l}</button>`).join("")}</div>`;
+    this._skLkW = F.desk ? Math.round((F.w - 190) * .46 - 32) : F.tab ? F.w - 70 : 0;
+    this._skLkH = F.desk ? Math.max(230, Math.min(440, (window.innerHeight || 900) - 560)) : F.tab ? 210 : 0;
+    const chart = `<div class="card lkc">${seg}<div class="lkp">${this._skLakeChart(rk, c)}</div></div>`;
+    const wx = `<div class="card lkw"><b class="t">${x.T == null ? "—" : Math.round(x.T)}°</b>${wxGlyph(F.m.now.kind, !F.m.now.day, "g56")}<div class="lwr"><b>${x.wind == null ? "—" : `${Math.round(x.wind)} mph ${wxPt(x.dir)}`}</b><span>${r.t}${r.n ? ` · ${r.n}` : ""}</span></div></div>`;
+    const hrs = this._hours(F, Math.floor(F.now / 36e5) * 3600, Math.floor(F.now / 36e5) * 3600 + (F.desk ? 60 : 36) * 3600, { every: 6, h: F.desk ? 170 : 140 });
+    const hd = `<div class="lkh"><b>${psEsc(c.name || "Lake")}</b></div>`;
+    if (F.desk) return `${hd}${this._alerts(F)}<div class="gl"><div class="c1">${lev}${wx}<div class="also">${also}</div></div><div class="c2">${chart}${hrs}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
+    return `${hd}${this._alerts(F)}${lev}${chart}${wx}${hrs}${this._rows(F, 7)}`;
+  }
+
+  
+  _sheet(F) {
+    if (this._warnUp !== false && this._warnUp != null && this._warns(F)[this._warnUp]) {
+      const a = this._warns(F)[this._warnUp];
+      return `<div class="scrim" data-do="shut"></div><div class="sheet"><div class="shh"><b>${psEsc(a.event)}</b><button type="button" data-do="shut" aria-label="Close">${wxIco("x")}</button></div><div class="txt">${psEsc(a.text || "")}${a.what ? `\n\n${psEsc(a.what)}` : ""}</div></div>`;
+    }
+    if (!this._find) return "";
+    const R = this._found;
+    return `<div class="scrim" data-do="shut"></div><div class="sheet"><div class="shh"><b>Places</b><button type="button" data-do="shut" aria-label="Close">${wxIco("x")}</button></div>
+      <input id="wx-q" type="search" placeholder="Town or city" autocomplete="off" enterkeyhint="search">
+      ${R === "bad" ? '<div class="pr"><span>Search did not answer</span></div>' : R && !R.length ? '<div class="pr"><span>Nothing found</span></div>' : (R || []).map((r, i) => `<button type="button" class="pr" data-add="${i}"><b>${psEsc(r.name)}</b><span>${psEsc([r.admin1, r.country_code].filter(Boolean).join(", "))}</span>${wxIco("plus")}</button>`).join("")}
+      ${this._saved.map((p, i) => `<div class="pr"><b>${psEsc(p.name)}</b><button type="button" data-drop="${i}" aria-label="Remove ${psEsc(p.name)}">${wxIco("x")}</button></div>`).join("")}</div>`;
+  }
+
+  _keep() {
+    const h = this._hass;
+    if (h && h.callWS) h.callWS({ type: "frontend/set_user_data", key: "purdy_weather", value: { places: this._saved } }).catch(() => {});
+  }
+
+  _search(q) {
+    clearTimeout(this._qt);
+    if (q.trim().length < 2) { this._found = null; this._render(); return; }
+    this._qt = setTimeout(() => {
+      const n = (this._qn = (this._qn || 0) + 1);
+      fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&name=${encodeURIComponent(q.trim())}`).then((r) => r.json()).then((r) => r.results || [], () => "bad").then((r) => { if (n === this._qn && this._find) { this._found = r; this._render(); } });
+    }, 300);
+  }
+
+  
+  _bind(F) {
+    const R = this.shadowRoot, each = (s, f) => R.querySelectorAll(s).forEach(f), on = (s, f) => each(s, (el) => el.addEventListener("click", (e) => { e.stopPropagation(); f(el, e); }));
+    on("[data-at]", (el) => { this._at = el.dataset.at; this._day = null; this._warnUp = false; this._rd = null; this._last = null; this._render(); });
+    on("button[data-k]", (el) => {
+      this._k = el.dataset.k;
+      
+      const w = el.classList.contains("pill") && F.m ? wxRain(F.m, F.now) : null;
+      if (w && w.from > F.now / 1000 + (F.desk ? 48 : 30) * 3600) {
+        const d = F.m.days.findIndex((x) => wxSameDay(x.t, w.from, F.m.off));
+        if (d >= 0) { this._day = d; this._go("days"); return; }
+      }
+      this._render();
+      const c = this.shadowRoot.querySelector(".hrs");
+      if (c && !el.closest(".seg") && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    on("[data-lk]", (el) => { this._skLkR = el.dataset.lk; this._render(); });
+    on("[data-day]", (el) => {
+      const i = Number(el.dataset.day);
+      if (this._tab !== "days") { this._day = i; if (this._tab === "lake") this._at = F.p.key; this._go("days"); return; }
+      this._day = !F.desk && (this._day == null ? 0 : this._day) === i ? -1 : i;
+      this._render();
+    });
+    on("[data-warn]", (el) => { this._warnUp = Number(el.dataset.warn); this._render(); });
+    on("[data-do]", (el) => {
+      const k = el.dataset.do;
+      if (k === "find") { this._find = true; this._found = null; this._render(); const q = this.shadowRoot.getElementById("wx-q"); if (q) q.focus(); }
+      if (k === "shut") { this._find = false; this._warnUp = false; this._render(); }
+      if (k === "again" && F.S) { F.S.try = 0; this._render(); }
+    });
+    on("[data-add]", (el) => {
+      const r = this._found[Number(el.dataset.add)], p = { name: r.name, lat: r.latitude, lon: r.longitude };
+      if (!this._saved.some((s) => s.lat === p.lat && s.lon === p.lon)) this._saved = [...this._saved, p];
+      this._keep(); this._at = `s${p.lat},${p.lon}`; this._find = false; this._found = null;
+      if (this._tab === "lake") this._tab = "now";
+      this._render();
+    });
+    on("[data-drop]", (el) => { this._saved = this._saved.filter((_, i) => i !== Number(el.dataset.drop)); this._keep(); this._render(); });
+    const q = R.getElementById("wx-q");
+    if (q) q.addEventListener("input", () => this._search(q.value));
+    each(".pl", (el) => this._slide(el.querySelector(".pb"), (f) => {
+      const t0 = +el.dataset.t0, t = t0 + f * (+el.dataset.t1 - t0), H = F.m.H, x = H.reduce((a, y) => (Math.abs(y.t - t) < Math.abs(a.t - t) ? y : a), H[0]);
+      const rd = el.querySelector(".rd"), cr = el.querySelector(".cr"), px = ((x.t - t0) / (+el.dataset.t1 - t0)) * 100;
+      cr.hidden = rd.hidden = false;
+      cr.style.left = `${Math.min(100, Math.max(0, px))}%`;
+      rd.innerHTML = wxRead(F.m, x, el.dataset.k);
+      const w = el.clientWidth, half = rd.offsetWidth / 2;
+      rd.style.left = `${Math.min(w - half, Math.max(half, (px / 100) * w))}px`;
+    }, () => { el.querySelector(".rd").hidden = el.querySelector(".cr").hidden = true; }));
+    const lk = R.querySelector(".sk-lkwrap"), out = R.querySelector("[data-lkout]");
+    if (lk && out) {
+      const rest = out.innerHTML, cross = lk.querySelector(".ps-cross");
+      this._slide(lk, (f) => { const s = this._skLakeReadout(f); if (!s) return; out.innerHTML = s; out.classList.add("live"); if (cross) { cross.hidden = false; cross.style.left = `${f * 100}%`; } }, () => { out.innerHTML = rest; out.classList.remove("live"); if (cross) cross.hidden = true; });
+    }
+  }
+
+  
+  _slide(box, show, hide) {
+    if (!box) return;
+    let id = null, x0 = 0, y0 = 0, live = false, tm = null;
+    const at = (e) => { const r = box.getBoundingClientRect(); show(Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)))); };
+    const go = (e) => { live = true; this._drag = true; at(e); };
+    const end = () => { clearTimeout(tm); if (id == null && !live) return; id = null; live = false; hide(); this._drag = false; if (this._owed) { this._owed = false; this._render(); } };
+    box.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse") return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+      tm = setTimeout(() => { if (id != null && !live) go(e); }, 220);
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse") { live = true; at(e); return; }
+      if (e.pointerId !== id) return;
+      if (live) { at(e); return; }
+      const dx = Math.abs(e.clientX - x0), dy = Math.abs(e.clientY - y0);
+      if (dx > 10 && dx > dy) { clearTimeout(tm); go(e); } else if (dy > 10) { clearTimeout(tm); id = null; }
+    });
+    box.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") end(); });
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+    box.addEventListener("touchmove", (e) => { if (live && e.cancelable) e.preventDefault(); }, { passive: false });
+    box.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+}
+
+
+
+Object.getOwnPropertyNames(PurdySkyCard.prototype).filter((k) => /^_skLake/.test(k)).forEach((k) => {
+  PurdyWeatherCard.prototype[k] = PurdySkyCard.prototype[k];
+});
+function wxLakeCss() {
+  return (SK_STYLES.match(/(?:^|\})\s*(\.sk-lk(?:chart|refs|wrap|span|edges|x|y)[^{}]*\{[^{}]*)/gm) || []).map((r) => r.replace(/^\s*\}/, "") + "}").join("\n");
+}
+
+const WX_CSS = `
+  :host { ${PC_TOKENS} }
+  :host { display: block; --wx-hero: 104px; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Roboto", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  .w { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; color: var(--tx);
+       padding: calc(env(safe-area-inset-top) + 12px) 16px calc(var(--house-b, 96px) + 20px) calc(var(--house-l, 0px) + 16px);
+       display: flex; flex-direction: column; gap: 12px; font-variant-numeric: tabular-nums; }
+  .light { --tx: #13233a; --dim: #50617a; --card: rgba(255,255,255,.82); --edge: rgba(19,35,58,.07); --fill: rgba(19,35,58,.07); --track: rgba(19,35,58,.12); --on: #1c6fe0; --wx-rain: #2f80ed; --warn: #b45f06; --sh: 0 1px 2px rgba(19,45,80,.06), 0 10px 26px rgba(19,45,80,.08); --night: rgba(30,50,110,.07); --solid: #fff; }
+  .dark { --tx: #f1f5fb; --dim: #a5b3c7; --card: rgba(28,38,56,.72); --edge: rgba(255,255,255,.07); --fill: rgba(255,255,255,.08); --track: rgba(255,255,255,.13); --on: #6fb0ff; --wx-rain: #5aa6ff; --warn: #ffb454; --sh: none; --night: rgba(0,0,0,.2); --solid: #1a2436; }
+  .w { --ps-cool: var(--wx-rain); --ps-track: var(--track); --ps-dim: var(--dim); --ps-text: var(--tx); --ps-warn: var(--warn); --sk-card: var(--solid); --sk-card2: var(--fill); --sk-shadow: none; --ps-font: inherit; }
+
+  .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(180deg, var(--a), var(--b) 46%, var(--c)); }
+  .light.is-day { --a: #8fc7f7; --b: #d3e9fb; --c: #eef3f8; }
+  .light.is-night { --a: #a9b6e6; --b: #d5dcf3; --c: #eef1f8; }
+  .light.k-cloud, .light.k-fog { --a: #b3c4d6; --b: #dbe4ec; --c: #eff3f7; }
+  .light.k-rain, .light.k-drizzle, .light.k-storm { --a: #93abc4; --b: #cbd8e5; --c: #ebf0f5; }
+  .light.k-snow { --a: #c6d8ea; --b: #e6eef6; --c: #f4f7fa; }
+  .dark.is-day { --a: #1d4e80; --b: #17324f; --c: #0f1826; }
+  .dark.is-night { --a: #17204a; --b: #111a35; --c: #0b111f; }
+  .dark.k-cloud, .dark.k-fog { --a: #2b3a4d; --b: #1b2635; --c: #0e1520; }
+  .dark.k-rain, .dark.k-drizzle, .dark.k-storm { --a: #22364c; --b: #162334; --c: #0c1420; }
+  .dark.k-snow { --a: #34475d; --b: #202d3e; --c: #101824; }
+  .sky i { position: absolute; }
+  .st { width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: .7; animation: tw 5s ease-in-out var(--d) infinite; }
+  .light .st { opacity: .8; }
+  .dr { top: -8%; width: 1.5px; height: 46px; background: linear-gradient(transparent, currentColor); color: #7fb2e8; opacity: .4; transform: rotate(9deg); animation: fall var(--u) linear var(--d) infinite; }
+  .fl { top: -3%; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .8; animation: drift calc(var(--u) * 11) linear calc(var(--d) * -4) infinite; }
+  @keyframes tw { 50% { opacity: .15; } }
+  @keyframes fall { to { transform: rotate(9deg) translateY(112vh); } }
+  @keyframes drift { to { transform: translate(40px, 106vh); } }
+
+  .wg { width: 28px; height: 28px; overflow: visible; flex: none; }
+  .wg-sun circle { fill: #ffb52e; } .wg-sun path { stroke: #ffb52e; stroke-width: 4; stroke-linecap: round; }
+  .wg-moon { fill: #f3cf6b; } .light .wg-moon { fill: #7e8fd6; }
+  .wg-cl { fill: #fff; } .wg-cl.bk { fill: #cfdae8; } .wg-cl.dk { fill: #d8e2ee; }
+  .light .wg-cl { fill: #8da2bb; } .light .wg-cl.bk { fill: #b6c5d6; } .light .wg-cl.dk { fill: #7289a5; }
+  .wg-rain path { stroke: var(--wx-rain); stroke-width: 4.500; stroke-linecap: round; }
+  .wg-fog path { stroke: var(--dim); stroke-width: 4; stroke-linecap: round; }
+  .wg-snow circle { fill: #7cc4f5; } .wg-bolt { fill: #ffb52e; }
+  .wa { width: 32px; height: 32px; flex: none; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .card { background: var(--card); border: 1px solid var(--edge); border-radius: 24px; box-shadow: var(--sh); padding: 14px; min-width: 0; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .sk { animation: tw 1.8s infinite; }
+  .gone { display: flex; justify-content: space-between; align-items: center; font-size: var(--pc-fs-xl); } .gone button { color: var(--on); font-weight: 700; padding: 10px; }
+
+  .plc { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; flex: none; }
+  .plc::-webkit-scrollbar { display: none; }
+  .plc button { height: 38px; padding: 0 15px; border-radius: var(--pc-r-pill); font-size: var(--pc-fs-lg); font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 5px; color: var(--tx); position: relative; }
+  .plc button::after { content: ""; position: absolute; inset: -4px 0; }
+  .plc button[aria-selected=true] { background: var(--card); border: 1px solid var(--edge); box-shadow: var(--sh); font-weight: 700; }
+  .plc .ic { width: 16px; height: 16px; } .plc .add { padding: 0 11px; margin-left: auto; } .plc .add .ic { width: 20px; height: 20px; }
+
+  .hero { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 6px 4px; }
+  .big { font-size: var(--wx-hero); line-height: .9; font-weight: 700; letter-spacing: -.055em; display: block; margin-left: -4px; }
+  .big sup { font-size: .42em; vertical-align: top; position: relative; top: .08em; font-weight: 600; letter-spacing: 0; }
+  .hs { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: var(--pc-fs-xl); margin-top: 8px; } .hs span { font-size: var(--pc-fs-lg); color: var(--dim); font-weight: 600; }
+  .hs .old { color: var(--warn); }
+  .hh { display: flex; gap: 4px; align-items: center; font-size: var(--pc-fs-lg); font-weight: 700; margin-top: 4px; } .hh i { font-style: normal; font-size: var(--pc-fs-xs); } .hh i + i, .hh i:nth-of-type(2) { margin-left: 8px; }
+  .hg { width: 142px; height: 142px; filter: drop-shadow(0 12px 20px rgba(20,50,90,.18)); }
+  .hp { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .pill { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px 0 10px; border-radius: var(--pc-r-pill); background: var(--card); border: 1px solid var(--edge); font-size: var(--pc-fs-lg); white-space: nowrap; }
+  .pill span { font-weight: 700; color: var(--wx-rain); }
+  .alrt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; border-radius: 18px; background: #ffb52e; color: #3a2400; font-size: var(--pc-fs-lg); width: 100%; } .alrt span { margin-left: auto; font-weight: 600; white-space: nowrap; }
+
+  .seg { display: flex; background: var(--fill); border-radius: 13px; padding: 3px; margin-bottom: 10px; }
+  .seg button { flex: 1 1 auto; text-align: center; height: 34px; border-radius: 10px; font-size: var(--pc-fs-md); font-weight: 600; color: var(--dim); position: relative; }
+  .seg button::after { content: ""; position: absolute; inset: -7px 0; }
+  .seg button[aria-selected=true] { background: var(--solid); color: var(--tx); font-weight: 700; box-shadow: 0 1px 4px rgba(10,30,60,.16); }
+  .dark .seg button[aria-selected=true] { background: rgba(255,255,255,.16); box-shadow: none; }
+
+  .pl { position: relative; user-select: none; -webkit-user-select: none; }
+  .pg { position: relative; height: 30px; } .pg i { position: absolute; transform: translateX(-50%); } .pg .wg { width: 26px; height: 26px; } .pg .ar { width: 18px; height: 18px; margin-top: 5px; fill: var(--dim); }
+  .pb { position: relative; height: var(--ph); touch-action: pan-y; cursor: crosshair; margin: 14px 0 6px; }
+  .pb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pb path { vector-effect: non-scaling-stroke; } .pb .ln, .pb .md { fill: none; } .pb .ln { stroke-width: 3.500; stroke-linejoin: round; stroke-linecap: round; }
+  .pb .bd { opacity: .28; } .pb .nt { fill: var(--night); } .pb .md { stroke: var(--track); stroke-width: 1; stroke-dasharray: 2 4; }
+  .pb .rb { fill: var(--wx-rain); } .pb .sb { fill: #8fd0ff; } .light .pb .sb { fill: #62b4ee; }
+  .pb .wd { stroke: #17a398; } .pb .gs { fill: #17a398; opacity: .22; } .pb .hu { stroke: #4d8ff0; } .pb .hf { fill: #4d8ff0; opacity: .16; }
+  .tg { position: absolute; transform: translate(-50%, -100%); font-size: var(--pc-fs-lg); font-weight: 700; line-height: 1.1; pointer-events: none; white-space: nowrap; } .tg.dn { transform: translate(-50%, 0); color: var(--dim); } .tg small { font-size: var(--pc-fs-xs); }
+  .none { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--pc-fs-xl); font-weight: 700; color: var(--dim); }
+  .cr { position: absolute; top: -4px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tx); opacity: .6; pointer-events: none; }
+  .pa { position: relative; height: 16px; } .pa i { position: absolute; transform: translateX(-50%); font-style: normal; font-size: var(--pc-fs-sm); font-weight: 600; color: var(--dim); white-space: nowrap; } .pa .d { color: var(--tx); font-weight: 700; }
+  .rd { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: baseline; padding: 8px 14px; border-radius: var(--pc-r-pill); background: var(--tx); color: var(--solid); font-size: var(--pc-fs-md); font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 3; } .rd b { font-size: var(--pc-fs-xl); } .rd[hidden], .cr[hidden] { display: none; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tl { display: grid; grid-template-rows: 74px auto auto; justify-items: center; align-content: center; gap: 1px; padding: 12px 8px; text-align: center; width: 100%; }
+  .tl .tn { display: flex; align-items: baseline; gap: 3px; margin-top: 4px; } .tn b { font-size: 28px; letter-spacing: -.03em; line-height: 1.1; } .tn small { font-size: var(--pc-fs-md); font-weight: 600; color: var(--dim); }
+  .tk { font-size: var(--pc-fs-md); font-weight: 600; color: var(--dim); white-space: nowrap; }
+  .dg { width: 78px; height: 78px; } .dg circle, .dg path { fill: none; } .dg .tr { stroke: var(--track); } .dg .tr, .dg .vl { stroke-width: 10; stroke-linecap: round; transform: rotate(135deg); transform-origin: 50px 52px; }
+  .cmp .tck path { stroke: var(--dim); stroke-width: 2; opacity: .55; } .cmp text { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--dim); } .cmp .ndl { fill: #17a398; } .cmp .tl2 { stroke: #17a398; stroke-width: 5; stroke-linecap: round; }
+  .dg .tr2 { fill: var(--track); } .hw { fill: #4d8ff0; }
+  .dg .arc { stroke: var(--track); stroke-width: 5; stroke-dasharray: 1 9; stroke-linecap: round; } .dg .hz { stroke: var(--track); stroke-width: 3; stroke-linecap: round; } .dg .sd { fill: #ffb52e; } .dg .mb { fill: var(--track); } .dg .ml { fill: #f3cf6b; } .light .dg .ml { fill: #7e8fd6; }
+  .rn { display: flex; align-items: flex-end; gap: 3px; height: 58px; width: 100%; max-width: 150px; align-self: end; padding: 0 6px; } .rn i { flex: 1; border-radius: 3px; background: var(--wx-rain); min-height: 3px; } .rn i.f { opacity: .38; } .rn i.na { height: 3px; background: repeating-linear-gradient(90deg, var(--dim) 0 2px, transparent 2px 4px); } .rn u { width: 1.500px; height: 100%; background: var(--dim); opacity: .5; margin: 0 2px; }
+
+  .rows { padding: 6px 14px; display: flex; flex-direction: column; }
+  .dy { display: grid; grid-template-columns: 46px 30px 44px 30px 1fr 32px; align-items: center; gap: 6px; min-height: 48px; font-size: var(--pc-fs-lg); width: 100%; }
+  .dy + .dy, .dm + .dy { border-top: 1px solid var(--edge); }
+  .dy em { font-style: normal; font-weight: 700; color: var(--wx-rain); font-size: var(--pc-fs-md); } .dy em.sn { color: #4aa6e0; } .dy > span { text-align: right; font-weight: 600; color: var(--dim); } .dy .h { color: var(--tx); font-weight: 700; }
+  .br { position: relative; height: 8px; border-radius: 4px; background: var(--fill); } .br i { position: absolute; top: 0; bottom: 0; border-radius: 4px; min-width: 8px; } .br .sp { opacity: .32; top: 1.500px; bottom: 1.500px; }
+  .p-days .dy { min-height: 58px; } .p-days .dy .wg { width: 32px; height: 32px; }
+  .dm { padding: 4px 0 14px; } .dm .hrs { background: none; border: 0; box-shadow: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .dts { margin-top: 14px; display: grid; gap: 4px; } .dt { display: grid; grid-template-columns: 40px 1fr 52px; align-items: center; gap: 8px; height: 30px; font-size: var(--pc-fs-md); } .dt > span { color: var(--dim); font-weight: 600; } .dt b { text-align: right; font-size: var(--pc-fs-lg); }
+  .dt em { position: relative; height: 4px; border-radius: 2px; background: var(--track); } .dt em i { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.500px; border-radius: 50%; opacity: .75; border: 2px solid var(--solid); } .dt em u { position: absolute; top: 50%; width: 4px; height: 24px; margin: -12px -2px; border-radius: 2px; background: var(--tx); }
+  .dk { font-size: var(--pc-fs-sm); color: var(--dim); font-weight: 600; }
+  .ds { display: flex; gap: 22px; margin-top: 12px; flex-wrap: wrap; } .ds span { display: grid; } .ds i { font-style: normal; color: var(--dim); font-size: var(--pc-fs-sm); font-weight: 600; } .ds b { font-size: var(--pc-fs-lg); }
+
+  .lkh { font-size: 28px; letter-spacing: -.03em; padding: 4px 4px 0; line-height: 1.2; }
+  .lv { display: flex; align-items: center; gap: 18px; } .post { width: 54px; height: 156px; flex: none; } .post .pt { fill: var(--track); } .post .pw { fill: var(--wx-rain); } .post .pf { stroke: var(--tx); stroke-width: 2.500; stroke-dasharray: 5 4; fill: none; }
+  .lo { display: grid; } .lb { font-size: 62px; letter-spacing: -.05em; line-height: 1; } .lb small { font-size: var(--pc-fs-xl); letter-spacing: 0; margin-left: 5px; color: var(--dim); } .lo span { font-size: var(--pc-fs-lg); font-weight: 600; color: var(--dim); margin-top: 4px; }
+  .lt em { font-style: normal; font-size: var(--pc-fs-lg); font-weight: 700; color: var(--wx-rain); display: block; margin-top: 8px; }
+  .lkw { display: flex; align-items: center; gap: 12px; } .lkw .t { font-size: 40px; letter-spacing: -.04em; line-height: 1; } .g56 { width: 52px; height: 52px; } .lwr { display: grid; margin-left: auto; text-align: right; font-size: var(--pc-fs-lg); } .lwr span { font-weight: 600; color: var(--dim); font-size: var(--pc-fs-md); }
+  .lkp { position: relative; } .sk-lkwrap { position: relative; touch-action: pan-y; cursor: crosshair; }
+  .ps-cross { position: absolute; width: 2px; pointer-events: none; } .ps-cross[hidden] { display: none; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(5,12,24,.45); z-index: 95; }
+  .sheet { position: fixed; z-index: 96; left: 0; right: 0; bottom: 0; max-height: 82vh; overflow: auto; background: var(--solid); border-radius: 28px 28px 0 0; padding: 18px 18px calc(var(--house-b, 96px) + 30px); }
+  .tab .sheet, .desk .sheet { left: 50%; right: auto; bottom: auto; top: 12vh; transform: translateX(-50%); width: 480px; border-radius: 28px; padding-bottom: 20px; }
+  .shh { display: flex; justify-content: space-between; align-items: center; font-size: var(--pc-fs-2xl); margin-bottom: 12px; } .shh button, .pr button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+  .sheet input { width: 100%; height: 50px; border-radius: 15px; border: 1px solid var(--edge); background: var(--fill); color: inherit; padding: 0 16px; font: 600 16px inherit; font-family: inherit; }
+  .pr { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; font-size: var(--pc-fs-lg); border-bottom: 1px solid var(--edge); } .pr span { color: var(--dim); font-weight: 600; } .pr > :last-child:not(span):not(b) { margin-left: auto; } .pr > .ic { margin-right: 12px; }
+  .txt { white-space: pre-wrap; font-size: var(--pc-fs-lg); line-height: 1.5; }
+
+  .p-radar { height: 100vh; height: 100dvh; } .p-radar .plc { position: relative; z-index: 3; }
+  .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #d5dde3; } .dark .map { background: #0e1116; } .map.drag { cursor: grabbing; }
+  .map .ti { filter: saturate(.3) contrast(.7) brightness(1.18); } .dark .map .ti { filter: invert(1) grayscale(1) contrast(.62) brightness(.72); }
+  .map .ti, .map .ra { position: absolute; max-width: none; pointer-events: none; user-select: none; } .map .ra { opacity: 0; transition: none; } .map .ra.on { opacity: .82; }
+  .map .pinp { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--on); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); z-index: 2; pointer-events: none; }
+  .p-radar .plc button { background: var(--solid); box-shadow: 0 2px 10px rgba(10,25,45,.2); } .p-radar .plc button[aria-selected=true] { background: var(--on); color: var(--solid); } .p-radar .plc { justify-content: flex-start; } .p-radar .plc .add { margin-left: 0; }
+  .zm { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 70px); display: grid; border-radius: 16px; background: var(--solid); box-shadow: 0 2px 12px rgba(10,25,45,.22); z-index: 3; } .zm button { width: 46px; height: 46px; display: grid; place-items: center; }
+  .rb2 { position: absolute; left: calc(var(--house-l, 0px) + 16px); right: 16px; bottom: calc(var(--house-b, 96px) + 26px); z-index: 3; background: var(--solid); border-radius: 22px; box-shadow: 0 4px 20px rgba(10,25,45,.24); padding: 10px 16px 12px 10px; display: grid; grid-template-columns: 50px 1fr auto; align-items: center; gap: 10px; }
+  .desk .rb2, .tab .rb2 { left: 50%; right: auto; width: 560px; margin-left: calc(var(--house-l, 0px) / 2); transform: translateX(-50%); }
+  .rb2 .go { width: 50px; height: 50px; border-radius: 50%; background: var(--on); color: var(--solid); display: grid; place-items: center; } .rb2 .go .ic { width: 24px; height: 24px; } .rb2 b { font-size: var(--pc-fs-xl); min-width: 82px; text-align: right; }
+  .rb2 input { width: 100%; height: 34px; accent-color: var(--on); margin: 0; } .lg { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #04e9e7, #0300f4, #02fd02, #008e00, #fdf802, #e5bc00, #fd0000, #bc0000, #f800fd); }
+  .att { position: absolute; right: 10px; bottom: calc(var(--house-b, 96px) + 6px); z-index: 3; font-size: var(--pc-fs-micro); color: var(--tx); background: color-mix(in srgb, var(--solid) 75%, transparent); padding: 2px 7px; border-radius: 6px; } .att a { color: inherit; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+  .tab .hero { grid-template-columns: 1fr auto; }
+  .desk { padding-top: 16px; padding-right: 24px; padding-bottom: 24px; padding-left: calc(var(--house-l, 0px) + 24px); gap: 16px; }
+  .desk .plc { margin: 0; padding: 2px 0; }
+  .g3 { display: grid; grid-template-columns: minmax(270px, 23fr) minmax(0, 46fr) minmax(320px, 31fr); gap: 16px; flex: 1; min-height: 0; }
+  .g3 > div, .gl > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .g3 .hero { grid-template-columns: 1fr; flex: 1; align-content: space-between; } .g3 .hg { width: min(100%, 230px); height: auto; justify-self: center; } .g3 .hp { flex-direction: column; align-items: stretch; } .g3 { --wx-hero: 132px; } .desk .pill { height: 56px; }
+  .g3 .tiles { grid-template-columns: repeat(3, 1fr); flex: 1; gap: 16px; } .g3 .c3 .rows, .gl .c3 .rows { flex: 1; } .g3 .c3 .dy, .gl .c3 .dy { flex: 1; }
+  .gd { display: grid; grid-template-columns: minmax(360px, 5fr) 8fr; gap: 16px; flex: 1; } .gd .dy { flex: 1; } .gd .dy[aria-current] { background: var(--fill); border-radius: 14px; margin: 0 -8px; padding: 0 8px; width: calc(100% + 16px); border-color: transparent; }
+  .day { padding: 20px 24px; display: flex; flex-direction: column; } .dh { display: flex; align-items: center; justify-content: space-between; font-size: 28px; letter-spacing: -.02em; margin-bottom: 14px; } .g44 { width: 52px; height: 52px; } .day .dm { flex: 1; display: flex; flex-direction: column; justify-content: space-between; } .day .dts { gap: 10px; }
+  .gl { display: grid; grid-template-columns: minmax(270px, 23fr) minmax(0, 46fr) minmax(320px, 31fr); gap: 16px; flex: 1; } .gl .lev { flex: 1; display: grid; align-content: center; } .gl .post { height: 330px; width: 100px; } .gl .lkc { flex: 1; } .also .tl { grid-template-rows: auto auto; } .also { display: grid; gap: 16px; } .gl .lkw { flex-wrap: wrap; } .gl .lwr { margin: 0; text-align: left; width: 100%; }
+  @media (prefers-reduced-motion: reduce) { .sky i { animation: none; } }
+`;
+
+
+
+
+
+
+
+
+
+const WX_NWS_WMS = "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&version=1.3.0&request=GetMap&layers=conus_bref_qcd&styles=&format=image/png&transparent=true&crs=EPSG:3857";
+const WX_FRAMES = 13;
+const WX_R = 20037508.342789;
+const wxMx = (lon, z) => ((lon + 180) / 360) * 256 * 2 ** z;
+const wxMy = (lat, z) => { const s = Math.sin((lat * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+const wxLatLon = (x, y, z) => { const n = 256 * 2 ** z, a = Math.PI * (1 - (2 * y) / n); return [(Math.atan(Math.sinh(a)) * 180) / Math.PI, (x / n) * 360 - 180]; };
+
+Object.assign(PurdyWeatherCard.prototype, {
+  _pRadar() {
+    return `<div class="map" aria-label="Radar map"></div>
+      <div class="zm"><button type="button" data-z="1" aria-label="Zoom in">${wxIco("plus")}</button><button type="button" data-z="-1" aria-label="Zoom out">${wxIco("minus")}</button><button type="button" data-z="0" aria-label="Back to the place">${wxIco("pin")}</button></div>
+      <div class="rb2"><button type="button" class="go" aria-label="Play">${wxIco("play")}</button><input type="range" min="0" max="${WX_FRAMES - 1}" value="${WX_FRAMES - 1}" aria-label="Time"><b></b><i class="lg"></i></div>
+      <span class="att">USGS · NWS</span>`;
+  },
+
+  _radar(F) {
+    const R = this.shadowRoot, box = R.querySelector(".map");
+    if (!box) return;
+    const M = (this._map = { box, z: this._mz || 7, lat: F.p.lat, lon: F.p.lon, p: F.p, dx: 0, dy: 0, f: WX_FRAMES - 1, dark: this._dark(), imgs: [] });
+    const end = Math.floor((Date.now() - 4 * 60000) / 600000) * 600000;
+    M.times = Array.from({ length: WX_FRAMES }, (_, i) => end - (WX_FRAMES - 1 - i) * 600000);
+    this._mapDraw();
+    const zoom = (d) => { M.z = d ? Math.max(4, Math.min(10, M.z + d)) : 7; if (!d) { M.lat = M.p.lat; M.lon = M.p.lon; } this._mz = M.z; this._mapDraw(); };
+    R.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => zoom(Number(b.dataset.z))));
+    R.querySelector(".rb2 .go").addEventListener("click", () => (M.timer ? this._pause() : this._play()));
+    R.querySelector(".rb2 input").addEventListener("input", (e) => { this._pause(); this._frame(Number(e.target.value)); });
+    const pts = new Map();
+    let gap = 0;
+    const settle = () => {
+      const cx = wxMx(M.lon, M.z) - M.dx, cy = wxMy(M.lat, M.z) - M.dy;
+      [M.lat, M.lon] = wxLatLon(cx, cy, M.z);
+      this._mapDraw();
+    };
+    box.addEventListener("pointerdown", (e) => { if (!pts.size) follow(1); pts.set(e.pointerId, [e.clientX, e.clientY]); box.classList.add("drag"); gap = 0; });
+    const move = (e) => {
+      const o = pts.get(e.pointerId);
+      if (!o) return;
+      const n = [e.clientX, e.clientY];
+      pts.set(e.pointerId, n);
+      if (pts.size === 1) { M.dx += n[0] - o[0]; M.dy += n[1] - o[1]; this._mapMove(1); }
+      else {
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (!gap) gap = d;
+        this._mapMove(M.scale = d / gap);
+      }
+    };
+    const up = (e) => {
+      if (!pts.delete(e.pointerId) || pts.size) return;
+      follow(0);
+      box.classList.remove("drag");
+      const s = M.scale || 1;
+      M.scale = 1;
+      if (M.dx || M.dy) settle();
+      if (s > 1.35) zoom(s > 2.8 ? 2 : 1); else if (s < 0.74) zoom(s < 0.36 ? -2 : -1); else if (s !== 1) this._mapMove(1);
+    };
+    
+    const follow = (on) => [["pointermove", move], ["pointerup", up], ["pointercancel", up]].forEach(([k, f]) => window[on ? "addEventListener" : "removeEventListener"](k, f));
+    let wt = 0;
+    box.addEventListener("wheel", (e) => { e.preventDefault(); if (Date.now() - wt < 260 || Math.abs(e.deltaY) < 4) return; wt = Date.now(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  },
+
+  _mapMove(s) {
+    const M = this._map;
+    M.box.firstElementChild.style.transform = `translate(${M.dx}px,${M.dy}px) scale(${s || 1})`;
+  },
+
+  _mapDraw() {
+    const M = this._map, r = M.box.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height), n = 2 ** M.z;
+    if (!w || !h) return;
+    M.dx = M.dy = 0;
+    const pl = parseFloat(getComputedStyle(this.shadowRoot.querySelector(".w")).paddingLeft) - 16;
+    const x0 = wxMx(M.lon, M.z) - (w + Math.max(0, pl)) / 2, y0 = wxMy(M.lat, M.z) - h / 2;
+    let t = "";
+    for (let x = Math.floor(x0 / 256); x * 256 < x0 + w; x += 1) for (let y = Math.max(0, Math.floor(y0 / 256)); y * 256 < y0 + h && y < n; y += 1) t += `<img class="ti" alt="" draggable="false" src="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${M.z}/${y}/${((x % n) + n) % n}"@2x" : ""}.png" style="left:${(x * 256 - x0).toFixed(1)}px;top:${(y * 256 - y0).toFixed(1)}px;width:256px;height:256px">`;
+    const m = (WX_R * 2) / (256 * n), bb = [x0 * m - WX_R, WX_R - (y0 + h) * m, (x0 + w) * m - WX_R, WX_R - y0 * m].map((v) => v.toFixed(0)).join(",");
+    const url = (ms) => `${WX_NWS_WMS}&width=${w}&height=${h}&bbox=${bb}&time=${new Date(ms).toISOString().slice(0, 19)}Z`;
+    M.box.innerHTML = `<div style="position:absolute;inset:0;transform-origin:${w / 2}px ${h / 2}px">${t}${M.times.map((ms) => `<img class="ra" alt="" draggable="false" data-src="${url(ms)}" style="inset:0;width:${w}px;height:${h}px">`).join("")}<b class="pinp" style="left:${(wxMx(M.p.lon, M.z) - x0).toFixed(1)}px;top:${(wxMy(M.p.lat, M.z) - y0).toFixed(1)}px"></b></div>`;
+    M.imgs = [...M.box.querySelectorAll(".ra")];
+    this._frame(M.f);
+    if (M.timer) this._fill();
+  },
+
+  _need(i) { const g = this._map.imgs[i]; if (g && !g.src) { g.onload = () => { g._ok = true; if (this._map.f === i) this._frame(i); }; g.onerror = () => { g._bad = true; }; g.src = g.dataset.src; } return g; },
+  _fill() { for (let i = 0; i < WX_FRAMES; i += 1) this._need(i); },
+
+  _frame(i) {
+    const M = this._map, g = this._need(i), R = this.shadowRoot;
+    M.f = i;
+    if (!g) return;
+    if (g._ok) M.imgs.forEach((x, k) => x.classList.toggle("on", k === i));
+    const s = R.querySelector(".rb2 input"), b = R.querySelector(".rb2 b");
+    s.value = i;
+    b.textContent = new Date(M.times[i]).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  },
+
+  _play() {
+    const M = this._map, b = this.shadowRoot.querySelector(".rb2 .go");
+    this._fill();
+    b.innerHTML = wxIco("pause"); b.setAttribute("aria-label", "Pause");
+    let hold = 0;
+    M.timer = setInterval(() => {
+      if (hold > 0) { hold -= 1; return; }
+      let n = (M.f + 1) % WX_FRAMES, k = 0;
+      while (M.imgs[n] && M.imgs[n]._bad && k < WX_FRAMES) { n = (n + 1) % WX_FRAMES; k += 1; }
+      if (!M.imgs[n] || !M.imgs[n]._ok) return;
+      this._frame(n);
+      if (n === WX_FRAMES - 1) hold = 3;
+    }, 380);
+  },
+  _pause() {
+    const M = this._map;
+    if (!M || !M.timer) return;
+    clearInterval(M.timer); M.timer = null;
+    const b = this.shadowRoot && this.shadowRoot.querySelector(".rb2 .go");
+    if (b) { b.innerHTML = wxIco("play"); b.setAttribute("aria-label", "Play"); }
+  },
+  _stopRadar() { this._pause(); this._map = null; },
+});
 pcDefine("climate-panel-card", ClimatePanelCard);
 pcDefine("sleep-panel-card", SleepPanelCard);
 pcDefine("purdy-header-card", PurdyHeaderCard);
@@ -40810,6 +41964,7 @@ pcDefine("purdy-desk2-card", PurdyDesk2Card);
 pcDefine("purdy-sky-card", PurdySkyCard);
 pcDefine("purdy-pad-card", PurdyPadCard);
 pcDefine("purdy-next-card", PurdyNextCard);
+pcDefine("purdy-weather-card", PurdyWeatherCard);
 
 window.customCards = window.customCards || [];
 window.customCards.push(
@@ -40841,7 +41996,8 @@ window.customCards.push(
   { type: "purdy-desk2-card", name: "Purdy Desk 2 Card", description: "The desktop as a subclass of the shell: a rail, a one-line header, a stage of columns (Joel, Climate, Weather, Now playing / Ahead / House) and a right-hand drawer hosting the phone's own sheets. Same config as the shell plus stage:.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" },
   { type: "purdy-sky-card", name: "Purdy Skylight Card", description: "The phone as five tabs (Home, Joel, Climate, Media, House) on a light-first ground with a sky header that folds into the bar as you scroll. A subclass of the shell: same config, every section and sheet inherited.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" },
   { type: "purdy-pad-card", name: "Purdy Kitchen iPad Card", description: "An always-on iPad face over Skylight: a big clock on the sky, three cards that change with the time of day, a black screen at night and on nanny days, and Skylight's own tabs, sheets and apps one tap away. from: reads the Skylight config off another dashboard.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" },
-  { type: "purdy-next-card", name: "Purdy Skylight Next Card", description: "Skylight redrawn: one strip for what needs you, one graphic and one number per card. Same config; from: reads it off another dashboard.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" }
+  { type: "purdy-next-card", name: "Purdy Skylight Next Card", description: "Skylight redrawn: one strip for what needs you, one graphic and one number per card. Same config; from: reads it off another dashboard.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" },
+  { type: "purdy-weather-card", name: "Purdy Weather Card", description: "A whole weather app: seven forecasts averaged with their disagreement drawn, a radar, your own thermometer, places, and the lake.", preview: false, documentationURL: "https://github.com/mbwp1234/purdy-cards" }
 );
 
 console.info(

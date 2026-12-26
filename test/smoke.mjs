@@ -13153,6 +13153,35 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('no zero is invented for a missing reading', !/\?\? 0\)/.test(p1 + p3));
   check('five glyphs, no gas beside the garage card', !/_nxGlyph\(\{[^}]*Gas/.test(p1));
   check('with nothing to raise, the desk still has a door to the log', /const bell = strip \? "" : [\s\S]{0,140}data-sheet="notifications"/.test(p1));
+  { /* v1.146.0: the weather app */
+    const WX = defined['purdy-weather-card'];
+    check('weather: the card is registered', !!WX);
+    const wsrc = rd('89w-weather-data.js'), W = new Function(wsrc + ';return { wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
+    const T0 = 1800000000 - (1800000000 % 86400), hrs = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
+    const mk = (f) => hrs.map(f), wave = (i) => 40 + 10 * Math.sin(i / 24 * 2 * Math.PI);
+    const A = { utc_offset_seconds: 0, current: { temperature_2m: 41, weather_code: 3, is_day: 1 },
+      hourly: { time: hrs, temperature_2m: mk((_, i) => wave(i)), precipitation_probability: mk((_, i) => (i >= 30 && i < 33 ? 80 : 0)), weather_code: mk(() => 3) },
+      daily: { time: [T0, T0 + 86400], weather_code: [61, 61], sunrise: [], sunset: [] } };
+    const B = { hourly: { time: hrs } };
+    W.WX_MODELS.forEach((m, j) => { B.hourly[`temperature_2m_${m}`] = mk((_, i) => wave(i) + j); B.hourly[`precipitation_${m}`] = mk((_, i) => (i >= 30 && i < 33 ? 0.1 : 0)); });
+    const now = T0 * 1000 + 36e5, M = W.wxModel(A, B, null, now), L = W.WX_MODELS.length;
+    check('weather: the number is the average of the models', Math.abs(M.H[0].T - (wave(0) + (L - 1) / 2)) < 0.01);
+    check('weather: it counts only the sources that answered', M.sources === L && W.wxModel(A, null, null, now).sources < L);
+    const b2 = JSON.parse(JSON.stringify(B)); b2.hourly[`temperature_2m_${W.WX_MODELS[0]}`] = mk(() => null);
+    check('weather: a model with no answer is left out, not averaged in as nought', Math.abs(W.wxModel(A, b2, null, now).H[0].T - (wave(0) + L / 2)) < 0.01);
+    check('weather: a day with no rain does not wear a rain icon', M.days[0].kind === 'cloud' && M.days[1].kind === 'rain');
+    const r = W.wxRain(M, now);
+    check('weather: the next rain has its start and its total', r && r.from === T0 + 30 * 3600 && Math.abs(r.tot - 0.3) < 0.01 && !r.snowy && !r.on);
+    check('weather: dry is null, not nought', W.wxRain(W.wxModel(A, { hourly: { time: hrs } }, null, now), now) === null);
+    check('weather: no answer at all is no forecast', W.wxModel(null, B, null, now) === null && W.wxNum(null) === null && W.wxMean([]) === null);
+    const files = ['89w-weather-data.js', '89x-weather-draw.js', '89y-weather-card.js', '89yb-weather-styles.js', '89z-weather-radar.js'].map(rd).join('\n');
+    check('weather: no home, address or coordinates in the public source', !/192\.168|-7\d\.\d{2}|3[78]\.\d{2,}/.test(files));
+    check('weather: an ended warning is not drawn', new WX()._warns({ now: 1000, S: { raw: { alerts: [{ ends: new Date(500).toISOString() }, { ends: new Date(5000).toISOString() }] } } }).length === 1);
+    check('weather: a refused forecast is asked for again', /const A = sure\(/.test(files) && /const B = sure\(/.test(files) && /S\.re = setTimeout/.test(files));
+    check('weather: no zero is invented', !/\?\? 0\)/.test(files));
+    const wc = new WX(); let threw = false; try { wc.setConfig({}); } catch (e) { threw = true; }
+    check('weather: an empty config still draws', !threw);
+  }
   { /* v1.146.0: Home says what is happening now, and keeps everything it had */
     const p4 = rd('88s-next-home.js');
     const h = new NX(); h._hass = { states: {} }; h._config = {}; h._skHas = () => false;
@@ -13167,6 +13196,8 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     check('now: two things share the row', /--n:2/.test(h._nxNow()));
     check('home keeps the climate dial, schedule and hold', /_holdHtml/.test(p4) && /sk-hstrip/.test(p4) && /nx-rooms/.test(p4));
     check('the television bar and the bindings are CALLED', /this\._nxTvBar\(/.test(p4) && /this\._nxHomeBind\(\)/.test(p1) && /this\._nxLakeMark\(\)/.test(p1));
+    h._skApps = () => []; check('weather: with no app the temperature opens the sheet', h._nxWxDoor() === 'data-sheet="wx"');
+    h._skApps = () => [{ name: 'W', path: '/w', art: 'weather' }]; check('weather: with one it opens the app, on the right page', h._nxWxDoor('days') === 'data-sknav="/w#tab=days"');
     check('no zero is invented on the new Home', !/\?\? 0\)/.test(p4));
     check('the live card has none of the new Home', !SKY.prototype._nxNow && !PAD.prototype._nxTvBar);
   }

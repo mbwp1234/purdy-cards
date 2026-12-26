@@ -261,7 +261,8 @@ Object.assign(PurdySkyCard.prototype, {
     if (err) return `<div class="sk-empty">The history would not load — ${psEsc(err)}</div>`;
     const ser = this._skLakeSeries(rk);
     if (!ser) return `<div class="sk-lkchart wait" role="img" aria-label="Loading"></div>`;
-    const SW = 326, H = 150, P = 22, VH = H + 26;
+    /* The lake page has room for a larger drawing than the sheet. */
+    const SW = this._skLkW || 326, H = this._skLkH || 150, P = 22, VH = H + 26;
     const W = SW;
     const full = Number(c.full == null ? 795 : c.full);
     const normal = c.normal == null ? null : Number(c.normal);
@@ -316,7 +317,7 @@ Object.assign(PurdySkyCard.prototype, {
         const lbl = rk === "m" ? d.toLocaleDateString([], { month: "short", day: "numeric" }).toUpperCase()
           : rk === "y" ? d.toLocaleDateString([], { month: "short" }).toUpperCase() + (d.getMonth() === 0 ? ` ${d.getFullYear()}` : "")
           : String(d.getFullYear());
-        if (W - x > 44 && x - lastX >= 46) lastX = x, ticks.push(`<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P}" y2="${H}"/><text class="ax" x="${(x + 4).toFixed(1)}" y="${H + 18}">${psEsc(lbl)}</text>`);
+        if (W - x > 74 && x - lastX >= 46) lastX = x, ticks.push(`<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P}" y2="${H}"/><text class="ax" x="${(x + 4).toFixed(1)}" y="${H + 18}">${psEsc(lbl)}</text>`);
         if (rk === "m") d.setDate(d.getDate() + 7); else if (rk === "y") d.setMonth(d.getMonth() + 1); else d.setFullYear(d.getFullYear() + 1);
       }
     }
