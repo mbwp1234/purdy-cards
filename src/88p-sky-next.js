@@ -533,13 +533,33 @@ class PurdyNextCard extends PurdySkyCard {
     if (own) { rows.forEach((d, i) => { if (d.today) rows[i] = { ...d, lo: either(own.lo, d.lo), hi: either(own.hi, d.hi) }; }); vals.push(...[own.lo, own.hi].filter((v) => v != null)); }
     const lo = Math.min(...vals, live == null ? Infinity : live), hi = Math.max(...vals, live == null ? -Infinity : live), sp = Math.max(1, hi - lo);
     const X = (v) => skClamp((v - lo) / sp) * 100;
+    const sn = rowsIn ? null : this._nxSnow();
     return `<div class="nx-ledger">${rows.map((d) => {
       const pop = d.pop == null ? null : Math.round(d.pop);
-      const has = d.lo != null && d.hi != null;
-      return `<div class="nx-day${d.today ? " today" : ""}"><b>${psEsc(d.today ? "Today" : this._wxDow(d.ts, false))}</b>${d.condition ? `<ha-icon icon="${psEsc(pcWxIcon(d.condition))}"></ha-icon>` : `<span></span>`}
+      const has = d.lo != null && d.hi != null, ds = sn && sn.days.find((x) => new Date(x.t * 1000).toDateString() === new Date(d.ts).toDateString());
+      return `<div class="nx-day${d.today ? " today" : ""}"><b>${psEsc(d.today ? "Today" : this._wxDow(d.ts, false))}</b>${ds || d.condition ? `<ha-icon icon="${psEsc(ds ? "mdi:weather-snowy" : pcWxIcon(d.condition))}"></ha-icon>` : `<span></span>`}
           <span class="lo">${d.lo == null ? "—" : `${Math.round(d.lo)}°`}</span><span class="nx-lt${has ? "" : " none"}">${has ? `<i style="clip-path:inset(0 ${(100 - X(d.hi)).toFixed(1)}% 0 ${X(d.lo).toFixed(1)}% round 4px)"></i>` : ""}${d.today && live != null ? `<u style="left:${X(live).toFixed(1)}%"></u>` : ""}</span>
-          <span class="hi">${d.hi == null ? "—" : `${Math.round(d.hi)}°`}</span><span class="pop">${pop != null && pop >= 20 ? `${pop}%` : ""}</span></div>`;
+          <span class="hi">${d.hi == null ? "—" : `${Math.round(d.hi)}°`}</span><span class="pop${ds ? " snow" : ""}">${ds ? snIn(ds) : pop != null && pop >= 20 ? `${pop}%` : ""}</span></div>`;
     }).join("")}</div>`;
+  }
+
+  /* The snow odds the Weather app keeps (89v), asked for only while the weather
+     page is up. The page repaints when they arrive; no answer draws no snow. */
+  _nxSnow() {
+    const c = this._hass && this._hass.config;
+    if (!c || c.latitude == null || c.longitude == null || this._sheet !== "wx") return null;
+    const had = snHeld(c.latitude, c.longitude).d;
+    snGet(c.latitude, c.longitude).then((d) => { if ((d && d.at) !== (had && had.at) && this._sheet === "wx") this._render(); });
+    return had;
+  }
+
+  /* "Snow Sun 9p · 0–2″", for the line beside the temperature. */
+  _nxSnowSay() {
+    const d = this._nxSnow(), s = d && d.storm, now = Date.now();
+    if (!s || s.to * 1000 <= now) return "";
+    const hr = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").replace(/M$/i, "").toLowerCase();
+    const at = (t) => (new Date(t * 1000).toDateString() === new Date(now).toDateString() ? "" : `${this._wxDow(t * 1000, false)} `) + hr(t);
+    return `${s.from * 1000 <= now ? `Snow to ${at(s.to)}` : `Snow ${at(s.from)}`} · ${snIn(s)}`;
   }
 
   /* The dot at the left edge is NOW, so it sits on the reading in the headline, not on the hour's forecast. */
@@ -590,12 +610,12 @@ class PurdyNextCard extends PurdySkyCard {
       if (!isNaN(d.getTime())) fact(up ? "mdi:weather-sunset-down" : "mdi:weather-sunset-up", psEsc(skShortTime(d).replace(/\s*(am|pm)$/, "")), up ? "Sunset" : "Sunrise");
     }
     const lake = this._config.lake ? this._skLakeTile() : "";
-    const cond = st ? st.state : null, rain = this._nxRain();
+    const cond = st ? st.state : null, snow = this._nxSnowSay(), rain = snow || this._nxRain();
     return `<div class="ps-scrim" id="ps-scrim"></div>
       <div class="ps-sheet tall nx-wx">
         <div class="ps-sheeth"><span class="ps-lbl">Weather</span>${this._skSheetClose()}</div>
         <div class="sk-lt">
-          <div class="nx-wnow"><b>${live == null ? "—" : `${Math.round(live)}°`}</b><span><ha-icon icon="${psEsc(pcWxIcon(cond))}"></ha-icon>${psEsc(rain || pcWxText(cond) || "")}</span></div>
+          <div class="nx-wnow"><b>${live == null ? "—" : `${Math.round(live)}°`}</b><span><ha-icon icon="${psEsc(snow ? "mdi:weather-snowy" : pcWxIcon(cond))}"></ha-icon>${psEsc(rain || pcWxText(cond) || "")}</span></div>
           <div class="sk-ltc nx-hrs">${this._skWxHours()}</div>
           <div class="sk-ltc"><div class="sk-seg sm sk-ltseg nx-seg" role="tablist">
             <button type="button" role="tab" data-wxrail="forecast" aria-selected="${rail === "forecast"}">Next 7 days</button>

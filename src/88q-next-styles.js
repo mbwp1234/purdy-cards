@@ -2,8 +2,8 @@
    wins. Everything sits under :host([data-nx]) only where it must outrank a
    tier or theme rule. No backticks in here. */
 const NX_STYLES = `
-      :host { --nx-line: #2a3344; --nx-dim: #93A0B4; --nx-al: #FFB547; --nx-albg: #2b2317; --nx-bad: #FF8A80; --nx-badbg: #35191c; --nx-rain: #6CC0FF; --nx-solid: #EDF1F7; --nx-onsolid: #0A0E17; }
-      :host([data-sk-theme="light"]) { --nx-line: #dfe4ec; --nx-dim: #5B6577; --nx-al: #8a4f00; --nx-albg: #ffecc9; --nx-bad: #a3161f; --nx-badbg: #ffdfe0; --nx-rain: #1d6fc4; --nx-solid: #111827; --nx-onsolid: #ffffff; }
+      :host { --nx-line: #2a3344; --nx-dim: #93A0B4; --nx-al: #FFB547; --nx-albg: #2b2317; --nx-bad: #FF8A80; --nx-badbg: #35191c; --nx-rain: #6CC0FF; --nx-snow: #8fd0ff; --nx-solid: #EDF1F7; --nx-onsolid: #0A0E17; }
+      :host([data-sk-theme="light"]) { --nx-line: #dfe4ec; --nx-dim: #5B6577; --nx-al: #8a4f00; --nx-albg: #ffecc9; --nx-bad: #a3161f; --nx-badbg: #ffdfe0; --nx-rain: #1d6fc4; --nx-snow: #1f78b0; --nx-solid: #111827; --nx-onsolid: #ffffff; }
 
       /* surfaces: flat, no hairlines, one radius */
       :host([data-nx]) .sk-card { border: 0; border-radius: 24px; box-shadow: none; }
@@ -151,7 +151,7 @@ const NX_STYLES = `
       .nx-day { display: grid; grid-template-columns: 52px 26px 34px minmax(0, 1fr) 36px 38px; align-items: center; gap: 8px; min-height: 46px; font-size: var(--pc-fs-lg); font-variant-numeric: tabular-nums; }
       .nx-day + .nx-day { box-shadow: inset 0 1px 0 var(--nx-line); }
       .nx-day > b { font-weight: 600; } .nx-day ha-icon { --mdc-icon-size: 22px; color: var(--sk-ink); }
-      .nx-day .lo { color: var(--nx-dim); text-align: right; } .nx-day .hi { font-weight: 700; } .nx-day .pop { color: var(--nx-rain); font-size: var(--pc-fs-md); font-weight: 700; text-align: right; }
+      .nx-day .lo { color: var(--nx-dim); text-align: right; } .nx-day .hi { font-weight: 700; } .nx-day .pop { color: var(--nx-rain); font-size: var(--pc-fs-md); font-weight: 700; text-align: right; white-space: nowrap; } .nx-day .pop.snow { color: var(--nx-snow); }
       .nx-lt { position: relative; height: 8px; border-radius: 4px; background: var(--nx-line); }
       .nx-lt i { position: absolute; inset: 0; background: linear-gradient(90deg, #46b6d6, #62c98a); }
       .nx-lt.none { background: repeating-linear-gradient(115deg, var(--nx-line) 0 3px, transparent 3px 7px); }
