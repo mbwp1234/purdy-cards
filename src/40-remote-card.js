@@ -1075,11 +1075,11 @@ class PurdyRemoteCard extends PcBaseCard {
         .pad .ok {
           position: absolute; inset: 0; display: flex; align-items: center;
           justify-content: center; font-size: var(--pc-fs-md); font-weight: 700;
-          letter-spacing: 0.18em; color: rgba(230, 236, 242, 0.38); pointer-events: none;
+          letter-spacing: 0.18em; color: color-mix(in srgb, var(--sk-ink, #e6ecf2) 38%, transparent); pointer-events: none;
         }
         /* The rim chevrons are the affordance that says the edges are keys, so
            they have to survive the shot rather than merely exist in the DOM. */
-        .pad .arw { position: absolute; color: rgba(230, 236, 242, 0.34); pointer-events: none; }
+        .pad .arw { position: absolute; color: color-mix(in srgb, var(--sk-ink, #e6ecf2) 34%, transparent); pointer-events: none; }
         .pad .arw ha-icon { --mdc-icon-size: 20px; display: block; }
         .pad .arw.u { top: 9px; left: 50%; transform: translateX(-50%); }
         .pad .arw.d { bottom: 9px; left: 50%; transform: translateX(-50%); }
@@ -1125,7 +1125,7 @@ class PurdyRemoteCard extends PcBaseCard {
         }
         .vlad i {
           display: block; width: 24px; height: 2px; border-radius: 1px;
-          background: rgba(230, 236, 242, 0.15);
+          background: color-mix(in srgb, var(--sk-ink, #e6ecf2) 15%, transparent);
         }
         .vlad i.on {
           background: var(--pc-cool);
@@ -1133,13 +1133,13 @@ class PurdyRemoteCard extends PcBaseCard {
         }
         /* Muted keeps the level — you want to know what you are coming back to —
            and drops the glow, so it reads as silenced rather than as zero. */
-        .vlad.mut i.on { background: rgba(230, 236, 242, 0.34); box-shadow: none; }
+        .vlad.mut i.on { background: color-mix(in srgb, var(--sk-ink, #e6ecf2) 34%, transparent); box-shadow: none; }
         /* No reading at all. Hollow, never a ladder of unlit rungs: an
            input_number is "unknown" until it is first written, and a level of 0
            would otherwise draw exactly the same picture. */
         .vlad.unset i {
           background: none; box-shadow: none;
-          border-top: 1px dashed rgba(230, 236, 242, 0.26);
+          border-top: 1px dashed color-mix(in srgb, var(--sk-ink, #e6ecf2) 26%, transparent);
         }
         .vlad.set { background: rgba(var(--pc-cool-rgb), 0.09); border-radius: var(--pc-r-sm); }
         /* The readout costs the rail no height: the rungs give back exactly
