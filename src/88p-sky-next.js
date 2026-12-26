@@ -152,6 +152,11 @@ class PurdyNextCard extends PurdySkyCard {
       out.push({ kind: "fault", i, bad: f.severity === "critical", icon: f.icon || "mdi:alert-circle-outline",
         word: word(s) || (/^\d+$/.test(f.tag || "") ? f.title : f.tag) || f.title || "Fault", title: String(f.title || f.short || "Needs you").replace(/^1 low batteries$/i, "Low battery"), sub: f.detail || "", entity: f.entity, key: f.key });
     });
+    /* A server fault opens the server. */
+    const srv = this._config.server && this._serverFaults ? this._serverFaults().map((f) => f.entity) : [];
+    out.forEach((o) => { if (o.entity && srv.indexOf(o.entity) >= 0) o.hg = "server"; });
+    const net = this._skNetCfg && this._skNetCfg() ? this._skNetUp() : null;
+    if (net && !net.ok) out.push({ kind: "net", bad: true, icon: "mdi:wifi-off", word: "Internet down", title: "Internet is down", sub: "", hg: "internet" });
     const crew = this._skSec("crew");
     (crew ? this._crewNeeds(crew) : []).forEach((n) => {
       const w = word(n.text) || n.text;
@@ -218,6 +223,8 @@ class PurdyNextCard extends PurdySkyCard {
         btn = `<button class="nx-do" type="button" data-crewact="${psEsc(n.act.svc)}" data-target="${psEsc(n.act.target)}">${psEsc(n.act.label || "Done")}</button>`;
       } else if (n.nav) {
         btn = `${x ? `<button class="nx-x" type="button" data-dismiss="${n.i}" aria-label="Dismiss ${psEsc(n.title)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}<button class="nx-do" type="button" data-sknav="${psEsc(n.nav)}">Open</button>`;
+      } else if (n.hg) {
+        btn = `${x ? `<button class="nx-x" type="button" data-dismiss="${n.i}" aria-label="Dismiss ${psEsc(n.title)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}<button class="nx-do" type="button" data-skhg="${n.hg}">Open</button>`;
       } else if (x) {
         btn = `<button class="nx-do" type="button" data-dismiss="${n.i}">Dismiss</button>`;
       }
@@ -252,7 +259,14 @@ class PurdyNextCard extends PurdySkyCard {
     return super._sheetHtml(faults);
   }
 
-  _skBind() { super._skBind(); this._nxBind(); }
+  _collectWatched() {
+    const ids = super._collectWatched(), w = (this._skSec("crew") || {}).washer || {};
+    const tv = (((this._config.sheets || {}).media || {}).card || {}).tvs || [];
+    [w.entity, w.start_time].concat(...tv.map((t) => [t.media_player, t.remote, t.app_sensor, t.volume_track, t.volume_player])).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    return ids;
+  }
+
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); }
 
   /* The strip is the bell. */
   _skBell() { return ""; }
@@ -282,7 +296,7 @@ class PurdyNextCard extends PurdySkyCard {
           <div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
         <button class="sk-temp nx-temp" type="button" id="sk-temp" data-sheet="wx" aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
           <span class="nx-tn">${t == null ? "—" : `${Math.round(t)}°`}</span>${side}</button>${bar}
-        ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>`;
+        ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>${this._nxLakeMark()}`;
   }
 
   /* The desk's week stands up in the sky: one bar a day on one scale. */
@@ -354,16 +368,20 @@ class PurdyNextCard extends PurdySkyCard {
       const desk = this._skHas("desk");
       const strip = this._nxStrip(this._nxNeeds(faults));
       /* The desk has no dock to carry what is playing: it sits beside the strip. */
-      const bar = desk ? this._miniHtml() : "";
-      if (desk) { 
+      const bar = desk ? this._miniHtml() : "", now = this._nxNow();
+      if (desk) {
         /* No dock tray here, so with nothing to raise the log keeps a door. */
         const bell = strip ? "" : `<button class="nx-bell" type="button" data-sheet="notifications" aria-label="Notifications"><ha-icon icon="mdi:bell-outline"></ha-icon></button>`;
-        out.push(`<div class="nx-top">${strip}${bar}${bell}</div>`);
+        const beside = (now ? 1 : 0) + (bar.match(/nx-mini/g) || []).length;
+        out.push(`<div class="nx-top${beside > 1 ? " busy" : ""}">${strip}${now}${bar}${bell}</div>`);
       }
-      else if (strip) out.push(strip);
+      else {
+        if (strip) out.push(strip);
+        if (now) out.push(now);
+      }
       const joel = this._skSec("nursery") ? this._skJoelHome() : null;
       card("joel", joel && (joel.html || joel), "sk-pad sk-tap nx-joel");
-      card("clim", this._nxClimHome(), "sk-tap nx-clim");
+      card("clim", this._nxClimHome(), "sk-pad sk-tap nx-clim");
       card("truck", this._nxCars(), "nx-cars");
       const g = this._nxGlyphs();
       if (g) out.push(g);
@@ -400,15 +418,6 @@ class PurdyNextCard extends PurdySkyCard {
       off ? `<em>offline</em>` : this._nxSpark(x.r.temp, 104, 34, x.out ? 10 : 3)}</div>`;
   }
 
-  _nxClimHome() {
-    const C = this._skClim();
-    if (!C) return "";
-    const rooms = C.rooms.slice(0, C.outside == null ? 6 : 5);
-    if (C.outside != null) rooms.push({ r: { name: "Outside", temp: this._config.weather_temp }, t: C.outside, out: true });
-    return `<div class="nx-chd"><div><small>${psEsc(this._climateSource(C.sec, C.cur))}</small><b>${C.cur == null ? "—" : `${Math.round(C.cur)}°`}</b></div>${this._nxGoal(C)}</div>
-      <div class="nx-rooms">${rooms.map((x) => this._nxRoom(x)).join("")}</div>`;
-  }
-
   /* Litres, whatever unit the gauge publishes; null when nothing reads. */
   _nxFuel(cfg, V, settings) {
     const h = this._hass;
@@ -442,11 +451,11 @@ class PurdyNextCard extends PurdySkyCard {
   }
 
   /* One glyph: a circle that can carry a ring, a value, a label. */
-  _nxGlyph({ icon, v, label, pct, lit, attr, aria }) {
+  _nxGlyph({ icon, v, label, pct, lit, n, attr, aria }) {
     const R = 22.5, C = 2 * Math.PI * R;
     return `<button class="nx-g${lit ? " lit" : ""}" type="button" ${attr} aria-label="${psEsc(aria || `${label} ${v}`)}"><span class="nx-gc">${
       pct == null ? "" : `<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tr" cx="24" cy="24" r="${R}"/><circle class="fl" cx="24" cy="24" r="${R}" stroke-dasharray="${(C * skClamp(pct / 100)).toFixed(1)} ${C.toFixed(1)}"/></svg>`
-    }<ha-icon icon="${psEsc(icon)}"></ha-icon></span><b>${psEsc(v)}</b><small>${psEsc(label)}</small></button>`;
+    }<ha-icon icon="${psEsc(icon)}"></ha-icon>${n ? `<i class="nx-gn">${n}</i>` : ""}</span><b>${psEsc(v)}</b><small>${psEsc(label)}</small></button>`;
   }
 
   _nxGlyphs() {
@@ -469,7 +478,9 @@ class PurdyNextCard extends PurdySkyCard {
       if (n && n.now) { v = "Now"; aria = `Now: ${n.e.title}`; }
       else if (n) { const k = skCalClock(n.e.t0); v = `${k.n}${k.ap}`; aria = `Next: ${n.e.title} at ${v}`; }
       else if (this._skCalEv && !broken.length) { v = "Free"; aria = "Free the rest of today"; }
-      g.push(this._nxGlyph({ icon: "mdi:calendar-blank", v, label: "Today", attr: `data-sheet="cal"`, aria }));
+      const due = this._nxDue();
+      if (due) aria += `, ${due} reminder${due === 1 ? "" : "s"} due`;
+      g.push(this._nxGlyph({ icon: "mdi:calendar-blank", v, label: "Today", n: due, attr: `data-sheet="cal"`, aria }));
     }
     const crew = this._skSec("crew") || {};
     const vac = crew.vacuum;
@@ -484,23 +495,6 @@ class PurdyNextCard extends PurdySkyCard {
       g.push(this._nxGlyph({ icon: "mdi:cat", v: p == null ? "—" : `${Math.round(p)}%`, pct: p == null ? 0 : p, label: "Litter", attr: `data-sktab="house" data-skto="sk-c-litter"` }));
     }
     return g.length ? `<div class="nx-glyphs">${g.join("")}</div>` : "";
-  }
-
-  /* ---- the dock, with whatever is playing fused along its top ---- */
-  _miniHtml() {
-    const h = this._hass;
-    const np = this._nowPlaying && this._nowPlaying();
-    if (np) {
-      return `<div class="ps-mini nx-mini" id="ps-mini" ${this._playTarget("listen")} role="button" tabindex="0"><ha-icon icon="mdi:music-note"></ha-icon>
-          <span class="nx-mt"><b>${psEsc(np.st.attributes.media_title || np.name)}</b><small>${psEsc(np.name)}</small></span>
-          <button class="ps-mb" type="button" data-mp="playpause" data-entity="${psEsc(np.entity)}" aria-label="Play or pause"><ha-icon icon="mdi:${np.playing ? "pause" : "play"}"></ha-icon></button></div>`;
-    }
-    const sec = this._skSec("nowplaying");
-    const on = ((sec && sec.tvs) || []).filter((t) => { const s = pcState(h, t.media_player || t.remote); return s && !/^(off|unavailable|unknown|standby)$/.test(s); });
-    if (!on.length) return "";
-    const app = pcState(h, on[0].app_sensor);
-    return `<div class="ps-mini nx-mini" id="ps-mini" data-sktab="media" data-face="watch" role="button" tabindex="0"><ha-icon icon="mdi:television"></ha-icon>
-        <span class="nx-mt"><b>${psEsc(on.map((t) => t.name).join(" + "))} TV</b>${app && !/^(unknown|unavailable)$/.test(app) ? `<small>${psEsc(app)}</small>` : ""}</span><ha-icon icon="mdi:chevron-right"></ha-icon></div>`;
   }
 
   /* Apps: icon cards, drawn by the same code every app's own drawer uses

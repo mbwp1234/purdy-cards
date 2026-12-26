@@ -196,15 +196,18 @@
     + ".b{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:56px;border-radius:22px;font-size:11px;font-weight:600;color:var(--dim);cursor:pointer;text-align:center;line-height:1.15}"
     + ".b svg,.b ha-icon{width:24px;height:24px;--mdc-icon-size:24px;flex:none;display:block}.b span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
     + ".b:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}"
+    + "svg.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"
     + ".b[aria-current]{color:var(--acc);background:var(--cur)}"
-    + ".b.go{color:var(--on);background:var(--acc)}"
+    + ".b.go{color:var(--gon,var(--on));background:var(--go,var(--acc))}"
+    
+    + ":host(.phone) .big{grid-auto-columns:auto;grid-template-columns:68px minmax(0,1fr) 68px;gap:4px}:host(.phone) .big .go{flex-direction:row;gap:10px;font-size:15.5px;font-weight:700;border-radius:24px}.b em{font-style:normal}:host(.phone) .big .go b,.b em{display:none}.b b{font-weight:inherit}:host(.phone) .big .go em{display:inline}"
     + ".b i{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#FFB547;color:#2a1a00;font-style:normal;font-size:11px;font-weight:750;line-height:18px}"
     + ".bar{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:64px;padding:4px 6px;border-radius:28px;background:var(--bg);box-shadow:0 14px 34px -12px rgba(0,0,0,.45),0 0 0 1px var(--line)}"
     + ":host(.phone){left:12px;right:12px;bottom:calc(10px + var(--sa-bottom,env(safe-area-inset-bottom,0px)))}"
     + ":host(.wide){top:0;bottom:0;width:88px;padding:12px}:host(.desk){width:120px;padding:16px}"
     + ".rail{display:flex;flex-direction:column;justify-content:safe center;height:100%;padding:10px 6px;border-radius:28px;background:var(--bg);box-shadow:0 0 0 1px var(--line);overflow:hidden auto;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}"
     + ".rail .b{flex:0 1 66px;min-height:40px;height:auto}.rail hr{all:unset;display:block;height:1px;flex:none;margin:8px 14px;background:var(--line)}"
-    + ":host(.wide) .b{font-size:10.500px;border-radius:18px}.rail .b span{white-space:normal;text-wrap:balance}:host(.desk) .b{font-size:12px;border-radius:20px}"
+    + ":host(.wide) .b{font-size:10.5px;border-radius:18px}.rail .b span{white-space:normal;text-wrap:balance}:host(.desk) .b{font-size:12px;border-radius:20px}"
     + ".scrim{position:fixed;inset:0;background:rgba(8,12,20,.55);opacity:0;pointer-events:none;transition:opacity .18s}"
     + ".tray{position:absolute;left:0;right:0;bottom:76px;padding:20px 18px 18px;border-radius:32px;background:var(--bg);--hn-ground:var(--bg);box-shadow:0 24px 60px rgba(0,0,0,.45);transform:translateY(14px) scale(.98);transform-origin:90% 100%;opacity:0;visibility:hidden;transition:transform .2s cubic-bezier(.2,.8,.3,1),opacity .16s,visibility 0s .2s;max-height:calc(100dvh - 120px);overflow:hidden auto}"
     + ":host(.open) .scrim{opacity:1;pointer-events:auto}:host(.open) .tray{transform:none;opacity:1;visibility:visible;transition-delay:0s}"
@@ -217,29 +220,32 @@
   var XI = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
   function pal(o) {
     var acc = o.accent || "#6b4fe0", dark = !!o.dark;
+    
+    var go = o.goInk ? ";--go:" + acc + ";--gon:" + o.goInk : "";
     return dark
-      ? "--bg:" + (o.surface || "#161c28") + ";--ink:#edf1f7;--dim:#a3aec0;--line:rgba(255,255,255,.07);--cur:color-mix(in srgb," + acc + " 24%,transparent);--acc:color-mix(in srgb," + acc + " 62%,#fff);--on:#10131a"
-      : "--bg:" + (o.surface || "#fff") + ";--ink:#1d2430;--dim:#5b6577;--line:rgba(20,30,50,.08);--cur:color-mix(in srgb," + acc + " 13%,transparent);--acc:color-mix(in srgb," + acc + " 72%,#000);--on:#fff";
+      ? "--bg:" + (o.surface || "#161c28") + ";--ink:#edf1f7;--dim:#a3aec0;--line:rgba(255,255,255,.07);--cur:color-mix(in srgb," + acc + " 24%,transparent);--acc:color-mix(in srgb," + acc + " 62%,#fff);--on:#10131a" + go
+      : "--bg:" + (o.surface || "#fff") + ";--ink:#1d2430;--dim:#5b6577;--line:rgba(20,30,50,.08);--cur:color-mix(in srgb," + acc + " 13%,transparent);--acc:color-mix(in srgb," + acc + " 72%,#000);--on:#fff" + go;
   }
   function bar(o) {
     o = o || {};
     var doc = W.document, host = doc.createElement("purdy-house-bar"), root = host.attachShadow({ mode: "open" });
     var opened = false, sig = "", mode = "", hadFocus = null;
     if (o.solo) host.classList.add("solo");
+    if (o.z) host.style.zIndex = o.z;
     (o.root || doc.body).appendChild(host);
     function isDark() { var H = liveHass(o.hass); return o.dark != null ? !!o.dark : !!(H && H.themes && H.themes.darkMode); }
-    function btn(k, label, ic, cls, badge, cur) {
-      return '<button class="b ' + (cls || "") + '" type="button" data-k="' + esc(k) + '"' + (cur ? ' aria-current="page"' : "") + ">" + icon(ic) + "<span>" + esc(label) + "</span>" + (badge ? "<i>" + esc(badge) + "</i>" : "") + "</button>";
+    function btn(k, label, ic, cls, badge, cur, long) {
+      return '<button class="b ' + (cls || "") + '" type="button" data-k="' + esc(k) + '"' + (cur ? ' aria-current="page"' : "") + ">" + icon(ic) + "<span>" + (long ? "<b>" + esc(label) + "</b><em>" + esc(long) + "</em>" : esc(label)) + "</span>" + (badge ? "<i>" + esc(badge) + "</i>" : "") + "</button>";
     }
     function draw() {
       var nav = read(), tabs = (o.tabs || []).filter(Boolean), w = mode !== "phone";
-      var own = tabs.map(function (t) { return btn("t:" + t.key, t.label, t.icon, t.go ? "go" : "", t.badge, t.key === o.current && !t.go); }).join("");
-      var html = "<style>" + CSS + ":host{" + pal({ accent: o.accent, dark: isDark(), surface: o.surface }) + "}</style>";
+      var own = tabs.map(function (t) { return btn("t:" + t.key, t.label, t.icon, t.go ? "go" : "", t.badge, t.key === o.current && !t.go, t.long); }).join("");
+      var html = "<style>" + CSS + ":host{" + pal({ accent: o.accent, dark: isDark(), surface: o.surface, goInk: o.goInk }) + "}</style>";
       if (w) {
         html += '<nav class="rail" aria-label="House">' + btn("home", "Home", HOMEI) + (own ? "<hr>" + own : "") + (nav ? "<hr>" + nav.apps.filter(function (a) { return !isHere(a.path); }).map(function (a) { return btn("a:" + a.path, a.name, a.icon || "mdi:application-outline"); }).join("") : "") + "<hr>" + btn("ha", "HA", "mdi:home-assistant") + "</nav>";
       } else {
         html += '<div class="scrim"></div>' + (nav ? '<div class="tray" role="dialog" aria-label="Apps"' + (opened ? "" : " inert") + '><div class="hn-g">' + (opened ? cards(nav, liveHass(o.hass)) : "") + "</div></div>" : "")
-          + '<nav class="bar" aria-label="House">' + btn("home", "Home", HOMEI) + own + '<button class="b" type="button" data-k="apps" aria-haspopup="dialog" aria-expanded="' + opened + '">' + icon(opened ? XI : APPSI) + "<span>Apps</span></button></nav>";
+          + '<nav class="bar' + (tabs.length === 1 && tabs[0].go ? " big" : "") + '" aria-label="House">' + btn("home", "Home", HOMEI) + own + '<button class="b" type="button" data-k="apps" aria-haspopup="dialog" aria-expanded="' + opened + '">' + icon(opened ? XI : APPSI) + "<span>Apps</span></button></nav>";
       }
       if (html === sig) return;
       sig = html;
@@ -260,7 +266,7 @@
     }
     function setOpen(v) {
       if (v === opened) return;
-      opened = v; draw(); host.getBoundingClientRect(); host.classList.toggle("open", v);
+      opened = v; host.style.zIndex = v ? 90 : o.z || ""; draw(); host.getBoundingClientRect(); host.classList.toggle("open", v);
       if (v) { hadFocus = doc.activeElement; W.addEventListener("keydown", onKey, true); }
       else { W.removeEventListener("keydown", onKey, true); if (o.solo) setTimeout(remove, 220); else { var b = root.querySelector('[data-k="apps"]'); if (b && hadFocus) b.focus({ preventScroll: true }); } }
     }
@@ -38466,6 +38472,11 @@ class PurdyNextCard extends PurdySkyCard {
       out.push({ kind: "fault", i, bad: f.severity === "critical", icon: f.icon || "mdi:alert-circle-outline",
         word: word(s) || (/^\d+$/.test(f.tag || "") ? f.title : f.tag) || f.title || "Fault", title: String(f.title || f.short || "Needs you").replace(/^1 low batteries$/i, "Low battery"), sub: f.detail || "", entity: f.entity, key: f.key });
     });
+    
+    const srv = this._config.server && this._serverFaults ? this._serverFaults().map((f) => f.entity) : [];
+    out.forEach((o) => { if (o.entity && srv.indexOf(o.entity) >= 0) o.hg = "server"; });
+    const net = this._skNetCfg && this._skNetCfg() ? this._skNetUp() : null;
+    if (net && !net.ok) out.push({ kind: "net", bad: true, icon: "mdi:wifi-off", word: "Internet down", title: "Internet is down", sub: "", hg: "internet" });
     const crew = this._skSec("crew");
     (crew ? this._crewNeeds(crew) : []).forEach((n) => {
       const w = word(n.text) || n.text;
@@ -38532,6 +38543,8 @@ class PurdyNextCard extends PurdySkyCard {
         btn = `<button class="nx-do" type="button" data-crewact="${psEsc(n.act.svc)}" data-target="${psEsc(n.act.target)}">${psEsc(n.act.label || "Done")}</button>`;
       } else if (n.nav) {
         btn = `${x ? `<button class="nx-x" type="button" data-dismiss="${n.i}" aria-label="Dismiss ${psEsc(n.title)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}<button class="nx-do" type="button" data-sknav="${psEsc(n.nav)}">Open</button>`;
+      } else if (n.hg) {
+        btn = `${x ? `<button class="nx-x" type="button" data-dismiss="${n.i}" aria-label="Dismiss ${psEsc(n.title)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}<button class="nx-do" type="button" data-skhg="${n.hg}">Open</button>`;
       } else if (x) {
         btn = `<button class="nx-do" type="button" data-dismiss="${n.i}">Dismiss</button>`;
       }
@@ -38566,7 +38579,14 @@ class PurdyNextCard extends PurdySkyCard {
     return super._sheetHtml(faults);
   }
 
-  _skBind() { super._skBind(); this._nxBind(); }
+  _collectWatched() {
+    const ids = super._collectWatched(), w = (this._skSec("crew") || {}).washer || {};
+    const tv = (((this._config.sheets || {}).media || {}).card || {}).tvs || [];
+    [w.entity, w.start_time].concat(...tv.map((t) => [t.media_player, t.remote, t.app_sensor, t.volume_track, t.volume_player])).forEach((x) => { if (x && ids.indexOf(x) < 0) ids.push(x); });
+    return ids;
+  }
+
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); }
 
   
   _skBell() { return ""; }
@@ -38596,7 +38616,7 @@ class PurdyNextCard extends PurdySkyCard {
           <div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
         <button class="sk-temp nx-temp" type="button" id="sk-temp" data-sheet="wx" aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
           <span class="nx-tn">${t == null ? "—" : `${Math.round(t)}°`}</span>${side}</button>${bar}
-        ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>`;
+        ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>${this._nxLakeMark()}`;
   }
 
   
@@ -38668,16 +38688,20 @@ class PurdyNextCard extends PurdySkyCard {
       const desk = this._skHas("desk");
       const strip = this._nxStrip(this._nxNeeds(faults));
       
-      const bar = desk ? this._miniHtml() : "";
-      if (desk) { 
+      const bar = desk ? this._miniHtml() : "", now = this._nxNow();
+      if (desk) {
         
         const bell = strip ? "" : `<button class="nx-bell" type="button" data-sheet="notifications" aria-label="Notifications"><ha-icon icon="mdi:bell-outline"></ha-icon></button>`;
-        out.push(`<div class="nx-top">${strip}${bar}${bell}</div>`);
+        const beside = (now ? 1 : 0) + (bar.match(/nx-mini/g) || []).length;
+        out.push(`<div class="nx-top${beside > 1 ? " busy" : ""}">${strip}${now}${bar}${bell}</div>`);
       }
-      else if (strip) out.push(strip);
+      else {
+        if (strip) out.push(strip);
+        if (now) out.push(now);
+      }
       const joel = this._skSec("nursery") ? this._skJoelHome() : null;
       card("joel", joel && (joel.html || joel), "sk-pad sk-tap nx-joel");
-      card("clim", this._nxClimHome(), "sk-tap nx-clim");
+      card("clim", this._nxClimHome(), "sk-pad sk-tap nx-clim");
       card("truck", this._nxCars(), "nx-cars");
       const g = this._nxGlyphs();
       if (g) out.push(g);
@@ -38714,15 +38738,6 @@ class PurdyNextCard extends PurdySkyCard {
       off ? `<em>offline</em>` : this._nxSpark(x.r.temp, 104, 34, x.out ? 10 : 3)}</div>`;
   }
 
-  _nxClimHome() {
-    const C = this._skClim();
-    if (!C) return "";
-    const rooms = C.rooms.slice(0, C.outside == null ? 6 : 5);
-    if (C.outside != null) rooms.push({ r: { name: "Outside", temp: this._config.weather_temp }, t: C.outside, out: true });
-    return `<div class="nx-chd"><div><small>${psEsc(this._climateSource(C.sec, C.cur))}</small><b>${C.cur == null ? "—" : `${Math.round(C.cur)}°`}</b></div>${this._nxGoal(C)}</div>
-      <div class="nx-rooms">${rooms.map((x) => this._nxRoom(x)).join("")}</div>`;
-  }
-
   
   _nxFuel(cfg, V, settings) {
     const h = this._hass;
@@ -38756,11 +38771,11 @@ class PurdyNextCard extends PurdySkyCard {
   }
 
   
-  _nxGlyph({ icon, v, label, pct, lit, attr, aria }) {
+  _nxGlyph({ icon, v, label, pct, lit, n, attr, aria }) {
     const R = 22.5, C = 2 * Math.PI * R;
     return `<button class="nx-g${lit ? " lit" : ""}" type="button" ${attr} aria-label="${psEsc(aria || `${label} ${v}`)}"><span class="nx-gc">${
       pct == null ? "" : `<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tr" cx="24" cy="24" r="${R}"/><circle class="fl" cx="24" cy="24" r="${R}" stroke-dasharray="${(C * skClamp(pct / 100)).toFixed(1)} ${C.toFixed(1)}"/></svg>`
-    }<ha-icon icon="${psEsc(icon)}"></ha-icon></span><b>${psEsc(v)}</b><small>${psEsc(label)}</small></button>`;
+    }<ha-icon icon="${psEsc(icon)}"></ha-icon>${n ? `<i class="nx-gn">${n}</i>` : ""}</span><b>${psEsc(v)}</b><small>${psEsc(label)}</small></button>`;
   }
 
   _nxGlyphs() {
@@ -38783,7 +38798,9 @@ class PurdyNextCard extends PurdySkyCard {
       if (n && n.now) { v = "Now"; aria = `Now: ${n.e.title}`; }
       else if (n) { const k = skCalClock(n.e.t0); v = `${k.n}${k.ap}`; aria = `Next: ${n.e.title} at ${v}`; }
       else if (this._skCalEv && !broken.length) { v = "Free"; aria = "Free the rest of today"; }
-      g.push(this._nxGlyph({ icon: "mdi:calendar-blank", v, label: "Today", attr: `data-sheet="cal"`, aria }));
+      const due = this._nxDue();
+      if (due) aria += `, ${due} reminder${due === 1 ? "" : "s"} due`;
+      g.push(this._nxGlyph({ icon: "mdi:calendar-blank", v, label: "Today", n: due, attr: `data-sheet="cal"`, aria }));
     }
     const crew = this._skSec("crew") || {};
     const vac = crew.vacuum;
@@ -38798,23 +38815,6 @@ class PurdyNextCard extends PurdySkyCard {
       g.push(this._nxGlyph({ icon: "mdi:cat", v: p == null ? "—" : `${Math.round(p)}%`, pct: p == null ? 0 : p, label: "Litter", attr: `data-sktab="house" data-skto="sk-c-litter"` }));
     }
     return g.length ? `<div class="nx-glyphs">${g.join("")}</div>` : "";
-  }
-
-  
-  _miniHtml() {
-    const h = this._hass;
-    const np = this._nowPlaying && this._nowPlaying();
-    if (np) {
-      return `<div class="ps-mini nx-mini" id="ps-mini" ${this._playTarget("listen")} role="button" tabindex="0"><ha-icon icon="mdi:music-note"></ha-icon>
-          <span class="nx-mt"><b>${psEsc(np.st.attributes.media_title || np.name)}</b><small>${psEsc(np.name)}</small></span>
-          <button class="ps-mb" type="button" data-mp="playpause" data-entity="${psEsc(np.entity)}" aria-label="Play or pause"><ha-icon icon="mdi:${np.playing ? "pause" : "play"}"></ha-icon></button></div>`;
-    }
-    const sec = this._skSec("nowplaying");
-    const on = ((sec && sec.tvs) || []).filter((t) => { const s = pcState(h, t.media_player || t.remote); return s && !/^(off|unavailable|unknown|standby)$/.test(s); });
-    if (!on.length) return "";
-    const app = pcState(h, on[0].app_sensor);
-    return `<div class="ps-mini nx-mini" id="ps-mini" data-sktab="media" data-face="watch" role="button" tabindex="0"><ha-icon icon="mdi:television"></ha-icon>
-        <span class="nx-mt"><b>${psEsc(on.map((t) => t.name).join(" + "))} TV</b>${app && !/^(unknown|unavailable)$/.test(app) ? `<small>${psEsc(app)}</small>` : ""}</span><ha-icon icon="mdi:chevron-right"></ha-icon></div>`;
   }
 
   
@@ -38936,7 +38936,7 @@ const NX_STYLES = `
       /* hero */
       :host([data-nx]) .nx-hero { padding: 0 16px 96px 20px; gap: 0; }
       .nx-htop { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: -56px; }
-      :host([data-sk-menu]:not([data-sk-w~="tab"])) .nx-htop { padding-left: 44px; }
+      :host([data-nx][data-sk-menu]:not([data-sk-rapps])) .sk-view:not([data-v="home"]) > .sk-stack > :first-child { margin-left: 0; }
       .nx-hi { font-size: var(--pc-fs-xl); font-weight: 550; letter-spacing: -.01em; }
       :host([data-nx]) .nx-temp { align-items: center; gap: 22px; margin-top: 2px; }
       .nx-tn { font-size: var(--pc-fs-6xl); font-weight: 600; letter-spacing: -.055em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -38971,6 +38971,36 @@ const NX_STYLES = `
       .nx-spk circle { fill: currentColor; }
       .nx-room em { grid-column: 1 / -1; font-style: normal; font-size: var(--pc-fs-sm); color: var(--nx-dim); }
       .nx-room.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--nx-line); }
+
+      /* the live card's header, dial and plan, on the new ground */
+      :host([data-nx]) .nx-clim .nx-rooms { padding: 0; margin-top: 12px; }
+      :host([data-nx]) .nx-clim .nx-room { border: 0; font: inherit; color: var(--sk-ink); text-align: left; cursor: pointer; }
+      :host([data-nx]) .nx-clim .nx-room .nx-spk { color: var(--c, var(--sk-ink)); } :host([data-nx]) .nx-clim .nx-room .nx-spk polyline { opacity: 1; stroke-width: 2.25; }
+
+      /* happening now */
+      .nx-nows { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+      .nx-hap { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 10px 20px 10px 12px; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--sk-ink); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; min-width: 0; }
+      .nx-nr { position: relative; width: 48px; height: 48px; display: grid; place-items: center; } .nx-nr ha-icon { --mdc-icon-size: 22px; }
+      .nx-nr svg { position: absolute; inset: 0; transform: rotate(-90deg); } .nx-nr circle { fill: none; stroke-width: 4; stroke-linecap: round; } .nx-nr .tr { stroke: var(--nx-line); } .nx-nr .fl { stroke: var(--ps-cool); }
+      .nx-hap.sit .nx-nr .fl { stroke: var(--sk-ink); } .nx-hap.sit.live .nx-nr .fl { stroke: var(--ps-good); }
+      :host([data-nx]) .nx-hap .sk-tnart { width: 48px; height: 48px; }
+      .nx-nn { font-size: var(--pc-fs-lg); font-weight: 650; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+      .nx-nv { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; } .nx-nv b { font-size: var(--pc-fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-nv small { font-size: var(--pc-fs-md); color: var(--nx-dim); }
+      .nx-hap.still .nx-nv b { font-size: var(--pc-fs-lg); color: var(--nx-dim); }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-hap { grid-template-columns: 48px minmax(0, 1fr); row-gap: 2px; column-gap: 10px; padding: 10px 12px; } 
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-hap > :first-child { grid-row: 1 / 3; }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nn { -webkit-line-clamp: 1; font-size: var(--pc-fs-md); align-self: end; } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nv { align-self: start; } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nv b { font-size: var(--pc-fs-xl); }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows[style*="--n:3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows[style*="--n:3"] > :first-child { grid-column: 1 / -1; }
+
+      /* the level, on the water. The sun's times are gone from the sky. */
+      :host([data-nx]) .sk-hero .sk-st { display: none; }
+      :host([data-nx]) .nx-lkm { position: absolute; z-index: 3; left: 16px; bottom: 31px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 19px; background: rgba(6, 18, 36, .42); color: #fff; font: inherit; cursor: pointer; }
+      .nx-lkm::after { content: ""; position: absolute; inset: -6px -8px; } .nx-lkm ha-icon { --mdc-icon-size: 20px; } .nx-lkm b { font-size: var(--pc-fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-lkm small { font-size: var(--pc-fs-md); opacity: .85; margin-left: -2px; } .nx-lkm .dir { --mdc-icon-size: 18px; margin-left: 2px; }
+
+      :host([data-nx][data-sk-w~="tab"]:not([data-sk-w~="desk"])) .nx-lkm { bottom: 48px; left: 28px; }
+      /* HA lives in the Apps tray here, so the sky keeps no menu button. */
+      :host([data-nx][data-sk-menu]) .sk-barrow > .sk-menu { display: none; }
+      .nx-gn { position: absolute; top: -3px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--sk-ink); color: var(--sk-bg); font-style: normal; font-size: var(--pc-fs-sm); font-weight: 700; line-height: 20px; text-align: center; }
 
       /* cars */
       .nx-carg { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -39010,6 +39040,12 @@ const NX_STYLES = `
       .nx-mt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
       .nx-mt b { font-size: var(--pc-fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nx-mt small { font-size: var(--pc-fs-md); color: var(--nx-dim); white-space: nowrap; }
       :host([data-nx]) .nx-mini .ps-mb { width: 44px; height: 44px; border: 0; background: none; color: inherit; }
+
+      .nx-mt.st { flex-direction: column; gap: 0; align-items: stretch; } .nx-mt.st b, .nx-mt.st small { line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+      :host([data-nx]) .sk-mini .nx-mini { min-height: 56px; } :host([data-nx]) .sk-mini .nx-mini + .nx-mini { border-radius: 0; }
+      :host([data-nx][data-sk-w~="tab"]:not([data-sk-w~="desk"])) .sk-mini { border-radius: 28px; overflow: hidden; }
+      .nx-tvv { flex: none; min-width: 26px; text-align: center; font-style: normal; font-size: var(--pc-fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-tvb .ps-mb { flex: none; }
+      :host([data-nx]) .nx-tvb { gap: 6px; } :host([data-nx]) .nx-tvb > ha-icon { margin-right: 6px; }
 
       /* trays */
       :host([data-nx]) .sk-fan { border: 0; border-radius: 28px; background: var(--sk-bg); padding: 12px; gap: 10px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
@@ -39200,6 +39236,23 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .nx-carg { height: 124px; } :host([data-nx][data-sk-w~="desk"]) .nx-car { display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: 1fr auto auto; column-gap: 18px; align-items: end; padding: 14px 20px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-car .sk-vart { grid-row: 1 / -1; align-self: center; } :host([data-nx][data-sk-w~="desk"]) .nx-car .nx-odo { align-self: center; }
 
+      :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows { display: flex; flex: none; gap: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-hap { min-height: 64px; height: 64px; padding: 8px 20px 8px 10px; max-width: 260px; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-lkm { left: 140px; bottom: 20px; }
+      /* the desk's Climate: dial beside goal and plan, rooms under both */
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 60px 52px minmax(0, 1fr); column-gap: 24px; align-items: center; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-hd, :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .nx-rooms { grid-column: 1 / 3; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .nx-rooms { align-self: stretch; margin-top: 8px; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-climrow { display: contents; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { grid-column: 1; grid-row: 2 / 4; margin: 0; width: 118px; height: 112px; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-goalrow { grid-column: 2; grid-row: 2; margin: 0; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-hstrip { grid-column: 2; grid-row: 3; margin: 0; padding: 0; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .ps-hold { position: absolute; right: 48px; top: 14px; margin: 0; padding: 6px 12px; width: auto; left: auto; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialc b { font-size: var(--pc-fs-xl); }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { width: 124px; height: 118px; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-strip { flex: none; width: auto; padding: 0 20px; gap: 18px; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-si b { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb { flex: 0 0 292px; padding-left: 16px; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-hap { padding-right: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini { flex: 1 1 0; }
       /* the other pages, at the desk */
       :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) { padding-bottom: 24px; } :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) > .sk-stack { gap: 12px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-cols { gap: 12px 16px; } :host([data-nx][data-sk-w~="desk"]) .sk-col { gap: 12px; } :host([data-nx][data-sk-w~="desk"]) .sk-ttl { min-height: 56px; }
@@ -39684,6 +39737,181 @@ Object.assign(PurdyNextCard.prototype, {
   _nxPick(entity) {
     const b = [...this.shadowRoot.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === entity);
     if (b) b.click();
+  },
+});
+
+
+
+
+
+
+Object.assign(PurdyNextCard.prototype, {
+
+  
+
+
+  _nxWashLoad() {
+    const w = (this._skSec("crew") || {}).washer;
+    if (!w || !w.entity || !this._hass || !this._hass.callApi) return;
+    if (this._nxWashAt && Date.now() - this._nxWashAt < 6 * 3600e3) return;
+    this._nxWashAt = Date.now();
+    const start = new Date(Date.now() - 9 * 864e5).toISOString();
+    this._hass.callApi("GET", `history/period/${start}?filter_entity_id=${w.entity}&minimal_response&no_attributes&end_time=${encodeURIComponent(pcNowIso())}`).then((r) => {
+      const len = [], rows = (r && r[0]) || [];
+      rows.forEach((x, i) => {
+        const n = rows[i + 1];
+        if (x.state !== "Running" || !n || n.state !== "Finished") return;
+        const m = (new Date(n.last_changed) - new Date(x.last_changed)) / 6e4;
+        if (m >= 15 && m <= 180) len.push(m);
+      });
+      len.sort((a, b) => a - b);
+      this._nxWashLen = len.length ? len[Math.floor(len.length / 2)] : null;
+      this._scheduleRender ? this._scheduleRender() : this._render();
+    }).catch(() => { this._nxWashLen = null; });
+  },
+
+  _nxWash() {
+    const w = (this._skSec("crew") || {}).washer, h = this._hass;
+    if (!w || pcState(h, w.entity) !== "Running") return null;
+    this._nxWashLoad();
+    const st = h.states[w.entity], t0 = Date.parse(String(pcState(h, w.start_time) || "").replace(" ", "T"));
+    const from = Number.isFinite(t0) && Date.now() - t0 < 6 * 3600e3 ? t0 : Date.parse(st.last_changed);
+    const gone = Math.max(0, (Date.now() - from) / 6e4), len = this._nxWashLen || 40;
+    return { gone, len, left: Math.max(0, len - gone), frac: skClamp(gone / len) };
+  },
+
+  _nxNow() {
+    const it = [];
+    const ring = (frac, icon) => { const R = 21, C = 2 * Math.PI * R; return `<span class="nx-nr"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tr" cx="24" cy="24" r="${R}"/>${frac > .005 ? `<circle class="fl" cx="24" cy="24" r="${R}" stroke-dasharray="${(C * skClamp(frac)).toFixed(1)} ${C.toFixed(1)}"/>` : ""}</svg><ha-icon icon="${icon}"></ha-icon></span>`; };
+    const row = (cls, art, name, val, unit, attr, aria) => it.push(`<button class="nx-hap ${cls}" type="button" ${attr} aria-label="${psEsc(aria)}">${art}<span class="nx-nn">${psEsc(name)}</span><span class="nx-nv"><b>${val}</b>${unit ? `<small>${unit}</small>` : ""}</span></button>`);
+
+    const W = this._nxWash();
+    if (W) {
+      const m = Math.round(W.left);
+      row("wash", ring(W.frac, "mdi:washing-machine"), "Washer", m < 1 ? "Soon" : `≈${m}`, m < 1 ? "" : "min left", `data-sktab="house" data-skto="sk-c-washer"`, m < 1 ? "Washer, nearly done" : `Washer, about ${m} minutes left`);
+    }
+    const T = this._skTonieCfg && this._skTonieCfg() ? this._skTonie() : null;
+    if (T && T.live && !T.gone && !T.asleep) {
+      const m = T.left == null ? null : Math.max(1, Math.round(T.left / 60));
+      row(`tonie${T.playing ? "" : " still"}`, this._skTonieArt(T), T.figure || T.name, T.playing ? (m == null ? (T.chapter != null ? psEsc(String(T.chapter)) : "On") : String(m)) : "Paused",
+        T.playing ? (m == null ? (T.chapter != null ? "chapter" : "") : "min left") : "", `data-sheet="tonie"`, `Toniebox, ${T.figure || ""} ${T.playing ? "playing" : "paused"}`);
+    }
+    const D = this._skSitData && this._skSitData();
+    if (D && D.on) {
+      const s = D.since;
+      const v = D.live ? Math.round(D.live.m) : s == null ? "—" : s >= 2880 ? Math.floor(s / 1440) : s >= 60 ? Math.floor(s / 60) : Math.round(s);
+      const u = D.live ? "min here" : s == null ? "no visit yet" : s >= 2880 ? "days ago" : s >= 60 ? "h ago" : "min ago";
+      row(`sit${D.live ? " live" : ""}`, ring(D.live ? 1 : s == null ? 0 : Math.min(1, s / 1440), "mdi:cat"), "Cat sitter", String(v), u, `data-sktab="house" data-skto="sk-c-sitter"`, `Cat sitter, ${v} ${u}`);
+    }
+    return it.length ? `<div class="nx-nows" style="--n:${it.length}">${it.join("")}</div>` : "";
+  },
+
+  
+  _nxLakeMark() {
+    const c = this._skLakeCfg && this._skLakeCfg();
+    if (!c) return "";
+    this._skLakeLoad();
+    const v = pcNum(this._hass, c.entity);
+    const tr = this._skLakeDelta(6, 3);
+    const dir = v == null || tr == null ? null : Math.abs(tr.rate) < 0.003 ? "right" : tr.rate > 0 ? "up" : "down";
+    const word = { up: ", rising", down: ", falling", right: ", steady" }[dir] || "";
+    return `<button class="nx-lkm" type="button" data-sheet="lake" aria-label="${psEsc(`Lake level ${v == null ? "not reading" : `${v.toFixed(1)} feet${word}`}`)}"><ha-icon icon="mdi:waves"></ha-icon><b>${v == null ? "—" : v.toFixed(1)}</b><small>ft</small>${dir ? `<ha-icon class="dir ${dir}" icon="${{ up: "mdi:arrow-up", down: "mdi:arrow-down", right: "mdi:arrow-right" }[dir]}"></ha-icon>` : ""}</button>`;
+  },
+
+  
+  _nxClimHome() {
+    const C = this._skClim();
+    if (!C) return "";
+    const { sec, cur, mode, action } = C, off = mode === "off", desk = this._skHas("desk");
+    const cls = action === "heating" ? "heat" : action === "cooling" ? "cool" : "";
+    const no = off || (C.goal == null && !C.band);
+    const R = (x) => Math.round(x);
+    const goal = off ? "Off" : C.band ? (Array.isArray(C.band) ? `${R(C.band[0])}–${R(C.band[1])}°` : `${R(C.band.lo)}–${R(C.band.hi)}°`) : C.goal == null ? "—" : `${R(C.goal)}°`;
+    const strip = sec.schedule ? this._schedStripHtml(sec) : "";
+    const rooms = C.rooms.slice(0, C.outside == null ? 6 : 5);
+    if (C.outside != null) rooms.push({ r: { name: "Outside", temp: this._config.weather_temp }, t: C.outside, out: true, col: "var(--nx-dim)" });
+    const dial = desk ? 118 : 132;
+    return `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-heat)"><ha-icon icon="mdi:fire"></ha-icon></span><span class="sk-hn">${psEsc(sec.title || "Climate")}</span>
+        <span class="sk-status ${cls}">${psEsc(this._humanize(mode))} · ${psEsc(this._humanize(action))}</span><ha-icon class="sk-go" icon="mdi:chevron-right"></ha-icon></div>
+      <div class="sk-climrow"><div class="sk-dialsm">${this._skGauge(dial, 10, { inside: cur, goal: C.goal, mode, noGoal: true, pad: 10 })}
+          <div class="sk-dialc"><b>${cur == null ? "—" : cur.toFixed(1) + "°"}</b><span>${psEsc(this._climateSource(sec, cur))}</span></div></div>
+        <div class="sk-goalrow sm"><button class="sk-pm" type="button" data-step="-1" aria-label="Lower goal"${no ? " disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
+          <div class="g"><b>${psEsc(goal)}</b><span>Goal</span></div>
+          <button class="sk-pm" type="button" data-step="1" aria-label="Raise goal"${no ? " disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div></div>
+      ${strip ? `<div class="sk-hstrip">${strip}</div>` : ""}${this._holdHtml(sec)}
+      <div class="nx-rooms">${rooms.map((x) => this._nxRoomDoor(x, sec)).join("")}</div>`;
+  },
+
+  
+  _nxRoomDoor(x, sec) {
+    const attr = x.out ? `data-sheet="wx"` : sec.app ? `data-sknav="${psEsc(`${sec.app}#room=${encodeURIComponent(x.r.name)}`)}"` : "";
+    const tag = attr ? "button" : "div";
+    return this._nxRoom(x).replace(/^<div class="nx-room/, `<${tag}${attr ? ` type="button" ${attr}` : ""} style="--c:${x.col || "currentColor"}" class="nx-room`).replace(/<\/div>$/, `</${tag}>`);
+  },
+
+  
+
+
+  _nxTvs() {
+    const h = this._hass, m = ((this._config.sheets || {}).media || {}).card || {};
+    const src = m.tvs || (this._skSec("nowplaying") || {}).tvs || [];
+    return src.filter((t) => { const s = pcState(h, t.media_player || t.remote); return s && !/^(off|unavailable|unknown|standby)$/.test(s); });
+  },
+  _nxTvLevel(t) { return t.volume_player ? (() => { const s = this._hass.states[t.volume_player], v = s && s.attributes ? s.attributes.volume_level : null; return v == null ? null : Math.round(v * 100); })() : t.volume_track ? pcNum(this._hass, t.volume_track) : null; },
+
+  _nxTvBar(id) {
+    const on = this._nxTvs();
+    if (!on.length) return "";
+    const t = on[0], app = pcState(this._hass, t.app_sensor), lv = this._nxTvLevel(t);
+    const name = /tv$/i.test(t.name) ? t.name : `${t.name} TV`, has = app && !/^(unknown|unavailable|home|idle)$/i.test(app);
+    const paused = pcState(this._hass, t.remote_player || t.media_player) === "paused";
+    const b = (act, icon, say) => `<button class="ps-mb" type="button" data-nxtv="${act}" data-t="${psEsc(t.name)}" aria-label="${say}"><ha-icon icon="${icon}"></ha-icon></button>`;
+    return `<div class="ps-mini nx-mini nx-tvb"${id ? ` id="ps-mini"` : ""} data-sktab="media" data-face="watch" role="button" tabindex="0" aria-label="${psEsc(`${name}${has ? `, ${app}` : ""}, open the remote`)}"><ha-icon icon="mdi:television"></ha-icon>
+        <span class="nx-mt st"><b>${psEsc(has ? app : name)}</b>${has ? `<small>${psEsc(t.name.replace(/ TV$/i, ""))}${on.length > 1 ? ` +${on.length - 1}` : ""}</small>` : ""}</span>
+        ${b("pp", paused ? "mdi:play" : "mdi:pause", "Play or pause")}${b("dn", "mdi:volume-minus", "Volume down")}<i class="nx-tvv">${lv == null ? "—" : Math.round(lv)}</i>${b("up", "mdi:volume-plus", "Volume up")}</div>`;
+  },
+
+  _nxTvDo(act, name) {
+    const t = this._nxTvs().find((x) => x.name === name), h = this._hass;
+    if (!t) return;
+    if (act === "pp") { h.callService("remote", "send_command", { entity_id: t.remote, command: "MEDIA_PLAY_PAUSE" }); return; }
+    const dir = act === "up" ? 1 : -1;
+    const tr = t.volume_track, cur = tr ? pcNum(h, tr) : null;
+    if (cur != null) {
+      const a = h.states[tr].attributes || {};
+      const next = Math.max(Number(a.min) || 0, Math.min(a.max == null ? 100 : Number(a.max), cur + dir));
+      if (next !== cur) h.callService("input_number", "set_value", { entity_id: tr, value: next });
+    }
+    h.callService("media_player", dir > 0 ? "volume_up" : "volume_down", { entity_id: t.media_player });
+  },
+
+  _nxMusicBar(id) {
+    const np = this._nowPlaying && this._nowPlaying();
+    if (!np) return "";
+    return `<div class="ps-mini nx-mini"${id ? ` id="ps-mini"` : ""} ${this._playTarget("listen")} role="button" tabindex="0"><ha-icon icon="mdi:music-note"></ha-icon>
+          <span class="nx-mt st"><b>${psEsc(np.st.attributes.media_title || np.name)}</b><small>${psEsc(np.name)}</small></span>
+          <button class="ps-mb" type="button" data-mp="playpause" data-entity="${psEsc(np.entity)}" aria-label="Play or pause"><ha-icon icon="mdi:${np.playing ? "pause" : "play"}"></ha-icon></button></div>`;
+  },
+
+  
+  _miniHtml() {
+    const tv = this._nxTvBar(true);
+    return tv + this._nxMusicBar(!tv);
+  },
+
+  _nxHomeBind() {
+    this.shadowRoot.querySelectorAll("[data-nxtv]").forEach((b) => {
+      if (b._nx) return; b._nx = 1;
+      b.addEventListener("click", (e) => { e.stopPropagation(); this._nxTvDo(b.dataset.nxtv, b.dataset.t); });
+    });
+  },
+
+  
+  _nxDue() {
+    const all = this._skTodos && this._skTodos();
+    if (!all) return null;
+    const end = new Date(this._skNow ? this._skNow() : Date.now()); end.setHours(23, 59, 59, 999);
+    return all.filter((it) => { const t = skTodoDueMs(it.due); return t != null && t <= end.getTime(); }).length;
   },
 });
 

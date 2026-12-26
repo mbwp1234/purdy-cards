@@ -13153,6 +13153,23 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('no zero is invented for a missing reading', !/\?\? 0\)/.test(p1 + p3));
   check('five glyphs, no gas beside the garage card', !/_nxGlyph\(\{[^}]*Gas/.test(p1));
   check('with nothing to raise, the desk still has a door to the log', /const bell = strip \? "" : [\s\S]{0,140}data-sheet="notifications"/.test(p1));
+  { /* v1.146.0: Home says what is happening now, and keeps everything it had */
+    const p4 = rd('88s-next-home.js');
+    const h = new NX(); h._hass = { states: {} }; h._config = {}; h._skHas = () => false;
+    h._skTonieCfg = () => null; h._skSitData = () => null; h._nxWash = () => null;
+    check('now: nothing on draws nothing at all', h._nxNow() === '');
+    h._nxWash = () => ({ gone: 10, len: 40, left: 30, frac: .25 });
+    check('now: a wash gives its time left and its door', /≈30/.test(h._nxNow()) && /data-skto="sk-c-washer"/.test(h._nxNow()) && /--n:1/.test(h._nxNow()));
+    h._skSitData = () => ({ on: true, live: null, since: null });
+    check('now: a sitter with no visit yet is not nought minutes ago', /no visit yet/.test(h._nxNow()) && !/>0</.test(h._nxNow()));
+    h._skSitData = () => ({ on: true, live: null, since: 1440 * 4 });
+    check('now: a long gap is in days', /<b>4<\/b><small>days ago/.test(h._nxNow()));
+    check('now: two things share the row', /--n:2/.test(h._nxNow()));
+    check('home keeps the climate dial, schedule and hold', /_holdHtml/.test(p4) && /sk-hstrip/.test(p4) && /nx-rooms/.test(p4));
+    check('the television bar and the bindings are CALLED', /this\._nxTvBar\(/.test(p4) && /this\._nxHomeBind\(\)/.test(p1) && /this\._nxLakeMark\(\)/.test(p1));
+    check('no zero is invented on the new Home', !/\?\? 0\)/.test(p4));
+    check('the live card has none of the new Home', !SKY.prototype._nxNow && !PAD.prototype._nxTvBar);
+  }
   { /* v1.144.0: out to an app and back to the same spot */
     const d = new NX(); d._skTab = 'joel'; d._nxY = 640.4;
     check('home: the spot names the tab and the scroll', d._nxSpot() === '#joel~~640');
