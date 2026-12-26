@@ -12,7 +12,7 @@ const NX_STYLES = `
       /* hero */
       :host([data-nx]) .nx-hero { padding: 0 16px 96px 20px; gap: 0; }
       .nx-htop { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: -56px; }
-      :host([data-sk-menu]:not([data-sk-w~="tab"])) .nx-htop { padding-left: 44px; }
+      :host([data-nx][data-sk-menu]:not([data-sk-rapps])) .sk-view:not([data-v="home"]) > .sk-stack > :first-child { margin-left: 0; }
       .nx-hi { font-size: var(--pc-fs-xl); font-weight: 550; letter-spacing: -.01em; }
       :host([data-nx]) .nx-temp { align-items: center; gap: 22px; margin-top: 2px; }
       .nx-tn { font-size: var(--pc-fs-6xl); font-weight: 600; letter-spacing: -.055em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -47,6 +47,36 @@ const NX_STYLES = `
       .nx-spk circle { fill: currentColor; }
       .nx-room em { grid-column: 1 / -1; font-style: normal; font-size: var(--pc-fs-sm); color: var(--nx-dim); }
       .nx-room.off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--nx-line); }
+
+      /* the live card's header, dial and plan, on the new ground */
+      :host([data-nx]) .nx-clim .nx-rooms { padding: 0; margin-top: 12px; }
+      :host([data-nx]) .nx-clim .nx-room { border: 0; font: inherit; color: var(--sk-ink); text-align: left; cursor: pointer; }
+      :host([data-nx]) .nx-clim .nx-room .nx-spk { color: var(--c, var(--sk-ink)); } :host([data-nx]) .nx-clim .nx-room .nx-spk polyline { opacity: 1; stroke-width: 2.25; }
+
+      /* happening now */
+      .nx-nows { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+      .nx-hap { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 10px 20px 10px 12px; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--sk-ink); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; min-width: 0; }
+      .nx-nr { position: relative; width: 48px; height: 48px; display: grid; place-items: center; } .nx-nr ha-icon { --mdc-icon-size: 22px; }
+      .nx-nr svg { position: absolute; inset: 0; transform: rotate(-90deg); } .nx-nr circle { fill: none; stroke-width: 4; stroke-linecap: round; } .nx-nr .tr { stroke: var(--nx-line); } .nx-nr .fl { stroke: var(--ps-cool); }
+      .nx-hap.sit .nx-nr .fl { stroke: var(--sk-ink); } .nx-hap.sit.live .nx-nr .fl { stroke: var(--ps-good); }
+      :host([data-nx]) .nx-hap .sk-tnart { width: 48px; height: 48px; }
+      .nx-nn { font-size: var(--pc-fs-lg); font-weight: 650; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+      .nx-nv { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; } .nx-nv b { font-size: var(--pc-fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-nv small { font-size: var(--pc-fs-md); color: var(--nx-dim); }
+      .nx-hap.still .nx-nv b { font-size: var(--pc-fs-lg); color: var(--nx-dim); }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-hap { grid-template-columns: 48px minmax(0, 1fr); row-gap: 2px; column-gap: 10px; padding: 10px 12px; } 
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-hap > :first-child { grid-row: 1 / 3; }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nn { -webkit-line-clamp: 1; font-size: var(--pc-fs-md); align-self: end; } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nv { align-self: start; } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows:not([style*="--n:1"]) .nx-nv b { font-size: var(--pc-fs-xl); }
+      :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows[style*="--n:3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } :host([data-nx]:not([data-sk-w~="tab"])) .nx-nows[style*="--n:3"] > :first-child { grid-column: 1 / -1; }
+
+      /* the level, on the water. The sun's times are gone from the sky. */
+      :host([data-nx]) .sk-hero .sk-st { display: none; }
+      :host([data-nx]) .nx-lkm { position: absolute; z-index: 3; left: 16px; bottom: 31px; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 19px; background: rgba(6, 18, 36, .42); color: #fff; font: inherit; cursor: pointer; }
+      .nx-lkm::after { content: ""; position: absolute; inset: -6px -8px; } .nx-lkm ha-icon { --mdc-icon-size: 20px; } .nx-lkm b { font-size: var(--pc-fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-lkm small { font-size: var(--pc-fs-md); opacity: .85; margin-left: -2px; } .nx-lkm .dir { --mdc-icon-size: 18px; margin-left: 2px; }
+
+      :host([data-nx][data-sk-w~="tab"]:not([data-sk-w~="desk"])) .nx-lkm { bottom: 48px; left: 28px; }
+      /* HA lives in the Apps tray here, so the sky keeps no menu button. */
+      :host([data-nx][data-sk-menu]) .sk-barrow > .sk-menu { display: none; }
+      .nx-gn { position: absolute; top: -3px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--sk-ink); color: var(--sk-bg); font-style: normal; font-size: var(--pc-fs-sm); font-weight: 700; line-height: 20px; text-align: center; }
 
       /* cars */
       .nx-carg { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
@@ -86,6 +116,12 @@ const NX_STYLES = `
       .nx-mt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
       .nx-mt b { font-size: var(--pc-fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nx-mt small { font-size: var(--pc-fs-md); color: var(--nx-dim); white-space: nowrap; }
       :host([data-nx]) .nx-mini .ps-mb { width: 44px; height: 44px; border: 0; background: none; color: inherit; }
+
+      .nx-mt.st { flex-direction: column; gap: 0; align-items: stretch; } .nx-mt.st b, .nx-mt.st small { line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+      :host([data-nx]) .sk-mini .nx-mini { min-height: 56px; } :host([data-nx]) .sk-mini .nx-mini + .nx-mini { border-radius: 0; }
+      :host([data-nx][data-sk-w~="tab"]:not([data-sk-w~="desk"])) .sk-mini { border-radius: 28px; overflow: hidden; }
+      .nx-tvv { flex: none; min-width: 26px; text-align: center; font-style: normal; font-size: var(--pc-fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; } .nx-tvb .ps-mb { flex: none; }
+      :host([data-nx]) .nx-tvb { gap: 6px; } :host([data-nx]) .nx-tvb > ha-icon { margin-right: 6px; }
 
       /* trays */
       :host([data-nx]) .sk-fan { border: 0; border-radius: 28px; background: var(--sk-bg); padding: 12px; gap: 10px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
@@ -276,6 +312,23 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .nx-carg { height: 124px; } :host([data-nx][data-sk-w~="desk"]) .nx-car { display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: 1fr auto auto; column-gap: 18px; align-items: end; padding: 14px 20px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-car .sk-vart { grid-row: 1 / -1; align-self: center; } :host([data-nx][data-sk-w~="desk"]) .nx-car .nx-odo { align-self: center; }
 
+      :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows { display: flex; flex: none; gap: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-hap { min-height: 64px; height: 64px; padding: 8px 20px 8px 10px; max-width: 260px; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-lkm { left: 140px; bottom: 20px; }
+      /* the desk's Climate: dial beside goal and plan, rooms under both */
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 60px 52px minmax(0, 1fr); column-gap: 24px; align-items: center; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-hd, :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .nx-rooms { grid-column: 1 / 3; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .nx-rooms { align-self: stretch; margin-top: 8px; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-climrow { display: contents; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { grid-column: 1; grid-row: 2 / 4; margin: 0; width: 118px; height: 112px; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-goalrow { grid-column: 2; grid-row: 2; margin: 0; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-hstrip { grid-column: 2; grid-row: 3; margin: 0; padding: 0; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .ps-hold { position: absolute; right: 48px; top: 14px; margin: 0; padding: 6px 12px; width: auto; left: auto; }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialc b { font-size: var(--pc-fs-xl); }
+      :host([data-nx][data-sk-w~="desk"]) .sk-homecards > #sk-c-clim .sk-dialsm { width: 124px; height: 118px; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-strip { flex: none; width: auto; padding: 0 20px; gap: 18px; } :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-si b { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-tvb { flex: 0 0 292px; padding-left: 16px; } :host([data-nx][data-sk-w~="tab"]) .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-hap { padding-right: 16px; } :host([data-nx][data-sk-w~="desk"]) .nx-top .nx-nows[style*="--n:3"] .nx-nn { display: none; }
+      :host([data-nx][data-sk-w~="desk"]) .nx-top.busy .nx-mini { flex: 1 1 0; }
       /* the other pages, at the desk */
       :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) { padding-bottom: 24px; } :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) > .sk-stack { gap: 12px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-cols { gap: 12px 16px; } :host([data-nx][data-sk-w~="desk"]) .sk-col { gap: 12px; } :host([data-nx][data-sk-w~="desk"]) .sk-ttl { min-height: 56px; }
