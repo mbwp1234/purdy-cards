@@ -51,7 +51,8 @@ class PurdyNextCard extends PurdySkyCard {
   _nxMerge(c) {
     const base = this._nxSrc || {};
     const out = { ...base, ...c, type: c.type || base.type };
-    delete out.from; delete out.pad_home;
+    /* A borrowed copy never redirects the iPad; the dashboard it lives on does. */
+    if (c.from) { delete out.from; delete out.pad_home; }
     return this._nxTrim(out);
   }
 
@@ -67,7 +68,7 @@ class PurdyNextCard extends PurdySkyCard {
     try {
       const cfg = await this._nxHass.callWS({ type: "lovelace/config", url_path: from });
       const card = this._nxFind(cfg);
-      if (!card) throw new Error(`no purdy-sky-card on /${from}`);
+      if (!card) throw new Error(`no Skylight card on /${from}`);
       this._nxSrc = card; this._nxErr = null;
     } catch (e) { this._nxErr = String((e && e.message) || e); }
     if (this._nxErr) {
@@ -139,7 +140,7 @@ class PurdyNextCard extends PurdySkyCard {
 
   _nxFind(node) {
     if (!node || typeof node !== "object") return null;
-    if (node.type === "custom:purdy-sky-card") return node;
+    if (SKY_HOME_TYPES.indexOf(node.type) >= 0) return node;
     for (const k of ["views", "cards", "sections", "card"]) {
       const v = node[k];
       for (const x of Array.isArray(v) ? v : v ? [v] : []) { const hit = this._nxFind(x); if (hit) return hit; }
