@@ -107,7 +107,7 @@ Object.assign(PurdyNextCard.prototype, {
 
     const pins = this._pinsHtml(), recent = this._recentHtml();
     return `${find}${player}<!--sk-player-end-->${tiles}
-      <div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div>${this._nxTonieRow()}
+      <!--nx-rooms--><div class="sk-card sk-pad nx-vols" style="--n:${(sec.players || []).length || 1}">${cols}</div><!--/nx-rooms-->${this._nxTonieRow()}
       ${pins || recent ? `<div class="sk-card sk-pad nx-recent">${pins}${recent}</div>` : ""}`;
   },
 
@@ -258,7 +258,7 @@ Object.assign(PurdyNextCard.prototype, {
   _skJoelMain(N) {
     const html = NXS._skJoelMain.call(this, N);
     const word = this._nxWord();
-    if (!word) return html;
+    if (!word || this._skHas("desk")) return html;
     if (!this._skHas("split")) return html + word;
     const at = html.lastIndexOf("</div></div>");
     return at < 0 ? html + word : html.slice(0, at) + word + html.slice(at);

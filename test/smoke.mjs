@@ -13511,5 +13511,26 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('shelf: the bind is called', () => /_nxShBind\(\)/.test(NX.prototype._skBind.toString()));
 }
 
+/* ---- the desk pages deal every card, once ---- */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const c = Object.create(NX.prototype); let desk = true; c._skHas = () => desk;
+  const flat = (x) => x.flat().join('').split('').sort().join('');
+  const house = [['L', 'T'], ['V'], ['N', 'I', 'S', 'W']];
+  check('desk: House deals every card it was given, once', () => flat(c._nxDeskCols(house, 'sk-housecols')) === flat(house));
+  const media = [['H', 'W'], ['h', 'a<!--nx-rooms-->R<!--/nx-rooms-->b']], out = c._nxDeskCols(media, 'sk-mediacols');
+  check('desk: the room volumes move under the television and are not left behind too', () => /R/.test(out[0][2]) && !/R/.test(out[1].join('')) && /a/.test(out[1][1]) && /b/.test(out[1][1]));
+  check('desk: media with no rooms is left alone', () => c._nxDeskCols([['H', 'W'], ['h', 'ab']], 'sk-mediacols')[1][1] === 'ab');
+  c._nxNights = () => 'NN'; c._nxWeeks = () => 'WW'; c._nxWord = () => 'XX';
+  const T = '<i id="sk-c-jtoday"></i>', N = '<i id="sk-c-jnight"></i>', P = '<i id="sk-c-naps"></i>', K = '<i id="sk-c-jweeks"></i>';
+  for (const [n, cols] of [['wide', [[T, K], [N], [P]]], ['split', [[T, P], [N, K]]]]) {
+    const h = c._nxJoelDesk(cols);
+    check(`desk: Joel ${n} holds tonight, today, nights, naps, weeks and the word`, () => [T, N, P, 'NN', 'WW', 'XX'].every((x) => h.split(x).length === 2));
+  }
+  desk = false;
+  check('desk: a phone is not re-dealt', () => c._nxDeskCols(house, 'sk-housecols') === null);
+  check('desk: a week cell opens its own week', () => /_skJWk = el\.dataset\.nxjwk/.test(bundle));
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);

@@ -150,7 +150,7 @@ class PurdyNextCard extends PurdySkyCard {
   _mount() {
     super._mount();
     const st = document.createElement("style");
-    st.textContent = NX_STYLES + (NX_HOUSE ? NX_HOUSE.css : "");
+    st.textContent = NX_STYLES + NX_DESK_STYLES + (NX_HOUSE ? NX_HOUSE.css : "");
     this.shadowRoot.appendChild(st);
     if (this.setAttribute) this.setAttribute("data-nx", "");
   }
@@ -347,19 +347,8 @@ class PurdyNextCard extends PurdySkyCard {
   _skHouse() { return this._nxCols3(() => super._skHouse()); }
   /* Dealt out by height so the three columns end together on one screen. */
   _skCols(cols, cls) {
-    if (cls === "sk-housecols" && cols.length === 3 && cols[2].length === 4) {
-      const [[lights, litter], [vac], [nas, net, sit, tiles]] = cols;
-      return super._skCols([[lights, sit, tiles], [vac, net], [litter, nas]], cls);
-    }
-    if (cls === "sk-joelcols" && this._skHas("desk")) {
-      /* The desk has the room to show the nights beside the naps. */
-      const N = this._skNurse(), week = N ? N.past.slice(-7) : [];
-      if (week.length) {
-        const card = `<div class="sk-card sk-pad sk-tap nx-nights" data-sheet="sknight" role="button" tabindex="0"><div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-deep)"><ha-icon icon="mdi:weather-night"></ha-icon></span><span class="sk-hn">Nights</span></div>${this._skjNightBars(week, week[week.length - 1].from)}</div>`;
-        cols = cols.map((c, i) => (i === 1 ? [...c, card] : c));
-      }
-    }
-    return super._skCols(cols, cls);
+    if (cls === "sk-joelcols" && this._skHas("desk")) return this._nxJoelDesk(cols);
+    return super._skCols(this._nxDeskCols(cols, cls) || cols, cls);
   }
 
   /* A rail drawn as wide as the card it is in keeps its strokes at the size

@@ -1558,7 +1558,7 @@ class PurdySkyCard extends PurdyShellCard {
         return;
       }
       const el = document.createElement(tag);
-      const cfg = { bare: true, ...(this._skHas("tab") ? {} : { apps_grid: 4 }), ...spec.card };
+      const cfg = { bare: true, ...(this._skHas("tab") ? (this.hasAttribute && this.hasAttribute("data-nx") ? { apps_wrap: true } : {}) : { apps_grid: 4 }), ...spec.card };
       if (!spec.keep_title) cfg.title = "";
       try { el.setConfig(cfg); } catch (e) {
         try { el.setConfig({ ...spec.card }); } catch (e2) {

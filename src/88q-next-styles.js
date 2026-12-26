@@ -370,7 +370,6 @@ const NX_STYLES = `
       :host([data-nx][data-sk-w~="desk"]) .nx-room { min-height: 0; } :host([data-nx][data-sk-w~="desk"]) .nx-room .nx-spk { min-height: 0; height: 100%; }
       :host([data-nx][data-sk-w~="desk"]) .nx-carg { height: 116px; }
       :host([data-nx][data-sk-w~="desk"]) .nx-joel .sk-railbox { margin: -4px 0 0; }
-      :host([data-nx][data-sk-w~="desk"]) .nx-nights .sk-jbars { height: 128px; margin-top: 8px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { display: flex; flex-direction: column; height: calc(100dvh - 94px); min-height: 640px; }
       :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > * { flex: none; } :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child > :last-child { flex: 1 1 0; min-height: 0; overflow-y: auto; }
       .nx-bell { flex: none; width: 64px; height: 64px; margin-left: auto; border: 0; border-radius: 24px; background: var(--sk-card); color: var(--nx-dim); display: grid; place-items: center; cursor: pointer; }
@@ -402,7 +401,6 @@ const NX_STYLES = `
       @media (max-height: 800px) {
         :host([data-nx][data-sk-w~="desk"]) .sk-view:not([data-v="home"]) { padding-bottom: 14px; }
         :host([data-nx][data-sk-w~="desk"]) .sk-mediacols > .sk-col:last-child { height: calc(100dvh - 86px); min-height: 0; }
-        :host([data-nx][data-sk-w~="desk"]) .sk-mediacols .nx-vb { height: 120px; }
         :host([data-nx][data-sk-w~="desk"]) .nx-fans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
         :host([data-nx][data-sk-w~="desk"]) .nx-folds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
         :host([data-nx][data-sk-w~="desk"]) .nx-folds > :first-child, :host([data-nx][data-sk-w~="desk"]) .nx-folds > .open { grid-column: 1 / -1; }

@@ -906,6 +906,7 @@ Object.assign(PurdySkyCard.prototype, {
     this._each("[data-skjp]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
       pcHaptic("light");
+      if (el.dataset.nxjwk) this._skJWk = el.dataset.nxjwk;
       go(el.dataset.skjp, el.dataset.jnight ? Number(el.dataset.jnight) : null);
     }));
     this._each("[data-jstep]", (el) => el.addEventListener("click", (e) => {
