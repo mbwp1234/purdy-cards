@@ -13156,7 +13156,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   { /* v1.146.0: the weather app */
     const WX = defined['purdy-weather-card'];
     check('weather: the card is registered', !!WX);
-    const wsrc = rd('89w-weather-data.js'), W = new Function(wsrc + ';return { wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
+    const wsrc = rd('89v-snow-odds.js') + rd('89w-weather-data.js'), W = new Function(wsrc + ';return { snRead, snIn, snPct, snOdds, snStake, wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
     const T0 = 1800000000 - (1800000000 % 86400), hrs = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
     const mk = (f) => hrs.map(f), wave = (i) => 40 + 10 * Math.sin(i / 24 * 2 * Math.PI);
     const A = { utc_offset_seconds: 0, current: { temperature_2m: 41, weather_code: 3, is_day: 1 },
@@ -13174,7 +13174,27 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     check('weather: the next rain has its start and its total', r && r.from === T0 + 30 * 3600 && Math.abs(r.tot - 0.3) < 0.01 && !r.snowy && !r.on);
     check('weather: dry is null, not nought', W.wxRain(W.wxModel(A, { hourly: { time: hrs } }, null, now), now) === null);
     check('weather: no answer at all is no forecast', W.wxModel(null, B, null, now) === null && W.wxNum(null) === null && W.wxMean([]) === null);
-    const files = ['89w-weather-data.js', '89x-weather-draw.js', '89y-weather-card.js', '89yb-weather-styles.js', '89z-weather-radar.js'].map(rd).join('\n');
+    { /* v1.147.0: snow odds */
+      const E = (fam) => { const h = { time: hrs }; Object.entries(fam).forEach(([f, L]) => L.forEach((v, n) => { h[n ? `snowfall_member${String(n).padStart(2, '0')}_${f}` : `snowfall_${f}`] = mk((_, i) => (v == null ? null : i >= 30 && i < 34 ? v / 4 : 0)); })); return { utc_offset_seconds: 0, hourly: h }; };
+      const s = W.snRead(E({ a: [2, 2, 2, 2, 2, 2, 2, 2], b: [0, 0] }), now);
+      check('snow: each centre counts the same, however many runs it has', s && Math.abs(s.storm.one - 0.5) < 1e-9 && s.runs === 10);
+      check('snow: the storm has its start, its end and its range', s.storm.from === T0 + 30 * 3600 && s.storm.to === T0 + 34 * 3600 && W.snIn(s.storm) === '0–2″');
+      const q = W.snRead(E({ a: [2, 0, 0, 0, 0], b: [0, 0] }), now);
+      check('snow: an unlikely inch says nothing at all', q && q.storm === null && q.days.length === 0);
+      check('snow: no answer is null, never no snow', W.snRead(null, now) === null && W.snRead({ hourly: { time: hrs } }, now) === null && W.snRead(E({ a: [null, null] }), now) === null);
+      const e2 = E({ a: [2, 2, 2, 2], b: [2, 0] }), e3 = JSON.parse(JSON.stringify(e2));
+      Object.keys(e3.hourly).filter((k) => k !== 'time').forEach((k) => { e3.hourly[k] = hrs.map((_, i) => (i >= 21 && i < 27 ? e2.hourly[k][30] / 1.7 : 0)); });
+      const m3 = W.snRead(e3, now);
+      check('snow: a storm split by midnight still has a day', m3.storm && m3.days.length >= 1);
+      const M2 = W.wxModel(A, B, null, now, s);
+      check('snow: the day with the snow says so, and wears it', M2.days[1].sn && M2.days[1].kind === 'snow' && !M2.days[0].sn && M.days[1].sn === null);
+      check('snow: big storms rescale the stake', W.snRead(E({ a: [20, 22], b: [18, 24] }), now).storm.step === 4);
+      const F = { m: M2, now }, wx = new WX();
+      check('snow: the stake is drawn only for a storm', /class="stk"/.test(wx._snow(F)) && wx._snow({ m: M, now }) === '');
+      check('snow: the Now page draws it on phone and desk', (rd('89y-weather-card.js').match(/this\._snow\(F\)/g) || []).length === 2);
+      check('snow: the history rail never carries it', /const sn = rowsIn \? null : this\._nxSnow\(\)/.test(rd('88p-sky-next.js')));
+    }
+    const files = ['89v-snow-odds.js', '89w-weather-data.js', '89x-weather-draw.js', '89y-weather-card.js', '89yb-weather-styles.js', '89z-weather-radar.js'].map(rd).join('\n');
     check('weather: no home, address or coordinates in the public source', !/192\.168|-7\d\.\d{2}|3[78]\.\d{2,}/.test(files));
     check('weather: an ended warning is not drawn', new WX()._warns({ now: 1000, S: { raw: { alerts: [{ ends: new Date(500).toISOString() }, { ends: new Date(5000).toISOString() }] } } }).length === 1);
     check('weather: a refused forecast is asked for again', /const A = sure\(/.test(files) && /const B = sure\(/.test(files) && /S\.re = setTimeout/.test(files));

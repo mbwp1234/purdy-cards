@@ -148,17 +148,18 @@ function wxBar(d, lo, hi) {
   const stops = [0, 0.25, 0.5, 0.75, 1].map((k) => wxHeat(d.lo + (d.hi - d.lo) * k)).join(",");
   return `<span class="br"><i class="sp" style="left:${P(a)}%;right:${(100 - P(b)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i><i style="left:${P(d.lo)}%;right:${(100 - P(d.hi)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i></span>`;
 }
-const wxSay = (d) => (d.say === "amount" ? `${d.snowy ? `${Math.max(1, Math.round(d.snow))}″` : wxIn(d.rain)}` : d.say === "chance" ? `${d.pop}%` : "");
+const wxFlakes = (v) => (v < 0.75 ? "<1″" : `${Math.round(v)}″`);
+const wxSay = (d) => (d.sn ? snIn(d.sn) : d.say === "amount" ? `${d.snowy ? wxFlakes(d.snow) : wxIn(d.rain)}` : d.say === "chance" ? `${d.pop}%` : "");
 
 /* Every source's own answer as a dot on one line, the average as the ring. */
 function wxDots(d, k, cls) {
   const L = Object.entries(d.by).filter(([, v]) => v[k] != null).map(([m, v]) => [m, v[k]]);
   if (L.length < 2) return "";
-  const vs = L.map((x) => x[1]), rain = k === "rain";
-  let lo = rain ? 0 : Math.min(...vs) - 1, hi = Math.max(...vs) + (rain ? 0.05 : 1);
+  const vs = L.map((x) => x[1]), sn = k === "snow", rain = k === "rain" || sn;
+  let lo = rain ? 0 : Math.min(...vs) - 1, hi = Math.max(...vs, sn ? d.sn.hi : -99) + (rain ? 0.05 : 1);
   if (!rain && hi - lo < 10) { const c = (hi + lo) / 2; lo = c - 5; hi = c + 5; }
   if (rain && hi < 0.25) hi = 0.25;
-  const P = (v) => (4 + ((v - lo) / (hi - lo)) * 92).toFixed(1), avg = k === "hi" ? d.hi : k === "lo" ? d.lo : d.rain;
-  const f = (v) => (rain ? wxIn(v) : `${Math.round(v)}°`);
-  return `<div class="dt ${cls || ""}"><span>${{ hi: "High", lo: "Low", rain: "Rain" }[k]}</span><em>${L.map(([m, v]) => `<i title="${WX_NAMES[m]} ${f(v)}" style="left:${P(v)}%;background:${rain ? "var(--wx-rain)" : wxHeat(v)}"></i>`).join("")}<u style="left:${P(Math.min(hi, Math.max(lo, avg)))}%"></u></em><b>${f(avg)}</b></div>`;
+  const P = (v) => (4 + ((v - lo) / (hi - lo)) * 92).toFixed(1), avg = k === "hi" ? d.hi : k === "lo" ? d.lo : sn ? null : d.rain;
+  const f = (v) => (sn ? `${v.toFixed(1)}″` : rain ? wxIn(v) : `${Math.round(v)}°`);
+  return `<div class="dt ${sn ? "snr" : ""} ${cls || ""}"><span>${{ hi: "High", lo: "Low", rain: "Rain", snow: "Snow" }[k]}</span><em>${sn ? `<s style="left:${P(d.sn.lo)}%;right:${(100 - P(d.sn.hi)).toFixed(1)}%"></s>` : ""}${L.map(([m, v]) => `<i title="${WX_NAMES[m]} ${f(v)}" style="left:${P(v)}%;background:${sn ? "var(--wx-snow)" : rain ? "var(--wx-rain)" : wxHeat(v)}"></i>`).join("")}${sn ? "" : `<u style="left:${P(Math.min(hi, Math.max(lo, avg)))}%"></u>`}</em><b>${sn ? snIn(d.sn) : f(avg)}</b></div>`;
 }

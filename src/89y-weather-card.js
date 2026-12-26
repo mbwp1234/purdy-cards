@@ -177,7 +177,7 @@ class PurdyWeatherCard extends HTMLElement {
     const now = Date.now();
     if (!S.busy && now - S.at > 15 * 60000 && now - S.try > 60000) this._fetch(p, id, S);
     if (S.raw && (S.mAt !== S.at || now - (S.mT || 0) > 10 * 60000)) {
-      S.m = wxModel(S.raw.A, S.raw.B, S.raw.N, now);
+      S.m = wxModel(S.raw.A, S.raw.B, S.raw.N, now, S.raw.sn);
       S.mAt = S.at; S.mT = now;
     }
     return S;
@@ -199,10 +199,11 @@ class PurdyWeatherCard extends HTMLElement {
     const W = ask(`https://api.weather.gov/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).catch(no);
     const N = W.then((r) => (r && r.properties && r.properties.forecastHourly ? ask(r.properties.forecastHourly).catch(no) : null));
     const L = ask(`https://api.weather.gov/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).catch(no);
-    Promise.all([A, B, N, Q, L]).then(([a, b, n, aq, al]) => {
+    const E = snGet(p.lat, p.lon);
+    Promise.all([A, B, N, Q, L, E]).then(([a, b, n, aq, al, sn]) => {
       S.at = Date.now(); S.err = null;
       S.raw = {
-        A: a, B: b,
+        A: a, B: b, sn,
         N: n && n.properties ? { properties: { periods: (n.properties.periods || []).map((x) => ({ startTime: x.startTime, temperature: x.temperature, temperatureUnit: x.temperatureUnit, probabilityOfPrecipitation: x.probabilityOfPrecipitation })) } } : null,
         aqi: aq && aq.current ? wxNum(aq.current.us_aqi) : null,
         alerts: al ? (al.features || []).map((f) => f.properties).map((x) => ({ event: x.event, severity: x.severity, ends: x.ends || x.expires, text: x.description, what: x.instruction })) : null,
@@ -305,9 +306,19 @@ class PurdyWeatherCard extends HTMLElement {
     const wet = soon.findIndex((x) => x.v >= 0.004);
     if (wet > 0 && !(r && r.on)) return { t: `${r && r.snowy ? "Snow" : "Rain"} in ${Math.max(5, Math.round((soon[wet].t - F.now / 1000) / 300) * 5)} min`, i: "rain" };
     if (!r) return { t: F.m.days.length > 6 ? "Dry all week" : "Dry", i: null };
-    const w = r.snowy ? "Snow" : "Rain", n = r.snowy ? `${Math.max(1, Math.round(r.snow))}″` : wxIn(r.tot);
+    const w = r.snowy ? "Snow" : "Rain", st = F.m.sn && F.m.sn.storm, n = r.snowy ? (st ? snIn(st) : wxFlakes(r.snow)) : wxIn(r.tot);
     const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
-    return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: r.snowy ? "snow" : "rain" };
+    return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: r.snowy ? "snow" : "rain", dup: r.snowy && !!st };
+  }
+
+  /* The snow stake, straight under the warnings, and only when there is a storm
+     to say it about. */
+  _snow(F) {
+    const s = F.m.sn && F.m.sn.storm, off = F.m.off;
+    if (!s) return "";
+    const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
+    const when = s.from * 1000 <= F.now ? `Until ${T(s.to)}` : `${T(s.from)}–${wxSameDay(s.from, s.to, off) ? wxHour(s.to, off) : T(s.to)}`;
+    return `<div class="card snw"><div class="stk">${snStake(s)}<div><div class="sh">Snow</div><div class="sv">${snIn(s)}</div><div class="sh">${when}</div></div></div></div>`;
   }
 
   _hero(F) {
@@ -318,7 +329,7 @@ class PurdyWeatherCard extends HTMLElement {
         <div class="hs"><b>${WX_WORD[m.now.kind] || ""}</b>${t.feels != null && Math.abs(t.feels - t.T) >= 2 ? `<span>feels ${Math.round(t.feels)}°</span>` : ""}${old}</div>
         ${d ? `<div class="hh"><i style="color:${wxHeat(d.hi)}">▲</i>${Math.round(d.hi)}°<i style="color:${wxHeat(d.lo)}">▼</i>${Math.round(d.lo)}°</div>` : ""}</div>
       ${wxGlyph(m.now.kind, !m.now.day, "hg")}
-      <div class="hp"><button type="button" class="pill" data-k="rain">${r.i ? wxGlyph(r.i) : wxGlyph("clear")}<b>${r.t}</b>${r.n ? `<span>${r.n}</span>` : ""}</button>
+      <div class="hp">${r.dup ? "" : `<button type="button" class="pill" data-k="rain">${r.i ? wxGlyph(r.i) : wxGlyph("clear")}<b>${r.t}</b>${r.n ? `<span>${r.n}</span>` : ""}</button>`}
       ${w ? `<div class="pill">${wxArt(w.top)}${w.add.map((a) => wxArt(a)).join("")}<b>${WX_WEAR[w.top]}</b></div>` : ""}</div>
     </div>`;
   }
@@ -361,20 +372,20 @@ class PurdyWeatherCard extends HTMLElement {
 
   _rows(F, n, pick) {
     const D = F.m.days.slice(0, n), lo = Math.min(...D.map((d) => (d.loR ? d.loR[0] : d.lo))), hi = Math.max(...D.map((d) => (d.hiR ? d.hiR[1] : d.hi)));
-    return `<div class="card rows">${D.map((d, i) => `<button type="button" class="dy" data-day="${i}" ${pick === i ? 'aria-current="true"' : ""}><b>${i ? wxDow(d.t, F.m.off) : "Today"}</b>${wxGlyph(d.kind)}<em class="${d.snowy ? "sn" : ""}">${wxSay(d)}</em><span>${Math.round(d.lo)}°</span>${wxBar(d, lo, hi)}<span class="h">${Math.round(d.hi)}°</span></button>${this._tab === "days" && !F.desk && pick === i ? this._dayMore(F, d) : ""}`).join("")}</div>`;
+    return `<div class="card rows">${D.map((d, i) => `<button type="button" class="dy" data-day="${i}" ${pick === i ? 'aria-current="true"' : ""}><b>${i ? wxDow(d.t, F.m.off) : "Today"}</b>${wxGlyph(d.kind)}<em class="${d.sn || d.snowy ? "sn" : ""}">${wxSay(d)}</em><span>${Math.round(d.lo)}°</span>${wxBar(d, lo, hi)}<span class="h">${Math.round(d.hi)}°</span></button>${this._tab === "days" && !F.desk && pick === i ? this._dayMore(F, d) : ""}`).join("")}</div>`;
   }
 
   _dayMore(F, d) {
     const g = d.wind > 0 ? Math.round(d.wind) : null;
     return `<div class="dm">${this._hours(F, d.t, d.end, { every: F.desk ? 3 : 6, h: F.desk ? 250 : 130 })}
-      <div class="dts">${wxDots(d, "hi")}${wxDots(d, "lo")}${wxDots(d, "rain")}<div class="dk"><span>${d.n} of 7 forecasts</span></div></div>
-      <div class="ds">${d.rise ? `<span><i>Sun</i><b>${wxClock(d.rise, F.m.off)}–${wxClock(d.set, F.m.off)}</b></span>` : ""}${g ? `<span><i>Gusts</i><b>${g} mph</b></span>` : ""}${d.uv != null ? `<span><i>UV</i><b>${Math.round(d.uv)}</b></span>` : ""}</div></div>`;
+      <div class="dts">${wxDots(d, "hi")}${wxDots(d, "lo")}${wxDots(d, "rain")}${d.sn ? wxDots(d, "snow") : ""}<div class="dk"><span>${d.n} of 7 forecasts</span></div></div>
+      ${d.sn ? `<div class="ds">${snOdds(d.sn).map((o, i) => `<span><i>${o[0]}″${i ? "" : " snow"}</i><b>${snPct(o[1])}</b></span>`).join("")}</div>` : ""}<div class="ds">${d.rise ? `<span><i>Sun</i><b>${wxClock(d.rise, F.m.off)}–${wxClock(d.set, F.m.off)}</b></span>` : ""}${g ? `<span><i>Gusts</i><b>${g} mph</b></span>` : ""}${d.uv != null ? `<span><i>UV</i><b>${Math.round(d.uv)}</b></span>` : ""}</div></div>`;
   }
 
   _pNow(F) {
     const t0 = Math.floor(F.now / 36e5) * 3600, hrs = this._hours(F, t0, t0 + (F.desk ? 60 : 36) * 3600, { every: F.tab ? 6 : 6, h: F.desk ? 230 : 150 });
-    if (F.desk) return `<div class="g3"><div class="c1">${this._hero(F)}${this._alerts(F)}</div><div class="c2">${hrs}${this._tiles(F)}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
-    return `${this._hero(F)}${this._alerts(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : this._tiles(F)}`;
+    if (F.desk) return `<div class="g3"><div class="c1">${this._hero(F)}${this._alerts(F)}${this._snow(F)}</div><div class="c2">${hrs}${this._tiles(F)}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
+    return `${this._hero(F)}${this._alerts(F)}${this._snow(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : this._tiles(F)}`;
   }
 
   _pDays(F) {

@@ -45,7 +45,7 @@ const wxNum = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? nul
 /* Raw answers in, one forecast out. `B` and `N` may be null: a source that
    did not answer is left out of the average and out of the count, never
    averaged in as nothing. */
-function wxModel(A, B, N, now) {
+function wxModel(A, B, N, now, E) {
   if (!A || !A.hourly || !Array.isArray(A.hourly.time)) return null;
   const off = A.utc_offset_seconds || 0;
   const h = A.hourly, b = (B && B.hourly) || {};
@@ -56,14 +56,16 @@ function wxModel(A, B, N, now) {
     const t = Date.parse(p.startTime) / 1000;
     if (Number.isFinite(t)) nws.set(t, { T: p.temperatureUnit === "C" ? wxNum(p.temperature) * 1.8 + 32 : wxNum(p.temperature), pop: wxNum((p.probabilityOfPrecipitation || {}).value) });
   });
+  /* What the ensembles say about snow (snRead), or null when they did not answer. */
+  const sn = E ? { storm: E.storm && E.storm.to * 1000 > now ? E.storm : null, days: E.days } : null;
   const H = h.time.map((t, i) => {
-    const j = bi.get(t), src = {}, wet = {}, snow = [];
+    const j = bi.get(t), src = {}, wet = {}, sno = {}, snow = [];
     if (j != null) {
       WX_MODELS.forEach((m) => {
         const T = wxNum((b[`temperature_2m_${m}`] || [])[j]), R = wxNum((b[`precipitation_${m}`] || [])[j]), S = wxNum((b[`snowfall_${m}`] || [])[j]);
         if (T != null) src[m] = T;
         if (R != null) wet[m] = R;
-        if (S != null) snow.push(S);
+        if (S != null) { snow.push(S); sno[m] = S; }
       });
     }
     const n = nws.get(t);
@@ -74,7 +76,7 @@ function wxModel(A, B, N, now) {
     const pops = [at("precipitation_probability", i), n ? n.pop : null].filter((v) => v != null);
     const R = wxMean(Object.values(wet)), app = at("apparent_temperature", i);
     return {
-      t, T, src, wet, R, snow: wxMean(snow), pop: pops.length ? Math.round(wxMean(pops)) : null,
+      t, T, src, wet, sno, R, snow: wxMean(snow), pop: pops.length ? Math.round(wxMean(pops)) : null,
       lo: all.length ? all[cut] : T, hi: all.length ? all[all.length - 1 - cut] : T,
       feels: T != null && app != null && raw != null ? T + app - raw : app,
       wind: at("wind_speed_10m", i), gust: at("wind_gusts_10m", i), dir: at("wind_direction_10m", i),
@@ -92,20 +94,25 @@ function wxModel(A, B, N, now) {
     if (hs.length < 12) return null;
     const by = {};
     [...WX_MODELS, "nws"].forEach((m) => {
-      const ts = hs.map((x) => x.src[m]).filter((v) => v != null), rs = hs.map((x) => x.wet[m]).filter((v) => v != null);
-      if (ts.length >= 20) by[m] = { hi: Math.max(...ts), lo: Math.min(...ts), rain: rs.length >= 20 ? rs.reduce((x, y) => x + y, 0) : null };
+      const ts = hs.map((x) => x.src[m]).filter((v) => v != null), rs = hs.map((x) => x.wet[m]).filter((v) => v != null), ss = hs.map((x) => x.sno[m]).filter((v) => v != null);
+      if (ts.length >= 20) by[m] = { hi: Math.max(...ts), lo: Math.min(...ts), rain: rs.length >= 20 ? rs.reduce((x, y) => x + y, 0) : null, snow: ss.length >= 20 ? ss.reduce((x, y) => x + y, 0) : null };
     });
     const S = Object.values(by), rain = hs.some((x) => x.R != null) ? hs.reduce((a, x) => a + (x.R || 0), 0) : null;
     const snow = hs.reduce((a, x) => a + (x.snow || 0), 0), pops = hs.map((x) => x.pop).filter((v) => v != null), pop = pops.length ? Math.max(...pops) : null;
     let kind = wxKind(wxNum((d.weather_code || [])[i]));
     const worth = rain != null && rain >= 0.01 && pop != null && pop >= 20;
     if (!worth && /rain|drizzle|snow|storm/.test(kind || "")) kind = "cloud";
+    const snowy = rain != null && snow / 7 > rain * 0.5, sd = snDay(sn, t0);
+    /* The picture says what the number says: snow with snow odds, and rain on a
+       wet day whose code mentions a few flakes. */
+    if (sd) kind = "snow";
+    else if (kind === "snow" && !snowy) kind = "rain";
     const uv = hs.map((x) => x.uv).filter((v) => v != null);
     return {
       t: t0, end: t1, hs, by, n: S.length, kind,
       hi: Math.max(...hs.map((x) => x.T)), lo: Math.min(...hs.map((x) => x.T)),
       hiR: trim(S.map((x) => x.hi)), loR: trim(S.map((x) => x.lo)),
-      rain, rainR: trim(S.map((x) => x.rain)), snow, pop, snowy: rain != null && snow / 7 > rain * 0.5,
+      rain, rainR: trim(S.map((x) => x.rain)), snow, pop, snowy, sn: sd,
       say: rain != null && pop != null && pop >= 50 && rain >= 0.01 ? "amount" : pop != null && pop >= 20 && worth ? "chance" : null,
       wind: Math.max(...hs.map((x) => (x.gust == null ? -1 : x.gust))), uv: uv.length ? Math.max(...uv) : null,
       rise: wxNum((d.sunrise || [])[i]), set: wxNum((d.sunset || [])[i]),
@@ -115,7 +122,7 @@ function wxModel(A, B, N, now) {
   H.forEach((x) => Object.keys(x.src).forEach((k) => names.add(k)));
   const c = A.current || {}, near = H.reduce((a, x) => (Math.abs(x.t - now / 1000) < Math.abs(a.t - now / 1000) ? x : a), H[0]);
   return {
-    off, H, days, sources: names.size,
+    off, H, days, sn, sources: names.size,
     now: { T: near ? near.T : wxNum(c.temperature_2m), feels: near && near.feels != null && near.T != null ? near.feels - near.T : null, kind: wxKind(wxNum(c.weather_code)), day: c.is_day !== 0, h: near },
     soon: ((A.minutely_15 || {}).precipitation || []).map((v, i) => ({ t: A.minutely_15.time[i], v: wxNum(v) })),
   };
