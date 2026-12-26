@@ -54,6 +54,10 @@ function pdFrameDocs(root, out) {
   return out;
 }
 
+/* The cards whose config `from:` can borrow. Either may be the dashboard
+   everything else reads, so both must be found. */
+const SKY_HOME_TYPES = ["custom:purdy-sky-card", "custom:purdy-next-card"];
+
 class PurdyPadCard extends PurdySkyCard {
   static getStubConfig() {
     return { from: "skylight-phone", pad: { nanny: "input_boolean.nanny_here" } };
@@ -108,7 +112,7 @@ class PurdyPadCard extends PurdySkyCard {
     try {
       const cfg = await this._pdHass.callWS({ type: "lovelace/config", url_path: from });
       const card = this._pdFind(cfg);
-      if (!card) throw new Error(`no purdy-sky-card on /${from}`);
+      if (!card) throw new Error(`no Skylight card on /${from}`);
       this._pdSrc = card;
       this._pdErr = null;
     } catch (e) {
@@ -126,7 +130,7 @@ class PurdyPadCard extends PurdySkyCard {
 
   _pdFind(node) {
     if (!node || typeof node !== "object") return null;
-    if (node.type === "custom:purdy-sky-card") return node;
+    if (SKY_HOME_TYPES.indexOf(node.type) >= 0) return node;
     for (const k of ["views", "cards", "sections", "card"]) {
       const v = node[k];
       for (const x of [].concat(v || [])) {

@@ -13202,6 +13202,13 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     check('the live card has none of the new Home', !SKY.prototype._nxNow && !PAD.prototype._nxTvBar);
   }
   { /* v1.144.0: out to an app and back to the same spot */
+    check('on the family dashboard itself pad_home survives; a borrowed copy drops it', (() => {
+      const own = new NX()._nxMerge({ type: 'custom:purdy-next-card', pad_home: '/x' });
+      const q = new NX(); q._nxSrc = { type: 'custom:purdy-next-card', pad_home: '/x', weather: 'w.a' };
+      const lent = q._nxMerge({ type: 'custom:purdy-next-card', from: 'd' });
+      return own.pad_home === '/x' && !('pad_home' in lent) && !('from' in lent) && lent.weather === 'w.a'
+        && !!q._nxFind({ views: [{ cards: [{ type: 'custom:purdy-next-card' }] }] });
+    })());
     const d = new NX(); d._skTab = 'joel'; d._nxY = 640.4;
     check('home: the spot names the tab and the scroll', d._nxSpot() === '#joel~~640');
     d._skTab = 'house'; d._skHg = 'clean'; d._nxY = 0;
@@ -13247,6 +13254,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('a tap wakes the night to the bed face, and it goes black again', (() => { p._pdWake = Date.now() + 5000; const a = p._pdState(at(23)); p._pdWake = Date.now() - 1; const b = p._pdState(at(23)); return !a.black && a.face === 'bed' && b.black; })());
   check('an open sheet is never blacked out under the hand using it', (() => { p._pdWake = 0; p._sheet = 'lights'; const s = p._pdState(at(23)); p._sheet = null; return !s.black; })());
   check('every daytime face has three cards and none repeats', ['morning', 'day', 'dinner', 'bed', 'nanny'].every((f) => { const s = p._pdSlots(f); return s.length === 3 && new Set(s).size === 3; }));
+  check('the iPad finds Skylight whichever card draws it', ['custom:purdy-sky-card', 'custom:purdy-next-card'].every((t) => { const q = new PAD(); const hit = q._pdFind({ views: [{ cards: [{ type: 'custom:other' }, { type: t, weather: 'w.a' }] }] }); return !!hit && hit.weather === 'w.a'; }) && new PAD()._pdFind({ views: [{ cards: [{ type: 'custom:other' }] }] }) === null);
   check('from: is merged UNDER the pad\'s own keys and never kept', (() => { const q = new PAD(); q._pdSrc = { type: 'custom:purdy-sky-card', weather: 'w.a', pad_home: '/x', pad: { lights: ['a'] } }; const m = q._pdMerge({ type: 'custom:purdy-pad-card', from: 'd', pad: { nanny: 'b' } }); return m.type === 'custom:purdy-pad-card' && m.weather === 'w.a' && !('from' in m) && !('pad_home' in m) && m.pad.nanny === 'b' && m.pad.lights[0] === 'a'; })());
   check('the lights card toggles each room and the sheet is one tap away', /data-pdlt=/.test(src) && /_each\("\[data-pdlt\]"/.test(src) && /data-sheet="lights" aria-label="All lights"/.test(src));
   check('the pad does not redirect itself', /_skPadHome\(\) \{\}/.test(src));
