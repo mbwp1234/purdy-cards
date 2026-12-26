@@ -190,7 +190,11 @@ function psWeatherFc(list, kind, nowMs) {
     by.set(key, rec);
   });
 
+  /* After midnight NWS still leads with the night in progress, dated to the
+     evening it began: yesterday, as a row with no high. It is not a day ahead. */
+  const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
   return [...by.values()]
+    .filter((r) => r.key === today || r.ts >= day0.getTime())
     .map((r) => ({
       ...r,
       condition: r.condition || r.nightCondition,

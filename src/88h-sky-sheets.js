@@ -55,7 +55,7 @@ Object.assign(PurdySkyCard.prototype, {
     const where = home ? "Home" : raw === "not_home" || !raw ? "Away" : raw.charAt(0).toUpperCase() + raw.slice(1).replace(/_/g, " ");
     const pill = `<span class="ps-chip">${psEsc(where)}${since && !isNaN(since) ? ` · ${psEsc(skShortTime(since))}` : ""}</span>`;
 
-    const num = st.today == null ? `<b class="ps-nodata">—</b>` : `<b>${Math.round(st.today).toLocaleString()}</b>`;
+    const num = st.today == null ? `<b class="ps-nodata">—</b>` : `<b>${Math.round(st.today).toLocaleString()}</b><small>steps</small>`;
     /* The marker is their own average (or the configured goal before there is
        a week): a dashed line across the bars, at the bars' own scale. */
     const hi = Math.max(st.goal || 0, ...st.week.map((d) => d.steps || 0), 1) * 1.08;

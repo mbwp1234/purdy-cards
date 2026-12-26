@@ -151,7 +151,10 @@ if (!parts.length) {
   process.exit(1);
 }
 
-const body = parts.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("");
+/* The house bar and app drawer the apps paste in: the dashboard draws the same
+   one, so it goes in ahead of src/. */
+const HOUSE = path.join(path.dirname(SRC), "house", "house-nav.js");
+const body = fs.readFileSync(HOUSE, "utf8") + parts.map((f) => fs.readFileSync(path.join(SRC, f), "utf8")).join("");
 const version = (/const PC_VERSION = "([^"]+)"/.exec(body) || [])[1] || "?";
 
 /* A stripped file still has to say what it is and where the readable copy
