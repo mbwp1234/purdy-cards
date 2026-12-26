@@ -196,7 +196,9 @@ function buildHass(states) {
     /* Icons, if the server can build a map. Done before mount so the first
      * render already measures with them. */
     try {
-      const names = [...new Set((JSON.stringify(cfgRes).match(/mdi:[a-z0-9-]+/g) || []))];
+      /* A card that reads another dashboard's config (`from:`) gets its icons there. */
+      const base = cfgRes.from ? await fetch("/h/config?" + new URLSearchParams({ view: "home", tag: "custom:purdy-sky-card", dash: cfgRes.from })).then((r) => r.text()).catch(() => "") : "";
+      const names = [...new Set(((JSON.stringify(cfgRes) + base).match(/mdi:[a-z0-9-]+/g) || []))];
       const m = await fetch("/h/icons?names=" + encodeURIComponent(names.join(","))).then((r) => r.json());
       if (m && m.icons) { Object.assign(ICONS, m.icons); iconsReady = true; }
       if (m && m.missing && m.missing.length) note(`${m.missing.length} icons unavailable (placeholders)`);
