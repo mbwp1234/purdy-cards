@@ -537,9 +537,9 @@ class PurdyNextCard extends PurdySkyCard {
     return `<div class="nx-ledger">${rows.map((d) => {
       const pop = d.pop == null ? null : Math.round(d.pop);
       const has = d.lo != null && d.hi != null, ds = sn && sn.days.find((x) => new Date(x.t * 1000).toDateString() === new Date(d.ts).toDateString());
-      return `<div class="nx-day${d.today ? " today" : ""}"><b>${psEsc(d.today ? "Today" : this._wxDow(d.ts, false))}</b>${ds || d.condition ? `<ha-icon icon="${psEsc(ds ? "mdi:weather-snowy" : pcWxIcon(d.condition))}"></ha-icon>` : `<span></span>`}
+      return `<div class="nx-day${d.today ? " today" : ""}"><b>${psEsc(d.today ? "Today" : this._wxDow(d.ts, false))}</b>${ds || d.condition ? `<ha-icon icon="${psEsc(ds ? (snLikely(ds) ? "mdi:weather-snowy" : "mdi:weather-partly-snowy") : pcWxIcon(d.condition))}"></ha-icon>` : `<span></span>`}
           <span class="lo">${d.lo == null ? "—" : `${Math.round(d.lo)}°`}</span><span class="nx-lt${has ? "" : " none"}">${has ? `<i style="clip-path:inset(0 ${(100 - X(d.hi)).toFixed(1)}% 0 ${X(d.lo).toFixed(1)}% round 4px)"></i>` : ""}${d.today && live != null ? `<u style="left:${X(live).toFixed(1)}%"></u>` : ""}</span>
-          <span class="hi">${d.hi == null ? "—" : `${Math.round(d.hi)}°`}</span><span class="pop${ds ? " snow" : ""}">${ds ? snIn(ds) : pop != null && pop >= 20 ? `${pop}%` : ""}</span></div>`;
+          <span class="hi">${d.hi == null ? "—" : `${Math.round(d.hi)}°`}</span><span class="pop${snLikely(ds) ? " snow" : ""}">${snLikely(ds) ? snIn(ds) : pop != null && pop >= 20 ? `${pop}%` : ""}</span></div>`;
     }).join("")}</div>`;
   }
 
@@ -553,10 +553,11 @@ class PurdyNextCard extends PurdySkyCard {
     return had;
   }
 
-  /* "Snow Sun 9p · 0–2″", for the line beside the temperature. */
+  /* "Snow Sun 9p · 0–2″", for the line beside the temperature, once it is
+     more likely than not. A maybe is the ledger's icon and no more. */
   _nxSnowSay() {
     const d = this._nxSnow(), s = d && d.storm, now = Date.now();
-    if (!s || s.to * 1000 <= now) return "";
+    if (!snLikely(s) || s.to * 1000 <= now) return "";
     const hr = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").replace(/M$/i, "").toLowerCase();
     const at = (t) => (new Date(t * 1000).toDateString() === new Date(now).toDateString() ? "" : `${this._wxDow(t * 1000, false)} `) + hr(t);
     return `${s.from * 1000 <= now ? `Snow to ${at(s.to)}` : `Snow ${at(s.from)}`} · ${snIn(s)}`;
