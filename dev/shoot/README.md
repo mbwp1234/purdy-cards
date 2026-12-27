@@ -199,9 +199,24 @@ so it cannot change the layout it is describing).
 | `--clip <sel>` | off — screenshot only that element (in the card's shadow root, else the document) |
 | `--js-file <path>` | — `--js` read from a file |
 | `--quiet` | off — print only BAD shots |
+| `--deadline <seconds>` | `300` — give up on the whole run after this long, exit 124 |
 | `--env` / `--url` (shoot) | passed to the server when shoot.mjs starts it |
 
 `shoot.mjs` starts `server.mjs` itself if nothing answers on `:8099` (log in
 `$TMPDIR/purdy-shoot-server.log`), and warns when the server that IS answering
 serves a different `purdy-cards.js` from the one in the cwd — the stale-server
 trap, caught instead of photographed.
+
+### Cleanup
+
+Every way out of `shoot.mjs` (done, a throw, Ctrl-C, SIGTERM, SIGHUP, the
+deadline) closes its Chrome, waits for it to exit, and deletes its
+`$TMPDIR/purdy-shoot-*` profile. Exit codes: 0 all shots ok, 1 a bad shot or an
+error, 124 deadline, 130 / 143 / 129 for the signals.
+
+`kill -9` on Node cannot be caught, so each run starts by sweeping what one
+left: only a main Chrome process on a `purdy-shoot-*` profile whose parent is
+gone (ppid 1), and that profile. A concurrent run's Chrome still has its Node
+as parent and is never touched. Chrome picks its own debugging port, so
+concurrent runs cannot attach to each other. `server.mjs` is detached on
+purpose and outlives the run.

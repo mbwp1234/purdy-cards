@@ -24,10 +24,11 @@
  *   --clip <sel>           photograph ONE element, not the whole viewport
  *   --js-file <path>       --js read from a file, so a probe is written once
  *   --quiet                print only BAD shots and their notes
+ *   --deadline <seconds>   give up on the whole run after this long (300)
  *   --shot name:390x844:@mockup.html   a local mockup file, same pipeline
  * The server is started for you if nothing answers on --base.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -58,6 +59,7 @@ const has = (k) => argv.includes("--" + k);
 const CLIP = flag("clip", null);
 const TEXT = has("text");
 const QUIET = has("quiet");
+const DEADLINE = Number(flag("deadline", 300)); /* seconds, for the whole run */
 
 
 const SHELL = "tag=custom:purdy-shell-card&view=phone2";
@@ -263,29 +265,111 @@ const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) =>
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* --- never leave a Chrome behind ------------------------------------------ */
+/* Every way out of a run goes through finish(): the last shot, a throw, a
+ * signal, the deadline. Only a SIGKILL of Node gets past it, and the next
+ * run's sweepOrphans() collects what that leaves. */
+let chrome = null, profile = null;
+const chromeAlive = () => !!chrome && chrome.pid !== undefined && chrome.exitCode === null && chrome.signalCode === null;
+const chromeExit = (ms) => new Promise((r) => {
+  if (!chromeAlive()) return r();
+  const t = setTimeout(r, ms);
+  chrome.once("exit", () => { clearTimeout(t); r(); });
+});
+
+let cleaning = null;
+const cleanup = () => (cleaning ??= (async () => {
+  try { if (ws && ws.readyState <= WebSocket.OPEN) ws.close(); } catch {}
+  if (chromeAlive()) { chrome.kill("SIGTERM"); await chromeExit(3000); }
+  if (chromeAlive()) { chrome.kill("SIGKILL"); await chromeExit(1000); }
+  /* After the exit, not after a guessed delay: Chrome writes to its profile on
+   * the way out. The retries cover helpers that outlive it by a moment. */
+  if (profile) {
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+    catch (e) { console.error(`could not remove ${profile}: ${e.message}`); }
+  }
+})());
+
+/* The first reason to stop owns the exit code: killing Chrome makes main()
+ * throw too, and that must not turn a 130 into a 1. */
+let exitCode = null, deadline = null;
+async function finish(code, why) {
+  if (exitCode === null) {
+    exitCode = code;
+    clearTimeout(deadline);
+    if (why) console.error(why);
+  }
+  await cleanup();
+  process.exit(exitCode);
+}
+for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(sig, () => finish(code));
+/* A throw outside main()'s own await chain, e.g. EPIPE from `| head`. */
+process.on("uncaughtException", (e) => finish(1, e));
+process.on("exit", () => { if (chromeAlive()) chrome.kill("SIGKILL"); });
+
+/* Kill the Chromes of runs whose Node was SIGKILLed. All three must hold: a
+ * main Chrome process (helpers carry --type= and follow it down), one of our
+ * profiles, and ppid 1. A concurrent run's Chrome still has its Node as parent. */
+async function sweepOrphans() {
+  let ps;
+  try { ps = execFileSync("ps", ["-axwwo", "pid=,ppid=,command="], { encoding: "utf8", maxBuffer: 64 << 20 }); }
+  catch (e) { console.error("orphan sweep skipped: " + e.message); return; }
+  for (const line of ps.split("\n")) {
+    const [, pid, ppid, cmd] = line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/) || [];
+    if (ppid !== "1" || / --type=/.test(cmd)) continue;
+    const exe = cmd.split(" --")[0];
+    if (exe !== CHROME && !/chrom(e|ium)/i.test(path.basename(exe))) continue;
+    const dir = (cmd.match(/ --user-data-dir=(.*?\/purdy-shoot-[^\s/]+)(?= --|\s|$)/) || [])[1];
+    if (!dir) continue;
+    try { process.kill(+pid, "SIGKILL"); } catch { continue; }
+    for (let i = 0; i < 20; i++) { try { process.kill(+pid, 0); } catch { break; } await sleep(50); }
+    /* Its profile goes too, but only from where this script makes them. */
+    if (path.dirname(dir) === path.resolve(os.tmpdir()))
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+    console.error(`  (swept orphaned Chrome ${pid}, ${path.basename(dir)})`);
+  }
+}
+
 async function main() {
+  if (!(DEADLINE > 0 && DEADLINE <= 86400)) { console.error("--deadline wants seconds, 1 to 86400"); process.exit(1); }
+  deadline = setTimeout(() => finish(124, `run exceeded its ${DEADLINE}s deadline (--deadline <seconds>)`), DEADLINE * 1000);
+  await sweepOrphans();
   if (!fs.existsSync(CHROME)) { console.error("no Chrome at " + CHROME + " (set CHROME_BIN)"); process.exit(1); }
   await ensureServer();
 
   fs.mkdirSync(OUT, { recursive: true });
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "purdy-shoot-"));
-  const port = 9500 + Math.floor(Math.random() * 400);
-  const chrome = spawn(CHROME, [
-    "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), "purdy-shoot-"));
+  try { return await shootAll(); } finally { await cleanup(); }
+}
+
+/* Returns the exit code. No process.exit() in here: it would skip the finally. */
+async function shootAll() {
+  /* Port 0: Chrome picks a free one and writes it to its own profile, so two
+   * runs can never share a port and drive each other's browser. */
+  chrome = spawn(CHROME, [
+    "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--disable-extensions",
     "--hide-scrollbars", "--force-color-profile=srgb", "--font-render-hinting=none",
     "about:blank",
   ], { stdio: "ignore" });
+  chrome.on("error", (e) => console.error("Chrome did not start: " + e.message));
 
   let wsUrl = null;
   for (let i = 0; i < 60 && !wsUrl; i++) {
     await sleep(250);
-    try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch {}
+    if (!chromeAlive()) break;
+    try {
+      const port = +fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
+      if (port) wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl;
+    } catch {}
   }
-  if (!wsUrl) { chrome.kill(); console.error("Chrome never opened a debugging port"); process.exit(1); }
+  if (!wsUrl) { console.error("Chrome never opened a debugging port"); return 1; }
 
   ws = new WebSocket(wsUrl);
-  await new Promise((r, j) => { ws.addEventListener("open", r); ws.addEventListener("error", j); });
+  await new Promise((r, j) => {
+    ws.addEventListener("open", r);
+    ws.addEventListener("error", (e) => j(new Error("Chrome websocket: " + (e.message || "failed"))));
+  });
   ws.addEventListener("message", (ev) => {
     const m = JSON.parse(ev.data);
     const p = pending.get(m.id);
@@ -431,11 +515,6 @@ async function main() {
   }
   console.log(`\n${results.filter((r) => r.ok).length}/${results.length} shots${TEXT ? "" : "  ->  " + OUT}`);
 
-  ws.close(); chrome.kill();
-  /* Chrome writes to its profile as it exits, so a rm straight after kill()
-   * loses a race with it. The temp dir is disposable either way. */
-  await sleep(400);
-  try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
-  process.exit(results.every((r) => r.ok) ? 0 : 1);
+  return results.every((r) => r.ok) ? 0 : 1;
 }
-main();
+main().then((code) => finish(code), (e) => finish(1, e));
