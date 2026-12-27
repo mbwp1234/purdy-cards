@@ -111,6 +111,8 @@ const WX_CSS = `
   .stk .t { fill: var(--dim); font-size: var(--pc-fs-md); font-weight: 600; } .stk .p { fill: var(--tx); font-size: var(--pc-fs-lg); font-weight: 700; }
   .snw .sh { font-size: var(--pc-fs-md); font-weight: 600; color: var(--dim); } .snw .sv { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
   .dk { font-size: var(--pc-fs-sm); color: var(--dim); font-weight: 600; }
+  .who { display: grid; gap: 7px; margin-top: 16px; font-size: var(--pc-fs-md); } .who > div { display: grid; grid-template-columns: 82px 1fr 74px; gap: 10px; align-items: center; } .who > .wh { display: block; font-size: var(--pc-fs-sm); font-weight: 600; color: var(--dim); }
+  .who span { font-weight: 600; color: var(--dim); } .who b { text-align: right; font-weight: 700; white-space: nowrap; } .who i { height: 8px; border-radius: var(--pc-r-pill); background: var(--track); overflow: hidden; } .who s { display: block; height: 100%; background: var(--wx-snow); } .who > .nw { grid-template-columns: 1fr auto; }
   .ds { display: flex; gap: 22px; margin-top: 12px; flex-wrap: wrap; } .ds span { display: grid; } .ds i { font-style: normal; color: var(--dim); font-size: var(--pc-fs-sm); font-weight: 600; } .ds b { font-size: var(--pc-fs-lg); }
 
   .lkh { font-size: 28px; letter-spacing: -.03em; padding: 4px 4px 0; line-height: 1.2; }

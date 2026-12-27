@@ -105,14 +105,16 @@ function wxModel(A, B, N, now, E) {
     const snowy = rain != null && snow / 7 > rain * 0.5, sd = snDay(sn, t0);
     /* The picture says what the number says: snow with snow odds, and rain on a
        wet day whose code mentions a few flakes. */
-    if (sd) kind = "snow";
+    const held = !!sn && !snLikely(sd) && t0 < now / 1000 + SN_AHEAD;
+    if (snLikely(sd)) kind = "snow";
+    else if (sd || (held && snowy && kind === "snow")) kind = "flurries";
     else if (kind === "snow" && !snowy) kind = "rain";
     const uv = hs.map((x) => x.uv).filter((v) => v != null);
     return {
       t: t0, end: t1, hs, by, n: S.length, kind,
       hi: Math.max(...hs.map((x) => x.T)), lo: Math.min(...hs.map((x) => x.T)),
       hiR: trim(S.map((x) => x.hi)), loR: trim(S.map((x) => x.lo)),
-      rain, rainR: trim(S.map((x) => x.rain)), snow, pop, snowy, sn: sd,
+      rain, rainR: trim(S.map((x) => x.rain)), snow, pop, snowy, held, sn: sd,
       say: rain != null && pop != null && pop >= 50 && rain >= 0.01 ? "amount" : pop != null && pop >= 20 && worth ? "chance" : null,
       wind: Math.max(...hs.map((x) => (x.gust == null ? -1 : x.gust))), uv: uv.length ? Math.max(...uv) : null,
       rise: wxNum((d.sunrise || [])[i]), set: wxNum((d.sunset || [])[i]),

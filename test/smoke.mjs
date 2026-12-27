@@ -13156,7 +13156,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   { /* v1.146.0: the weather app */
     const WX = defined['purdy-weather-card'];
     check('weather: the card is registered', !!WX);
-    const wsrc = rd('89v-snow-odds.js') + rd('89w-weather-data.js'), W = new Function(wsrc + ';return { snRead, snIn, snPct, snOdds, snStake, wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
+    const wsrc = rd('89v-snow-odds.js') + rd('89w-weather-data.js'), W = new Function(wsrc + ';return { snRead, snIn, snPct, snOdds, snStake, snLikely, snGrid, snNws, snWho, wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
     const T0 = 1800000000 - (1800000000 % 86400), hrs = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
     const mk = (f) => hrs.map(f), wave = (i) => 40 + 10 * Math.sin(i / 24 * 2 * Math.PI);
     const A = { utc_offset_seconds: 0, current: { temperature_2m: 41, weather_code: 3, is_day: 1 },
@@ -13192,6 +13192,20 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const F = { m: M2, now }, wx = new WX();
       check('snow: the stake is drawn only for a storm', /class="stk"/.test(wx._snow(F)) && wx._snow({ m: M, now }) === '');
       check('snow: the Now page draws it on phone and desk', (rd('89y-weather-card.js').match(/this\._snow\(F\)/g) || []).length === 2);
+      /* v1.148.0: an inch under 50% is mentioned, never measured. */
+      const g3 = W.snRead(E({ ecmwf_ifs025_ensemble: [2, 2, 2, 0], ncep_gefs_seamless: [2, 0, 0, 0], icon_seamless_eps: [0, 0, 0, 0], gem_global_ensemble: [0, 0, 0, 0] }), now), M3 = W.wxModel(A, B, null, now, g3), F3 = { m: M3, now };
+      check('snow: a one in four day is flurries', g3.storm && Math.abs(g3.storm.one - 0.25) < 1e-9 && !W.snLikely(g3.storm) && M3.days[1].kind === 'flurries');
+      const X3 = new Function(wsrc + rd('89x-weather-draw.js') + ';return wxDots;')(), by3 = { a: { snow: 0 }, b: { snow: 3 }, c: { snow: 0 } };
+      check('snow: a day that is not likely still opens, and gives the mean', /<b>1\.0″<\/b>/.test(X3({ ...M3.days[1], by: by3, snow: null }, 'snow')) && /<b>0\.6″<\/b>/.test(X3({ ...M3.days[1], by: by3, snow: 0.6 }, 'snow')));
+      check('snow: each centre keeps its own share, in its own name', JSON.stringify(g3.storm.fam) === JSON.stringify([['European', 0.75], ['American', 0.25], ['German', 0], ['Canadian', 0]]));
+      check('snow: under 50% the card says the chance, not the inches', /class="sv">25%</.test(wx._snow(F3)) && !/class="sv">[^<]*″/.test(wx._snow(F3)) && /class="sv">0–2″/.test(wx._snow(F)));
+      check('snow: a centre that says none is drawn at nought, one that is silent is not drawn', /German<\/span><i><s style="width:0%/.test(W.snWho(g3.storm, null)) && !/German/.test(W.snWho(s.storm, null)));
+      const late = W.snRead((() => { const x = E({ a: [2, 0, 0], b: [0, 0, 0, 2] }); Object.keys(x.hourly).filter((k) => k !== 'time').forEach((k, j) => { for (let i = 42; i < 46; i += 1) x.hourly[k][i] = 1; }); return x; })(), now);
+      check('snow: a likely storm outranks an earlier maybe', late.storm.from === T0 + 42 * 3600 && W.snLikely(late.storm));
+      const iso = (t) => new Date(t * 1000).toISOString().replace('.000Z', '+00:00'), G = W.snGrid({ properties: { snowfallAmount: { values: [{ validTime: `${iso(T0)}/PT6H`, value: 25.4 }, { validTime: `${iso(T0 + 21600)}/P1D`, value: 0 }] } } });
+      check('snow: the Weather Service in inches, by the hours asked for', Math.abs(W.snNws(G, T0, T0 + 6 * 3600) - 1) < 1e-9 && Math.abs(W.snNws(G, T0, T0 + 3 * 3600) - 0.5) < 1e-9 && W.snNws(G, T0 + 6 * 3600, T0 + 20 * 3600) === 0);
+      check('snow: the Weather Service silent is null, never nought', W.snGrid(null) === null && W.snNws(null, 0, 9) === null && W.snNws(G, T0 + 80 * 3600, T0 + 90 * 3600) === null && !/Weather Service/.test(W.snWho(g3.storm, null)) && />0″</.test(W.snWho(g3.storm, 0)));
+      check('snow: Home gives inches only when they are likely', /if \(!snLikely\(s\)/.test(rd('88p-sky-next.js')) && !/\$\{ds \? snIn/.test(rd('88p-sky-next.js')));
       check('snow: the history rail never carries it', /const sn = rowsIn \? null : this\._nxSnow\(\)/.test(rd('88p-sky-next.js')));
     }
     const files = ['89v-snow-odds.js', '89w-weather-data.js', '89x-weather-draw.js', '89y-weather-card.js', '89yb-weather-styles.js', '89z-weather-radar.js'].map(rd).join('\n');

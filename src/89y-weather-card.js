@@ -200,10 +200,12 @@ class PurdyWeatherCard extends HTMLElement {
     const N = W.then((r) => (r && r.properties && r.properties.forecastHourly ? ask(r.properties.forecastHourly).catch(no) : null));
     const L = ask(`https://api.weather.gov/alerts/active?point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`).catch(no);
     const E = snGet(p.lat, p.lon);
-    Promise.all([A, B, N, Q, L, E]).then(([a, b, n, aq, al, sn]) => {
+    /* The Weather Service's inches are asked for only when there is snow to compare. */
+    const G = Promise.all([W, E]).then(([w, s]) => (s && (s.storm || s.days.length) && w && w.properties && w.properties.forecastGridData ? ask(w.properties.forecastGridData).then(snGrid).catch(no) : null));
+    Promise.all([A, B, N, Q, L, E, G]).then(([a, b, n, aq, al, sn, grid]) => {
       S.at = Date.now(); S.err = null;
       S.raw = {
-        A: a, B: b, sn,
+        A: a, B: b, sn, grid,
         N: n && n.properties ? { properties: { periods: (n.properties.periods || []).map((x) => ({ startTime: x.startTime, temperature: x.temperature, temperatureUnit: x.temperatureUnit, probabilityOfPrecipitation: x.probabilityOfPrecipitation })) } } : null,
         aqi: aq && aq.current ? wxNum(aq.current.us_aqi) : null,
         alerts: al ? (al.features || []).map((f) => f.properties).map((x) => ({ event: x.event, severity: x.severity, ends: x.ends || x.expires, text: x.description, what: x.instruction })) : null,
@@ -306,20 +308,24 @@ class PurdyWeatherCard extends HTMLElement {
     const wet = soon.findIndex((x) => x.v >= 0.004);
     if (wet > 0 && !(r && r.on)) return { t: `${r && r.snowy ? "Snow" : "Rain"} in ${Math.max(5, Math.round((soon[wet].t - F.now / 1000) / 300) * 5)} min`, i: "rain" };
     if (!r) return { t: F.m.days.length > 6 ? "Dry all week" : "Dry", i: null };
-    const w = r.snowy ? "Snow" : "Rain", st = F.m.sn && F.m.sn.storm, n = r.snowy ? (st ? snIn(st) : wxFlakes(r.snow)) : wxIn(r.tot);
+    const s0 = F.m.sn && F.m.sn.storm, st = snLikely(s0) ? s0 : null, few = r.snowy && !st && F.m.sn && r.from < F.now / 1000 + SN_AHEAD;
+    const w = few ? "Flurries" : r.snowy ? "Snow" : "Rain", n = r.snowy ? (st ? snIn(st) : wxFlakes(few ? 0 : r.snow)) : wxIn(r.tot);
     const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
-    return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: r.snowy ? "snow" : "rain", dup: r.snowy && !!st };
+    return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: few ? "flurries" : r.snowy ? "snow" : "rain", dup: r.snowy && !!st };
   }
 
   /* The snow stake, straight under the warnings, and only when there is a storm
-     to say it about. */
+     to say it about. Until an inch is more likely than not, the big number is its
+     chance and not its depth. */
   _snow(F) {
     const s = F.m.sn && F.m.sn.storm, off = F.m.off;
     if (!s) return "";
     const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
     const when = s.from * 1000 <= F.now ? `Until ${T(s.to)}` : `${T(s.from)}–${wxSameDay(s.from, s.to, off) ? wxHour(s.to, off) : T(s.to)}`;
-    return `<div class="card snw"><div class="stk">${snStake(s)}<div><div class="sh">Snow</div><div class="sv">${snIn(s)}</div><div class="sh">${when}</div></div></div></div>`;
+    return `<div class="card snw"><div class="stk">${snStake(s)}<div><div class="sh">${snLikely(s) ? "Snow" : "Chance of 1″"}</div><div class="sv">${snLikely(s) ? snIn(s) : snPct(s.one)}</div><div class="sh">${when}</div></div></div>${snWho(s, snNws(this._snGrid(F), Math.max(s.from, F.now / 1000), s.to))}</div>`;
   }
+
+  _snGrid(F) { return F.S && F.S.raw ? F.S.raw.grid : null; }
 
   _hero(F) {
     const t = this._temp(F), m = F.m, w = wxWear(m, F.now), r = this._rainSay(F), d = m.days[0];
@@ -372,14 +378,14 @@ class PurdyWeatherCard extends HTMLElement {
 
   _rows(F, n, pick) {
     const D = F.m.days.slice(0, n), lo = Math.min(...D.map((d) => (d.loR ? d.loR[0] : d.lo))), hi = Math.max(...D.map((d) => (d.hiR ? d.hiR[1] : d.hi)));
-    return `<div class="card rows">${D.map((d, i) => `<button type="button" class="dy" data-day="${i}" ${pick === i ? 'aria-current="true"' : ""}><b>${i ? wxDow(d.t, F.m.off) : "Today"}</b>${wxGlyph(d.kind)}<em class="${d.sn || d.snowy ? "sn" : ""}">${wxSay(d)}</em><span>${Math.round(d.lo)}°</span>${wxBar(d, lo, hi)}<span class="h">${Math.round(d.hi)}°</span></button>${this._tab === "days" && !F.desk && pick === i ? this._dayMore(F, d) : ""}`).join("")}</div>`;
+    return `<div class="card rows">${D.map((d, i) => `<button type="button" class="dy" data-day="${i}" ${pick === i ? 'aria-current="true"' : ""}><b>${i ? wxDow(d.t, F.m.off) : "Today"}</b>${wxGlyph(d.kind)}<em class="${snLikely(d.sn) || d.snowy ? "sn" : ""}">${wxSay(d)}</em><span>${Math.round(d.lo)}°</span>${wxBar(d, lo, hi)}<span class="h">${Math.round(d.hi)}°</span></button>${this._tab === "days" && !F.desk && pick === i ? this._dayMore(F, d) : ""}`).join("")}</div>`;
   }
 
   _dayMore(F, d) {
     const g = d.wind > 0 ? Math.round(d.wind) : null;
     return `<div class="dm">${this._hours(F, d.t, d.end, { every: F.desk ? 3 : 6, h: F.desk ? 250 : 130 })}
       <div class="dts">${wxDots(d, "hi")}${wxDots(d, "lo")}${wxDots(d, "rain")}${d.sn ? wxDots(d, "snow") : ""}<div class="dk"><span>${d.n} of 7 forecasts</span></div></div>
-      ${d.sn ? `<div class="ds">${snOdds(d.sn).map((o, i) => `<span><i>${o[0]}″${i ? "" : " snow"}</i><b>${snPct(o[1])}</b></span>`).join("")}</div>` : ""}<div class="ds">${d.rise ? `<span><i>Sun</i><b>${wxClock(d.rise, F.m.off)}–${wxClock(d.set, F.m.off)}</b></span>` : ""}${g ? `<span><i>Gusts</i><b>${g} mph</b></span>` : ""}${d.uv != null ? `<span><i>UV</i><b>${Math.round(d.uv)}</b></span>` : ""}</div></div>`;
+      ${d.sn ? `<div class="ds">${snOdds(d.sn).map((o, i) => `<span><i>${o[0]}″${i ? "" : " snow"}</i><b>${snPct(o[1])}</b></span>`).join("")}</div>${snWho(d.sn, snNws(this._snGrid(F), Math.max(d.t, F.now / 1000), d.end))}` : ""}<div class="ds">${d.rise ? `<span><i>Sun</i><b>${wxClock(d.rise, F.m.off)}–${wxClock(d.set, F.m.off)}</b></span>` : ""}${g ? `<span><i>Gusts</i><b>${g} mph</b></span>` : ""}${d.uv != null ? `<span><i>UV</i><b>${Math.round(d.uv)}</b></span>` : ""}</div></div>`;
   }
 
   _pNow(F) {

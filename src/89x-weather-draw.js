@@ -23,6 +23,7 @@ function wxGlyph(kind, night, cls) {
     drizzle: `<g transform="translate(-8 -4)">${cl()}</g><g transform="translate(-8 -3)">${drops(2, 6)}</g>`,
     rain: `<g transform="translate(-8 -6)">${cl("dk")}</g><g transform="translate(-8 -5)">${drops(3, 11)}</g>`,
     snow: `<g transform="translate(-8 -6)">${cl()}</g><g class="wg-snow"><circle cx="22" cy="49" r="2.600"/><circle cx="33" cy="54" r="2.600"/><circle cx="44" cy="49" r="2.600"/></g>`,
+    flurries: `<g transform="translate(-8 -6)">${cl()}</g><g class="wg-snow"><circle cx="25" cy="50" r="2.200"/><circle cx="40" cy="54" r="2.200"/></g>`,
     storm: `<g transform="translate(-8 -7)">${cl("dk")}</g><path class="wg-bolt" d="M34 38l-9 13h7l-3 10 11-14h-7l4-9z"/>`,
   }[kind];
   return `<svg class="wg ${cls || ""}" viewBox="0 0 64 64" aria-hidden="true">${inner || ""}</svg>`;
@@ -149,17 +150,17 @@ function wxBar(d, lo, hi) {
   return `<span class="br"><i class="sp" style="left:${P(a)}%;right:${(100 - P(b)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i><i style="left:${P(d.lo)}%;right:${(100 - P(d.hi)).toFixed(1)}%;background:linear-gradient(90deg,${stops})"></i></span>`;
 }
 const wxFlakes = (v) => (v < 0.75 ? "<1″" : `${Math.round(v)}″`);
-const wxSay = (d) => (d.sn ? snIn(d.sn) : d.say === "amount" ? `${d.snowy ? wxFlakes(d.snow) : wxIn(d.rain)}` : d.say === "chance" ? `${d.pop}%` : "");
+const wxSay = (d) => (snLikely(d.sn) ? snIn(d.sn) : d.say === "amount" ? `${d.snowy ? wxFlakes(d.held ? 0 : d.snow) : wxIn(d.rain)}` : d.say === "chance" ? `${d.pop}%` : "");
 
 /* Every source's own answer as a dot on one line, the average as the ring. */
 function wxDots(d, k, cls) {
   const L = Object.entries(d.by).filter(([, v]) => v[k] != null).map(([m, v]) => [m, v[k]]);
   if (L.length < 2) return "";
   const vs = L.map((x) => x[1]), sn = k === "snow", rain = k === "rain" || sn;
-  let lo = rain ? 0 : Math.min(...vs) - 1, hi = Math.max(...vs, sn ? d.sn.hi : -99) + (rain ? 0.05 : 1);
+  let lo = rain ? 0 : Math.min(...vs) - 1, sure = sn && snLikely(d.sn), hi = Math.max(...vs, sure ? d.sn.hi : -99) + (rain ? 0.05 : 1);
   if (!rain && hi - lo < 10) { const c = (hi + lo) / 2; lo = c - 5; hi = c + 5; }
   if (rain && hi < 0.25) hi = 0.25;
-  const P = (v) => (4 + ((v - lo) / (hi - lo)) * 92).toFixed(1), avg = k === "hi" ? d.hi : k === "lo" ? d.lo : sn ? null : d.rain;
+  const P = (v) => (4 + ((v - lo) / (hi - lo)) * 92).toFixed(1), avg = k === "hi" ? d.hi : k === "lo" ? d.lo : sn ? (d.snow != null ? d.snow : vs.reduce((x, y) => x + y, 0) / vs.length) : d.rain;
   const f = (v) => (sn ? `${v.toFixed(1)}″` : rain ? wxIn(v) : `${Math.round(v)}°`);
-  return `<div class="dt ${sn ? "snr" : ""} ${cls || ""}"><span>${{ hi: "High", lo: "Low", rain: "Rain", snow: "Snow" }[k]}</span><em>${sn ? `<s style="left:${P(d.sn.lo)}%;right:${(100 - P(d.sn.hi)).toFixed(1)}%"></s>` : ""}${L.map(([m, v]) => `<i title="${WX_NAMES[m]} ${f(v)}" style="left:${P(v)}%;background:${sn ? "var(--wx-snow)" : rain ? "var(--wx-rain)" : wxHeat(v)}"></i>`).join("")}${sn ? "" : `<u style="left:${P(Math.min(hi, Math.max(lo, avg)))}%"></u>`}</em><b>${sn ? snIn(d.sn) : f(avg)}</b></div>`;
+  return `<div class="dt ${sn ? "snr" : ""} ${cls || ""}"><span>${{ hi: "High", lo: "Low", rain: "Rain", snow: "Snow" }[k]}</span><em>${sure ? `<s style="left:${P(d.sn.lo)}%;right:${(100 - P(d.sn.hi)).toFixed(1)}%"></s>` : ""}${L.map(([m, v]) => `<i title="${WX_NAMES[m]} ${f(v)}" style="left:${P(v)}%;background:${sn ? "var(--wx-snow)" : rain ? "var(--wx-rain)" : wxHeat(v)}"></i>`).join("")}${sn ? "" : `<u style="left:${P(Math.min(hi, Math.max(lo, avg)))}%"></u>`}</em><b>${sure ? snIn(d.sn) : f(avg)}</b></div>`;
 }
