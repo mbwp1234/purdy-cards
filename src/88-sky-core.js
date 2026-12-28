@@ -544,6 +544,7 @@ class PurdySkyCard extends PurdyShellCard {
     if (this._sheet === "netap") return this._skNetApSheet();
     if (this._sheet === "sknap") return this._skBabyNapSheet();
     if (this._sheet === "sknight") return this._skBabyNightSheet();
+    if (this._sheet === "sksleep") return this._skEdSheet();
     if (this._sheet === "litter") return this._skLitterSheet();
     if (this._sheet === "person") return this._skPersonSheet();
     if (this._sheet === "wx") return this._skWxSheet();
@@ -865,7 +866,7 @@ class PurdySkyCard extends PurdyShellCard {
     const t = path[0];
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") || t.isContentEditable)) return;
     if (e.key === "Escape") {
-      if (this._sheet) { this._sheet = null; this._render(); e.preventDefault(); }
+      if (this._sheet) { this._sheet = null; this._skEd = null; this._render(); e.preventDefault(); }
       return;
     }
     if (!/^[1-9]$/.test(e.key)) return;
@@ -1637,6 +1638,7 @@ class PurdySkyCard extends PurdyShellCard {
   _skBind() {
     this._skBabyBind();
     this._skLakeBind();
+    this._skEdBind();
     this._skLitterBind();
     this._skSheetsBind();
     this._skCalBind();
@@ -2091,6 +2093,6 @@ class PurdySkyCard extends PurdyShellCard {
   static get styles() {
     /* The shell's sheet speaks white-alpha; rewritten once so the same rules
        read on paper. */
-    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_BABY_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES + SK_CAL_STYLES + SK_JCARD_STYLES + SK_NET_STYLES;
+    return PurdyShellCard.styles.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, "rgba(var(--sk-fg),") + SK_STYLES + SK_SKY_STYLES + SK_BABY_STYLES + SK_LITTER_STYLES + SK_SHEETS_STYLES + SK_CAL_STYLES + SK_JCARD_STYLES + SK_SLEEPED_STYLES + SK_NET_STYLES;
   }
 }

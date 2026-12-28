@@ -2120,7 +2120,7 @@ class PurdyShellCard extends PcBaseCard {
       manualSessions: psManualSessions, mergeManual: psMergeManual,
       parseAway: psParseAway, writeAway: psWriteAway,
       wokeAt: psWokeAt,
-      logEncode: psLogEncode, logDecode: psLogDecode, logIndex: psLogIndex, logMerge: psLogMerge,
+      logEncode: psLogEncode, logDecode: psLogDecode, logIndex: psLogIndex, logMerge: psLogMerge, editHides: psEditHides, logBury: psLogBury,
       /* Skylight's Baby pages (88e) — read at call time, after the whole bundle has run. */
       babyWakes: skjWakes, babyPages: SKJ_PAGES,
       weatherDays: psWeatherDays, weatherStats: psWeatherStats, weatherFc: psWeatherFc,

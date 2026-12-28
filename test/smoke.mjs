@@ -13585,5 +13585,102 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('press: a rebuilt radar stops the old one first', () => /this\._pause\(\);\s+const M = \(this\._map = \{/.test(rad));
 }
 
+/* ---- the sleep editor (v1.149.0) ----
+ *
+ * The real night of 2026-12-26: five door visits, three wake-ups. Two of the
+ * visits were the same waking, twice over, and nothing on the card could say
+ * so. And a nap removed by hand came back from the permanent log.
+ */
+{
+  const NEXT = globalThis.customElements.get('purdy-next-card');
+  const read = (f) => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), psDay = (t) => SH.helpers.dayKey(new Date(t));
+  const H = SH.helpers, day0 = NT(0, 0), at = (h, m, s) => NT(h, m, s);
+  const HATCH = [
+    { t: at(9, 40), s: 'playing' }, { t: at(10, 20), s: 'idle' },
+    { t: at(13, 5), s: 'playing' }, { t: at(13, 45), s: 'idle' },
+    { t: at(14, 20), s: 'playing' }, { t: at(15, 10), s: 'idle' },
+    { t: at(19, 5, 53), s: 'playing' }, { t: NM(7, 5, 10), s: 'idle' }];
+  const trip = (t) => [{ t, s: 'on' }, { t: t + 5000, s: 'off' }];
+  const DOOR = [].concat(...[at(9, 42), at(10, 19, 50), at(13, 7), at(13, 44, 50), at(14, 22), at(15, 9, 50),
+    at(19, 18, 40), at(22, 2, 10), at(22, 14, 5), at(22, 26, 10), at(22, 39, 5),
+    NM(1, 3, 10), NM(1, 18, 5), NM(1, 52, 10), NM(5, 44, 10), NM(7, 5, 0)].map(trip));
+  const raws = () => nsess(HATCH, DOOR, { now: NM(9, 0) });
+  const rig = (edits, manual) => {
+    const c = Object.create(NEXT.prototype), out = { set: [], manual: [], forget: [], recap: [] };
+    const store = { v: edits || '' };
+    Object.assign(c, { _nursery: {}, _render() { out.drew = 1; }, _nowMs: () => NM(9, 0),
+      _nurserySection: () => ({ days: 7, edits: { store: 'input_text.napedits', recap_wakeups: 'input_text.r' } }),
+      _napEditStore: () => 'input_text.napedits', _manualStore: () => 'input_text.man',
+      _napEdits: () => parseEdits(store.v), _manualEntries: () => manual || [],
+      _nurseryRaw: raws, _logForget: (l) => out.forget.push(...l),
+      _manualWrite: (sec, l) => out.manual.push(l) });
+    c._nurserySessions = () => napEdits(raws(), parseEdits(store.v));
+    c._hass = { states: { 'input_text.r': { state: '1,2,5', last_changed: new Date(NM(7, 7)).toISOString() } },
+      callService: (d, s, x) => { if (x.entity_id === 'input_text.r') out.recap.push(x.value); else { out.set.push(x.value); store.v = x.value; } } };
+    return { c, out, store };
+  };
+  const night = (l) => l.find((s) => s.night), naps = (l) => l.filter((s) => !s.night);
+
+  check('sleep editor: the night of 12-26 derives five wake-ups and three naps', () => night(raws()).interventions === 5 && naps(raws()).length === 3);
+  check('sleep editor: Fewer twice makes that night three, at the three real times', () => {
+    const { c, out } = rig(); c._skEdOpen('night'); c._skEdFewer(); c._skEdFewer(); c._skEdSave();
+    const n = night(c._nurserySessions());
+    const hm = n.wakeLog.map((w) => { const d = new Date(w.at); return d.getHours() + ':' + d.getMinutes(); }).join();
+    return out.set.length === 1 && n.interventions === 3 && hm === '22:2,1:3,5:44' && n.edited && c._sheet === null;
+  });
+  check('sleep editor: and the recap moves from five to three', () => {
+    const { c, out } = rig(); c._skEdOpen('night'); c._skEdFewer(); c._skEdFewer(); c._skEdSave();
+    return out.recap.length === 1 && out.recap[0] === '1,2,3';
+  });
+  check('sleep editor: a saved night opens as it was saved, and saving it again writes nothing', () => {
+    const { c, out } = rig(); c._skEdOpen('night'); c._skEdFewer(); c._skEdFewer(); c._skEdSave();
+    c._skEdOpen('night'); const w = c._skEdNight().w.length; c._skEdSave();
+    return w === 3 && out.set.length === 1 && out.recap.length === 1;
+  });
+  check('sleep editor: undoing a correction puts the sensors\' night back', () => {
+    const { c, out, store } = rig(); c._skEdOpen('night'); c._skEdFewer(); c._skEdSave();
+    c._skEdOpen('night'); c._skEdRevert(); c._skEdSave();
+    return parseEdits(store.v).length === 0 && night(c._nurserySessions()).interventions === 5 && out.recap.length === 2;
+  });
+  check('sleep editor: joining two naps leaves one, over both, and the second does not come back', () => {
+    const { c, out } = rig(); c._skEdOpen('nap', psDay(day0)); c._skEdJoin(1); c._skEdSave();
+    const l = naps(c._nurserySessions());
+    return l.length === 2 && l[1].from === at(13, 5) && l[1].wokeAt >= at(15, 5) && out.forget.includes(at(14, 20)) && out.set.length === 1;
+  });
+  check('sleep editor: removing a nap forgets it in the log too', () => {
+    const { c, out } = rig(); c._skEdOpen('nap', psDay(day0), at(9, 40)); c._skEdRemove(); c._skEdSave();
+    return naps(c._nurserySessions()).length === 2 && out.forget.length === 1 && out.forget[0] === at(9, 40);
+  });
+  check('sleep editor: an added nap is a logged one, not a correction', () => {
+    const { c, out } = rig(); c._skEdOpen('nap', psDay(day0)); c._skEdAdd(690); c._skEdSave();
+    return out.set.length === 0 && out.manual.length === 1 && out.manual[0].length === 1 && out.manual[0][0].kind === 'p' && out.manual[0][0].dur === 45;
+  });
+  check('sleep editor: two days\' changes are one write, and other corrections survive it', () => {
+    const { c, out, store } = rig(Math.round(at(9, 40) / 60000) + '~d');
+    c._skEdOpen('nap', psDay(day0)); c._skEdRemove(); c._skEdAct('mode:night'); c._skEdFewer(); c._skEdSave();
+    return out.set.length === 1 && parseEdits(store.v).length === 3;
+  });
+  check('sleep editor: a token from before it parses and writes back unchanged', () =>
+    ['29410560~51~665', '29410560~51~665~k119.869', '29410560~d'].every((t) => writeEdits(parseEdits(t)) === t));
+  check('sleep editor: wake-ups and joins round-trip, an unknown length staying unknown', () => {
+    const e = parseEdits(writeEdits([{ start: day0, from: 5, to: 700, checks: [], wakes: [[60, 12], [300, null]], join: [95] }]))[0];
+    return e.wakes.length === 2 && e.wakes[0][1] === 12 && e.wakes[1][1] === null && e.join[0] === 95;
+  });
+  check('sleep editor: a night with no wake-ups is a zero, not the sensors\' count', () => {
+    const e = parseEdits(writeEdits([{ start: at(19, 5, 53), from: 14, to: 719, checks: [], wakes: [] }]));
+    return night(napEdits(raws(), e)).interventions === 0;
+  });
+  check('sleep editor: a removed nap in the permanent log stays removed', () => {
+    const nap = naps(raws())[0], enc = H.logEncode(nap);
+    const buried = H.logBury({ uid: 'a', summary: enc.summary, description: enc.description });
+    return H.logDecode({ uid: 'a', summary: enc.summary, description: enc.description }) !== null
+      && H.logDecode(Object.assign({ uid: 'a' }, buried)) === null
+      && !!H.editHides([{ start: nap.from, del: true }], nap.from) && !H.editHides([{ start: nap.from, del: true }], at(13, 5));
+  });
+  check('sleep editor: routed, bound, styled and reachable', () =>
+    ['this._skEdSheet()', 'this._skEdBind();', 'SK_SLEEPED_STYLES'].every((x) => read('88-sky-core.js').includes(x))
+    && read('88e-sky-baby.js').includes('data-sedopen') && (read('88e-sky-baby.js').match(/_skEdPencil\(/g) || []).length >= 2);
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);
