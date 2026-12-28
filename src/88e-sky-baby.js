@@ -194,14 +194,14 @@ Object.assign(PurdySkyCard.prototype, {
       const rail = this._skRail(n, true);
       const mark = n.edited ? `<span class="ps-chip">corrected</span>` : n.manual ? `<span class="ps-chip">logged by hand</span>` : "";
       const nName = n.active ? "Tonight" : isLast ? "Last night" : `${skDayName(n.from, true)} night`;
-      P.night = `<button class="sk-card sk-pad sk-jlink" type="button" id="sk-c-jnight" data-skjp="walk" data-jnight="${n.from}" aria-label="${psEsc(nName)}: walk through it">
+      P.night = `<div class="sk-card sk-pad sk-jlink" role="button" tabindex="0" id="sk-c-jnight" data-skjp="walk" data-jnight="${n.from}" aria-label="${psEsc(nName)}: walk through it">
           <div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-deep)"><ha-icon icon="mdi:weather-night"></ha-icon></span>
-            <span class="sk-hn">${psEsc(nName)}</span>${mark}${this._skNightDelta(n, past)}</div>
+            <span class="sk-hn">${psEsc(nName)}</span>${mark}${this._skNightDelta(n, past)}${n.active ? "" : this._skEdPencil("night", n.day, "Edit " + nName)}</div>
           <div class="sk-big"><span class="sk-num">${skHMHtml(n.asleepMinutes)}</span>
             <span class="sk-wk ${n.interventions == null ? "q" : ""}"><ha-icon icon="mdi:door-open"></ha-icon>${skjWakes(n)}</span>
             <ha-icon class="sk-jchev" icon="mdi:chevron-right"></ha-icon></div>
           <div class="sk-railbox">${rail.svg}</div>
-        </button>`;
+        </div>`;
     } else {
       P.night = `<div class="sk-card sk-pad"><div class="sk-empty">${m.loaded ? "No night recorded yet" : "Loading the nights…"}</div></div>`;
     }
@@ -279,6 +279,7 @@ Object.assign(PurdySkyCard.prototype, {
     const now = this._nowMs();
     const A = 7 * 60, B = 19 * 60;
     const guides = [usual.am, usual.pm].filter(Boolean).map((u) => `<i class="g" style="left:${skjPct(u.a, A, B)}%"></i>`).join("");
+    const canEd = this._skEdCan(), oldest = canEd ? this._skEdOldest() : "";
     const rows = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now); d.setDate(d.getDate() - i); d.setHours(0, 0, 0, 0);
@@ -295,14 +296,16 @@ Object.assign(PurdySkyCard.prototype, {
         const nm = today ? `<i class="fut" style="left:${skjPct(skjMod(now), A, B)}%"></i><i class="now" style="left:${skjPct(skjMod(now), A, B)}%"></i>` : "";
         inner = `<span class="sk-napbar">${guides}${segs}${nm}</span>`;
       }
-      rows.push(`<div class="sk-nap"><span class="${today ? "td" : ""}">${today ? "Today" : psEsc(d.toLocaleDateString([], { weekday: "short" }))}</span>${inner}</div>`);
+      const tap = canEd && key >= oldest;
+      const lab = today ? "today" : d.toLocaleDateString([], { weekday: "long" });
+      rows.push(`<${tap ? `button type="button" data-sedopen="nap|${key}" aria-label="Edit naps, ${psEsc(lab)}"` : "div"} class="sk-nap"><span class="${today ? "td" : ""}">${today ? "Today" : psEsc(d.toLocaleDateString([], { weekday: "short" }))}</span>${inner}</${tap ? "button" : "div"}>`);
     }
     const chip = this._skJNapShift(m);
-    return `<button class="sk-card sk-pad sk-jlink" type="button" id="sk-c-naps" data-skjp="timeline" aria-label="Naps this week by time of day. Open the timeline">
-        <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-j2)"><ha-icon icon="mdi:sleep"></ha-icon></span><span class="sk-hn">Naps</span>${chip}</div>
+    return `<div class="sk-card sk-pad sk-jlink" role="button" tabindex="0" id="sk-c-naps" data-skjp="timeline" aria-label="Naps this week by time of day. Open the timeline">
+        <div class="sk-hd"><span class="sk-ico" style="--c:var(--sk-j2)"><ha-icon icon="mdi:sleep"></ha-icon></span><span class="sk-hn">Naps</span>${chip}${this._skEdPencil("nap", psDayKey(new Date(now)), "Edit naps")}</div>
         <div class="sk-naps">${rows.join("")}
           <div class="sk-nap ax"><span></span><span class="sk-napax"><span>7a</span><span>10a</span><span>1p</span><span>4p</span><span>7p</span></span></div></div>
-      </button>`;
+      </div>`;
   },
 
   /* The bigger of the two drifts this week against last: when the morning or
@@ -908,6 +911,13 @@ Object.assign(PurdySkyCard.prototype, {
       pcHaptic("light");
       if (el.dataset.nxjwk) this._skJWk = el.dataset.nxjwk;
       go(el.dataset.skjp, el.dataset.jnight ? Number(el.dataset.jnight) : null);
+    }));
+    /* The two cards that carry a pencil cannot be buttons themselves, so they
+       answer the keyboard here. Only for a key pressed ON the card. */
+    this._each("div[role=button][data-skjp]", (el) => el.addEventListener("keydown", (e) => {
+      if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      el.click();
     }));
     this._each("[data-jstep]", (el) => el.addEventListener("click", (e) => {
       e.stopPropagation();

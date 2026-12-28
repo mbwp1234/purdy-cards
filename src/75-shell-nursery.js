@@ -565,7 +565,25 @@ function psParseNapEdits(raw) {
        parses exactly as it did. */
     const k = p.slice(3).find((f) => /^k/.test(f));
     const checks = k ? k.slice(1).split(".").map((x) => parseInt(x, 10)).filter((x) => Number.isFinite(x)) : [];
-    return { start: start * 60000, from, to, checks };
+    /* `w177+37.358+` — the night's wake-ups as a person set them: minutes from
+       the start, then how long he was up, blank when nobody knows. Present, it
+       REPLACES what the door says; present and empty, he did not wake.
+       `j230` — sessions this one has taken in: he slept through the gap. */
+    const w = p.slice(3).find((f) => /^w/.test(f));
+    const j = p.slice(3).find((f) => /^j/.test(f));
+    const out = { start: start * 60000, from, to, checks };
+    if (w != null) {
+      out.wakes = w.slice(1).split(".").map((x) => {
+        const q = x.split("+");
+        const at = parseInt(q[0], 10), up = parseInt(q[1], 10);
+        return Number.isFinite(at) ? [at, Number.isFinite(up) ? up : null] : null;
+      }).filter(Boolean);
+    }
+    if (j != null) {
+      const join = j.slice(1).split(".").map((x) => parseInt(x, 10)).filter((x) => Number.isFinite(x));
+      if (join.length) out.join = join;
+    }
+    return out;
   }).filter(Boolean);
 }
 
@@ -575,7 +593,9 @@ function psWriteNapEdits(list) {
     .map((e) => (e.del
       ? `${Math.round(e.start / 60000)}~d`
       : `${Math.round(e.start / 60000)}~${Math.round(e.from)}~${Math.round(e.to)}${
-        e.checks && e.checks.length ? `~k${e.checks.map((x) => Math.round(x)).join(".")}` : ""}`));
+        e.checks && e.checks.length ? `~k${e.checks.map((x) => Math.round(x)).join(".")}` : ""}${
+        e.wakes ? `~w${e.wakes.map((w) => `${Math.round(w[0])}+${w[1] == null ? "" : Math.round(w[1])}`).join(".")}` : ""}${
+        e.join && e.join.length ? `~j${e.join.map((x) => Math.round(x)).join(".")}` : ""}`));
   while (parts.length && parts.join("|").length > 255) parts.shift();
   return parts.join("|");
 }
@@ -649,18 +669,51 @@ function psApplyNapEdits(sessions, edits, tolMin, opts) {
   if (!list.length) return sessions || [];
   const o = opts || {};
   const tol = (tolMin == null ? 3 : tolMin) * 60000;
-  const all = (sessions || []).slice().sort((a2, b2) => a2.from - b2.from);
-  const out = [];
-  (sessions || []).forEach((s) => {
+  const editOf = (from) => {
     let best = null;
     list.forEach((e) => {
-      const d = Math.abs(e.start - s.from);
-      if (d <= tol && (!best || d < Math.abs(best.start - s.from))) best = e;
+      const d = Math.abs(e.start - from);
+      if (d <= tol && (!best || d < Math.abs(best.start - from))) best = e;
     });
+    return best;
+  };
+  /* Joins first, because a joined pair is ONE session to everything below: the
+     first keeps its start and takes in the others' span and door trips. */
+  const gone = new Set();
+  const joined = (sessions || []).map((s) => {
+    const e = editOf(s.from);
+    if (!e || e.del || !e.join) return s;
+    const parts = (sessions || []).filter((x) => x !== s && !gone.has(x)
+      && e.join.some((off) => Math.abs(e.start + off * 60000 - x.from) <= tol));
+    if (!parts.length) return s;
+    parts.forEach((x) => gone.add(x));
+    const to = Math.max(s.to, ...parts.map((x) => x.to));
+    const both = (k) => [s, ...parts].reduce((acc, x) => acc.concat(x[k] || []), []).sort((m, n) => m - n);
+    return Object.assign({}, s, {
+      to, minutes: Math.round((to - s.from) / 60000),
+      active: s.active || parts.some((x) => x.active),
+      events: both("events"), doorAt: both("doorAt"),
+      joined: parts.map((x) => x.from),
+    });
+  }).filter((s) => !gone.has(s));
+  /* A neighbour is where the CORRECTIONS put it, and a removed one is not
+     there at all — or a nap given a neighbour's minutes back would be cut
+     short by the span that neighbour no longer claims. */
+  const all = joined.map((s) => {
+    const e = editOf(s.from);
+    if (!e) return s;
+    return e.del ? null : Object.assign({}, s, { settledAt: s.from + e.from * 60000, wokeAt: s.from + e.to * 60000 });
+  });
+  const out = [];
+  joined.forEach((s, at) => {
+    const best = editOf(s.from);
     if (!best) { out.push(s); return; }
     if (best.del) return;
 
-    const lim = psNapEditLimits(s, all, o);
+    /* A join is a statement about where he slept, so the typo brake is off
+       for it; the neighbours still cap it. */
+    const lim = psNapEditLimits(s, all.filter((x, i) => x && i !== at),
+      best.join ? Object.assign({}, o, { nap: { reach_min: 720 }, night: { reach_min: 720 } }) : o);
     const settledAt = Math.max(lim.lo, Math.min(lim.hi, s.from + best.from * 60000));
     const wokeAt = Math.max(settledAt, Math.min(lim.hi, s.from + best.to * 60000));
     const inWin = (s.events || []).filter((t) => t > settledAt && t < wokeAt);
@@ -673,11 +726,20 @@ function psApplyNapEdits(sessions, edits, tolMin, opts) {
        session has no door behind it, so it has no check-ins to mark. */
     const ck = s.manual ? [] : (best.checks || []);
     const isCk = (t) => ck.some((o) => Math.abs(s.from + o * 60000 - t) <= 90000);
-    const checks = inWin.filter(isCk);
-    const events = inWin.filter((t) => !isCk(t));
-    const marks = [settledAt, ...events, wokeAt];
-    let best2 = 0;
-    for (let k = 1; k < marks.length; k += 1) best2 = Math.max(best2, marks[k] - marks[k - 1]);
+    /* Wake-ups set by hand replace the door's, whole: the person counted. A
+       hand-logged session keeps its own in its own store. */
+    const wakeLog = best.wakes && !s.manual ? best.wakes.map((w) => ({
+      at: s.from + w[0] * 60000, back: w[1] == null ? null : Math.min(wokeAt, s.from + (w[0] + w[1]) * 60000),
+    })).filter((w) => w.at > settledAt && w.at < wokeAt).sort((m, n) => m.at - n.at) : null;
+    const checks = wakeLog
+      ? ck.map((k) => s.from + k * 60000).filter((t) => t > settledAt && t < wokeAt).sort((m, n) => m - n)
+      : inWin.filter(isCk);
+    const events = wakeLog ? wakeLog.map((w) => w.at) : inWin.filter((t) => !isCk(t));
+    let best2 = 0, prev = settledAt;
+    (wakeLog || events.map((t) => ({ at: t, back: null }))).concat([{ at: wokeAt }]).forEach((w) => {
+      best2 = Math.max(best2, w.at - prev);
+      prev = w.back == null ? w.at : w.back;
+    });
 
     out.push(Object.assign({}, s, {
       settledAt,
@@ -694,7 +756,7 @@ function psApplyNapEdits(sessions, edits, tolMin, opts) {
       events,
       checks,
       longestStretch: s.manual ? null : Math.max(0, Math.round(best2 / 60000)),
-    }));
+    }, wakeLog ? { wakeLog, wakesSet: true, blindMin: 0 } : null));
   });
   return out;
 }
@@ -1163,7 +1225,8 @@ function psLogDecode(item, opts) {
   if (!desc || desc.slice(0, 3) !== "v1 ") return null;
   let d;
   try { d = JSON.parse(desc.slice(3)); } catch (e) { return null; }
-  if (!d || !Number.isFinite(d.s) || !Number.isFinite(d.e) || d.e < d.s) return null;
+  /* `x`: somebody removed this one. The item stays, the session does not. */
+  if (!d || d.x || !Number.isFinite(d.s) || !Number.isFinite(d.e) || d.e < d.s) return null;
   const morning = ((opts || {}).morning_hour == null ? 5 : opts.morning_hour);
   const from = d.s * 60000, to = d.e * 60000;
   const night = d.k === "n";
@@ -1201,6 +1264,24 @@ function psLogIndex(items) {
     if (!prev || String(it.uid) > String(prev.item.uid)) by[s.logKey] = { item: it, session: s };
   });
   return by;
+}
+
+/* Has a correction taken this start out of the record: removed outright, or
+   joined into another session? The log remembers what it was told before that,
+   so without this a removed nap came straight back out of the archive. */
+function psEditHides(edits, from, tolMin) {
+  const tol = (tolMin == null ? 3 : tolMin) * 60000;
+  return (edits || []).some((e) => (e.del
+    ? Math.abs(e.start - from) <= tol
+    : (e.join || []).some((off) => Math.abs(e.start + off * 60000 - from) <= tol)));
+}
+
+/* A log item marked as removed. Its data stays readable in the list. */
+function psLogBury(item) {
+  let d;
+  try { d = JSON.parse(String(item.description).slice(3)); } catch (e) { return null; }
+  return { summary: `Removed · ${String(item.summary || "").replace(/^Removed · /, "")}`,
+    description: "v1 " + JSON.stringify(Object.assign(d, { x: 1 })) };
 }
 
 /* Archived sessions the live window does not cover, joined to it. Anything
@@ -1294,7 +1375,29 @@ Object.assign(PurdyShellCard.prototype, {
 
   /* Archived sessions, decoded. Empty until the list has been read once. */
   _nurseryArchive() {
-    return Object.values(this._sleepLogIdx || {}).map((x) => x.session);
+    const sec = this._nurserySection();
+    const edits = this._napEdits(sec), tol = ((sec || {}).edits || {}).match_tolerance_min;
+    return Object.values(this._sleepLogIdx || {}).map((x) => x.session)
+      .filter((s) => !psEditHides(edits, s.from, tol));
+  },
+
+  /* Take sessions out of the permanent log, now rather than on the next pass:
+     a hand-logged one leaves nothing behind in its own store to say it went. */
+  async _logForget(starts) {
+    const ent = this._sleepLogEntity(this._nurserySection());
+    if (!ent || !this._hass || !this._hass.callService) return;
+    const idx = this._sleepLogIdx || {};
+    for (const t of starts || []) {
+      const key = Math.round(t / 60000);
+      const have = idx[key];
+      const dead = have && psLogBury(have.item);
+      if (!dead) continue;
+      delete idx[key];
+      try {
+        await this._hass.callService("todo", "update_item", { entity_id: ent, item: have.item.uid,
+          rename: dead.summary, description: dead.description, status: "completed" });
+      } catch (e) { this._sleepLogErr = (e && e.message) || "log write failed"; }
+    }
   },
 
   /* Write what the log is missing and correct what it has wrong, for every
@@ -1324,6 +1427,9 @@ Object.assign(PurdyShellCard.prototype, {
           wrote++;
         }
       }
+      const edits = this._napEdits(sec), tol = (sec.edits || {}).match_tolerance_min;
+      const dead = Object.values(idx).filter((x) => psEditHides(edits, x.session.from, tol)).map((x) => x.session.from);
+      if (dead.length) { await this._logForget(dead); wrote += dead.length; }
       /* Anything left open — a write from this pass, or another phone's — is
          filed as done, so the list stays an archive. */
       for (const it of (this._sleepLog.items || [])) {
@@ -1349,6 +1455,13 @@ Object.assign(PurdyShellCard.prototype, {
   _nowMs() { return this._testNow == null ? Date.now() : this._testNow; },
 
   _nurserySessions(sec) {
+    return psApplyNapEdits(this._nurseryRaw(sec),
+      this._napEdits(sec), (sec.edits || {}).match_tolerance_min,
+      Object.assign({}, sec.edits || {}, { now: this._nowMs() }));
+  },
+
+  /* Before the corrections: what the sensors and the hand log say. */
+  _nurseryRaw(sec) {
     const h = this._nursery || {};
     const opts = Object.assign({}, sec, { now: this._nowMs() });
     const derived = psNurserySessions(h[sec.hatch], h[sec.door], opts);
@@ -1357,9 +1470,7 @@ Object.assign(PurdyShellCard.prototype, {
        borrows this method — cannot end up showing a different set of sessions
        from the phone. A log supersedes anything derived that overlaps it. */
     const manual = psManualSessions(this._manualEntries(sec), opts);
-    return psApplyNapEdits(psMergeManual(derived, manual),
-      this._napEdits(sec), (sec.edits || {}).match_tolerance_min,
-      Object.assign({}, sec.edits || {}, { now: this._nowMs() }));
+    return psMergeManual(derived, manual);
   },
 
   /* --- corrections --------------------------------------------------------
@@ -1906,7 +2017,22 @@ Object.assign(PurdyShellCard.prototype, {
        being pressed. */
     pcHaptic("success");
     if (s) this._napRecapSync(s, e);
-    this._napEditWrite({ start: e.start, from: e.from, to: e.to, checks: (e.checks || []).slice().sort((a, b) => a - b) });
+    this._napEditWrite({ start: e.start, from: e.from, to: e.to,
+      checks: (e.checks || []).slice().sort((a, b) => a - b), ...this._napKeep(s, e) });
+  },
+
+  /* Wake-ups or a join set in the full editor survive a change made in the
+     small sheet, which can draw neither. */
+  _napKeep(s, e) {
+    const out = {};
+    const off = (m) => (e.checks || []).some((k) => Math.abs(k - m) <= 1);
+    if (s && s.wakesSet) {
+      const had = (s.wakeLog || []).map((w) => [Math.round((w.at - s.from) / 60000), w.back == null ? null : Math.round((w.back - w.at) / 60000)]);
+      const freed = (s.checks || []).map((t) => Math.round((t - s.from) / 60000)).filter((m) => !off(m)).map((m) => [m, null]);
+      out.wakes = had.filter((w) => !off(w[0])).concat(freed).sort((a, b) => a[0] - b[0]);
+    }
+    if (s && s.joined) out.join = s.joined.map((t) => Math.round((t - s.from) / 60000));
+    return out;
   },
 
   /* Every visit the sheet can mark: the wake-ups and the check-ins together,
@@ -1944,6 +2070,11 @@ Object.assign(PurdyShellCard.prototype, {
      latest night that has ended, with the buffer written after it did. The
      recap writes nothing for a nap, so nothing in between can have pushed. */
   _napRecapSync(s, e) {
+    const inWin = (m) => m > e.from && m < e.to;
+    this._napRecapDelta(s, (s.checks || []).length - (e.checks || []).filter(inWin).length);
+  },
+
+  _napRecapDelta(s, delta) {
     const sec = this._nurserySection() || {};
     const id = (sec.edits || {}).recap_wakeups;
     if (!id || !this._hass || !s.night || s.manual || s.active) return;
@@ -1953,10 +2084,6 @@ Object.assign(PurdyShellCard.prototype, {
     const latest = nights.reduce((a, x) => (!a || x.to > a.to ? x : a), null);
     if (!latest || Math.abs(latest.from - s.from) > 60000) return;
     if (Date.parse(st.last_changed) < s.to - 60000) return;
-    const inWin = (m) => m > e.from && m < e.to;
-    const before = (s.checks || []).length;
-    const after = (e.checks || []).filter(inWin).length;
-    const delta = before - after;
     if (!delta) return;
     const buf = String(st.state).split(",").filter((x) => /^[0-9]+$/.test(x));
     if (!buf.length) return;
@@ -1980,6 +2107,7 @@ Object.assign(PurdyShellCard.prototype, {
     const s = this._napEditSpan();
     if (s && s.manual) {
       this._manualDrop(s.from);
+      this._logForget([s.from]);
       this._sheet = null;
       this._napEdit = null;
       this._armed = null;
@@ -1987,6 +2115,7 @@ Object.assign(PurdyShellCard.prototype, {
       return;
     }
     this._napEditWrite({ start: e.start, del: true });
+    this._logForget([e.start]);
   },
 
   /* The correction sheet.
