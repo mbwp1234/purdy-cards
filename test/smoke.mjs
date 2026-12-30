@@ -7256,6 +7256,22 @@ check('Undo withdraws an open wake-up, then reopens a closed one', () => {
   s._manualUndo();
   return /~w30\+5$/.test(a) && /~w30\+$/.test(s._calls[1][2].value);
 });
+check('a running night can have its start moved: it keeps running and its wake-ups keep their clock times', () => {
+  const t = Math.round(NT(13, 0) / 60000);
+  const s = travelCard({ log: `${t}~a~n~w30+5.60+` });
+  s._testNow = NT(15, 0);
+  s._manualRestart((t - 20) * 60000);
+  s._manualRestart((t + 90) * 60000);
+  return s._calls[0][2].value.endsWith(`${t - 20}~a~n~w50+5.80+`) && s._calls[1][2].value.endsWith(`${t + 30}~a~n~w0+5.30+`);
+});
+check('a running night never starts in the future or inside the session before it', () => {
+  const t = Math.round(NT(13, 0) / 60000);
+  const s = travelCard({ log: `${t - 60}~40~p|${t}~a~n` });
+  s._testNow = NT(13, 30);
+  s._manualRestart((t - 300) * 60000);
+  s._manualRestart((t + 300) * 60000);
+  return s._calls[0][2].value.endsWith(`${t - 20}~a~n`) && s._calls[1][2].value.endsWith(`${t + 30}~a~n`);
+});
 check('moving a hand-logged night keeps its wake-ups at the clock times they happened', () => {
   const t = Math.round(NT(13, 0) / 60000);
   const s = travelCard({ log: `${t}~120~n~w30+5` });
@@ -12195,6 +12211,21 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const html = sk._skBabyLogger({ sec: {}, m: {} }, live);
     return /data-jback="1"/.test(html) && /Back asleep/.test(html) && /data-jarm="jup"/.test(html) && !/data-jwoke/.test(html)
       && /:host\(\[data-sk-ember\]\)/.test(SK.styles) && /toggleAttribute\("data-sk-ember"/.test(skSrc);
+  });
+  check('the night logger offers its start time, steps a draft, and writes once on Save', () => {
+    const jbSrc = fs.readFileSync(new URL('../src/88e-sky-baby.js', import.meta.url), 'utf8');
+    const M = 60000, t = 29000004 * M, wrote = [];
+    const s = Object.create(sk);
+    Object.assign(s, { _skJBed: null, _render() {}, _nowMs: () => t + 90 * M, _nurserySection: () => ({}), _manualLive: () => ({ start: t }),
+      _manualStartLimits: () => ({ lo: t - 42 * M, hi: t + 90 * M }), _manualRestart: (a) => wrote.push(a) });
+    const shut = s._skJBedHtml({ from: t }, t + 90 * M);
+    s._skJBedTap('open'); s._skJBedTap('-5'); const one = s._skJBed.at;
+    s._skJBedTap('-30'); s._skJBedTap('-30'); const low = s._skJBedHtml({ from: t }, t + 90 * M);
+    const quiet = wrote.length === 0;
+    s._skJBedTap('save');
+    return /data-jbedt="open"/.test(shut) && one === t - 4 * M && /data-jbedt="-5"[^>]*disabled/.test(low) && quiet
+      && wrote.length === 1 && wrote[0] === t - 42 * M && s._skJBed === null
+      && /this\._each\("\[data-jbedt\]"/.test(jbSrc) && /\$\{this\._skJBedHtml\(live, now\)\}/.test(jbSrc);
   });
   /* ---- a missed night is logged after the fact (v1.108.0) ---- */
   {
