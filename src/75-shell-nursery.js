@@ -1643,6 +1643,38 @@ Object.assign(PurdyShellCard.prototype, {
     });
   },
 
+  /* How far the running session's start can move: never past now or the first
+     wake-up logged in it, never back into the session before it, and no
+     further back than half a day. */
+  _manualStartLimits() {
+    const sec = this._nurserySection();
+    const live = sec && this._manualLive(sec);
+    if (!live) return null;
+    const M = 60000, first = (live.wakes || [])[0];
+    const hi = first ? live.start + first[0] * M : Math.floor(this._nowMs() / M) * M;
+    const prev = this._nurserySessions(sec)
+      .filter((s) => !s.active && s.from < live.start)
+      .map((s) => Math.ceil(Math.max(s.to, s.wokeAt == null ? s.to : s.wokeAt) / M) * M);
+    const lo = Math.min(live.start, Math.max(live.start - 720 * M, ...prev));
+    return { lo, hi: Math.max(hi, live.start) };
+  },
+
+  /* The bedtime of a session still running. The logged wake-ups are offsets
+     from the start, so they shift the other way and keep their clock times. */
+  _manualRestart(at) {
+    const lim = this._manualStartLimits();
+    if (!lim || !Number.isFinite(at)) return;
+    const start = Math.max(lim.lo, Math.min(lim.hi, Math.round(at / 60000) * 60000));
+    pcHaptic("success");
+    this._manualLiveEdit((e) => {
+      const d = Math.round((e.start - start) / 60000);
+      if (!d) return null;
+      e.wakes.forEach((w) => { w[0] += d; });
+      e.start = start;
+      return e;
+    });
+  },
+
   _manualAdd(from, to, kind) {
     const sec = this._nurserySection();
     if (!sec || !this._manualStore(sec)) return;
