@@ -176,6 +176,14 @@ function patchConfig(cfg, name) {
 
   const out = { ...cfg };
   Object.keys(patch).forEach((k) => { if (k[0] !== "$") out[k] = patch[k]; });
+  /* A top-level block such as `server:` is long, and a patch that restates it
+     to add one key goes stale. This lays keys two levels deep over the live one. */
+  const plain = (v) => v && typeof v === "object" && !Array.isArray(v);
+  Object.entries(patch.$merge || {}).forEach(([k, m]) => {
+    const was = out[k] || {}, now = { ...was };
+    Object.keys(m).forEach((i) => { now[i] = plain(m[i]) && plain(was[i]) ? { ...was[i], ...m[i] } : m[i]; });
+    out[k] = now;
+  });
   const sections = [...(out.sections || [])];
   if (patch.$insertSection) {
     const { index, section } = patch.$insertSection;

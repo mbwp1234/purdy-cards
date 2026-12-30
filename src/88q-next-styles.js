@@ -262,6 +262,24 @@ const NX_STYLES = `
       .nx-nsp .sk-ntbars { height: 64px; margin-top: 12px; gap: 4px; } .nx-nspv { display: flex; align-items: baseline; gap: 12px; } .nx-nspv .sk-ntup { margin: 0; font-size: var(--pc-fs-lg); }
       .nx-npair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
       .nx-non { margin-left: auto; font-size: var(--pc-fs-lg); font-weight: 650; color: var(--ps-dim); font-variant-numeric: tabular-nums; } .nx-non + .sk-ntgo { margin-left: 12px; }
+
+      /* the server's pages */
+      .sk-mbar.hot i { background: var(--ps-warn); }
+      .nx-ev { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--nx-line); } .nx-evs { margin-top: 10px; }
+      .nx-ev > ha-icon { --mdc-icon-size: 20px; color: var(--nx-dim); } .nx-ev .nm { flex: 1; min-width: 0; } .nx-ev .nm b { display: block; font-size: var(--pc-fs-lg); font-weight: 600; }
+      .nx-ev .nm small { display: block; margin-top: 1px; font-size: var(--pc-fs-sm); color: var(--nx-dim); } .nx-ev .v { font-size: var(--pc-fs-lg); font-weight: 650; font-variant-numeric: tabular-nums; } .nx-ev .v small { margin-left: 3px; font-size: var(--pc-fs-sm); font-weight: 600; color: var(--nx-dim); }
+      .nx-off { padding: 4px 18px; } .nx-fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--sk-ink); font: inherit; font-size: var(--pc-fs-lg); font-weight: 680; text-align: left; cursor: pointer; }
+      .nx-fold b { margin-left: auto; font-size: var(--pc-fs-lg); font-weight: 650; } .nx-fold ha-icon { --mdc-icon-size: 22px; color: var(--nx-dim); }
+      .nx-pick, .nx-pf { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .nx-pick { flex: 1; min-width: 0; display: flex; }
+      .nx-pick[aria-pressed="true"] .nx-tkb { box-shadow: 0 0 0 2px var(--sk-card), 0 0 0 4px var(--sk-ink); } .nx-pick[aria-pressed="true"] .nx-tkl { color: var(--sk-ink); }
+      .nx-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+      .nx-pf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; border-radius: var(--pc-r-xl); }
+      .nx-pf b { font-size: var(--pc-fs-xl); font-weight: 650; font-variant-numeric: tabular-nums; } .nx-pf b small { margin-left: 2px; font-size: var(--pc-fs-sm); font-weight: 600; } .nx-pf span { font-size: var(--pc-fs-sm); font-weight: 600; color: var(--nx-dim); }
+      .nx-pf[aria-pressed="true"] { background: var(--nx-solid); color: var(--nx-onsolid); } .nx-pf[aria-pressed="true"] span { color: inherit; opacity: .8; }
+      .nx-pgr { margin: 20px 0 18px; } .nx-gv .tm { margin-right: 6px; font-size: var(--pc-fs-md); }
+      .nx-gr { position: relative; height: 110px; margin-top: 10px; touch-action: pan-y; } .nx-gr svg { display: block; width: 100%; height: 100%; } .nx-gr .a { fill: var(--ps-cool); opacity: .16; }
+      .nx-gr .l { fill: none; stroke: var(--ps-cool); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .nx-gr .ps-cross { background: var(--ps-text); opacity: .5; }
+      .nx-gr.none { display: grid; place-items: center; font-size: var(--pc-fs-md); color: var(--nx-dim); }
       .sk-ntd .wh { margin-top: -5px; font-size: var(--pc-fs-sm); color: var(--ps-dim); line-height: 1.2; text-align: center; }
       :host([data-nx]) .sk-ntd .nm { color: var(--sk-ink); font-weight: 600; } :host([data-nx]) .sk-ntd.off .nm { color: var(--ps-dim); }
       .sk-ntgrp.fresh { box-shadow: inset 0 0 0 2px var(--nx-al); } .sk-ntgrp.fresh .sk-hn { color: var(--nx-al); }
@@ -390,6 +408,8 @@ const NX_STYLES = `
       :host([data-nx]) .pg-alerts > .sk-card { max-width: 760px; }
       :host([data-nx][data-sk-w~="desk"]) .pg-docker > .nx-cts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
       :host([data-nx][data-sk-w~="desk"]) .pg-docker > .nx-facts { grid-column: 1 / -1; }
+      :host([data-nx]) .pg-docker > .nx-needl, :host([data-nx]) .pg-docker > .nx-cts, :host([data-nx]) .pg-docker .sk-hd, :host([data-nx]) .pg-docker .nx-fold { grid-column: 1 / -1; }
+      :host([data-nx]) .pg-alerts > .nx-needl { max-width: 760px; } :host([data-nx][data-sk-w~="desk"]) .nx-gr { height: 200px; }
       @media (max-height: 860px) {
         :host([data-nx][data-sk-w~="desk"]) .sk-hero { height: clamp(192px, calc(100dvh - 590px), 318px); }
         :host([data-nx][data-sk-w~="desk"]) .nx-tn { font-size: var(--pc-fs-6xl); }

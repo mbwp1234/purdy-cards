@@ -205,6 +205,8 @@ const PRESETS = {
   "sky-nas":          [PHONE, SKY + "&theme=light&mode=systems&page=overview"],
   "sky-nas-docker":   [PHONE, SKY + "&theme=light&mode=systems&page=docker"],
   "sky-nas-storage":  [PHONE, SKY + "&theme=light&mode=systems&page=storage"],
+  "sky-nas-perf"   :  [PHONE, SKY + "&theme=light&mode=systems&page=perf"],
+  "sky-nas-alerts" :  [PHONE, SKY + "&theme=light&mode=systems&page=alerts"],
   "sky-alerts":       [PHONE, SKY + "&theme=light&sheet=alerts"],
   "sky-notes":        [PHONE, SKY + "&theme=light&sheet=notifications"],
   "desk-weather": [DESK, "tag=custom:purdy-desk-card&view=desktop&patch=weather-desk"],

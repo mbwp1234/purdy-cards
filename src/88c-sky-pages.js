@@ -1044,8 +1044,8 @@ Object.assign(PurdySkyCard.prototype, {
       overview: () => this._skSysOverview(s),
       docker: () => this._skSysDocker(s),
       storage: () => this._skSysStorage(s),
-      perf: () => `<div class="sk-card sk-pad sk-shellpage">${this._syPerf(s)}</div>`,
-      alerts: () => `<div class="sk-card sk-pad sk-shellpage">${this._syAlerts(s)}</div>`,
+      perf: () => this._skSysPerf(s),
+      alerts: () => this._skSysAlerts(s),
     }[page.key];
     /* The back link names where it goes: on the phone, the tab you came from. */
     const backTo = this._skHas("tab") ? "House" : ((SK_TABS.find((t) => t.key === (this._skTab || "home")) || SK_TABS[0]).name);
@@ -1087,6 +1087,9 @@ Object.assign(PurdySkyCard.prototype, {
       <div class="sk-card sk-pad sk-shellpage">${this._syParity(s)}${this._syPower(s)}</div>`;
   },
 
+  _skSysPerf(s) { return `<div class="sk-card sk-pad sk-shellpage">${this._syPerf(s)}</div>`; },
+  _skSysAlerts(s) { return `<div class="sk-card sk-pad sk-shellpage">${this._syAlerts(s)}</div>`; },
+
   _skSysDocker(s) {
     const all = this._syContainers().slice().sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
     const vms = this._syVms();
@@ -1114,7 +1117,7 @@ Object.assign(PurdySkyCard.prototype, {
       const t = tempC(d);
       const name = d.key.replace(/^disk/, "Disk ").replace(/_/g, " ").replace(/\b([a-z])/g, (m) => m.toUpperCase());
       const bar = !d.present ? `<span class="sk-mbar empty"></span>`
-        : d.hasUsage ? `<span class="sk-mbar${d.usage == null ? " none" : ""}"><i style="width:${d.usage || 0}%"></i></span>`
+        : d.hasUsage ? `<span class="sk-mbar${d.usage == null ? " none" : s.disk_warn != null && d.usage >= s.disk_warn ? " hot" : ""}"><i style="width:${d.usage || 0}%"></i></span>`
           : `<span class="sk-dhl ${/PASS/i.test(d.health) ? "good" : "bad"}">${psEsc(this._humanize(String(d.health).toLowerCase()))}</span>`;
       return `<div class="sk-dsk"><span class="nm">${psEsc(name)}<small>${psEsc(sub(d))}</small></span>${bar}<span class="tp${t != null && t >= 45 ? " hot" : ""}">${!d.present ? "—" : t == null ? "" : Math.round(t) + "°C"}</span></div>`;
     };

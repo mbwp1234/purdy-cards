@@ -2004,6 +2004,9 @@ class PurdyShellCard extends PcBaseCard {
           /* Skylight's lake sheet: the card builds its own answer. */
           html = this._skLakeReadout ? this._skLakeReadout(f) : null;
           if (!html) return;
+        } else if (kind.startsWith("nas")) {
+          html = this._nxsReadout ? this._nxsReadout(f, kind) : null;
+          if (!html) return;
         } else if (kind.startsWith("net")) {
           html = this._skNetReadout ? this._skNetReadout(f, kind) : null;
           if (!html) return;

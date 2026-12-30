@@ -252,6 +252,7 @@ Object.assign(PurdyShellCard.prototype, {
     const add = (x) => { if (x) ids.push(x); };
     this._syContainers().forEach((c) => add(c.id));
     ((s.docker || {}).vms || []).forEach(add);
+    add((s.log || {}).entity);
     this._syDisks().forEach((d) => { add(d.healthId); });
     /* Shares are twelve slow-moving percentages behind an expand; the clock is
        a good enough refresh for them and watching them would repaint the whole
