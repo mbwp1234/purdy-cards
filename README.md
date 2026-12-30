@@ -795,6 +795,18 @@ server:
 
 A page whose config block is absent gets no dock slot, so a partial `server:` degrades to fewer pages rather than to empty ones.
 
+On `purdy-next-card` three more keys turn on the newer pages (without them the pages stay as they were):
+
+```yaml
+server:
+  docker:
+    always: [container_a, container_b]   # switch keys that should be running; a stopped one rises to the top
+  log:
+    entity: todo.server_log              # a local to-do list of stops and restarts: the Alerts timeline, and tap-to-graph on Perf
+    since: "2026-01-01"                  # days before this are drawn as not recorded
+  disk_warn: 95                          # percent full at which a disk turns amber
+```
+
 ### The lists are discovered, not configured
 
 Containers, disks and shares come out of `hass.states` by prefix. The hand-typed version of this had five Docker groups naming eleven containers and **three of those entity ids did not exist** — they had rendered as permanently-off toggles that did nothing. A list that is derived cannot drift from the server; a list that is typed always eventually does.

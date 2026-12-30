@@ -285,7 +285,7 @@ class PurdyNextCard extends PurdySkyCard {
     return ids;
   }
 
-  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); }
+  _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); this._nxsBind(); }
 
   /* The strip is the bell. */
   _skBell() { return ""; }

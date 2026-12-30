@@ -13713,5 +13713,46 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     && read('88e-sky-baby.js').includes('data-sedopen') && (read('88e-sky-baby.js').match(/_skEdPencil\(/g) || []).length >= 2);
 }
 
+/* v1.150.0: the server's Docker, Perf and Alerts pages. */
+{
+  const NX = globalThis.customElements.get('purdy-next-card');
+  const src = fs.readFileSync(new URL('../src/88x-next-nas.js', import.meta.url), 'utf8');
+  const F = new Function(src.slice(src.indexOf('const NXS_DAYS'), src.indexOf('Object.assign(PurdyNextCard.prototype')) + 'return { nxsEvent, nxsDays, nxsRows, nxsDur };')();
+  const now = new Date(2026, 5, 20, 12).getTime(), M = 6e4, iso = (t) => new Date(t).toISOString();
+  const ev = (k, from, to) => F.nxsEvent({ description: `[${k}] from ${iso(from)}${to ? ` to ${iso(to)}` : ''}` });
+  check('nas: a log item is read, and anything else on the list is not', () => ev('a_b', now, now + M).to === now + M && ev('boot', now).boot && F.nxsEvent({ description: 'buy milk' }) === null && F.nxsEvent({ description: '[a] from soon' }) === null);
+  const evs = [ev('one', now - 30 * M, now - 26 * M), ev('two', now - 30 * M, now - 26 * M), ev('one', now - 1500 * M, now - 1400 * M), ev('boot', now - 2880 * M), ev('boot', now - 2870 * M)];
+  const d = F.nxsDays(evs, now, '2026-06-10');
+  check('nas: thirty days; before the log began is no record, not a clean day', () => d.length === 30 && d[0].cls === 'none' && d[19].cls === 'ok' && d[18].cls === 'none');
+  check('nas: a blip and a restart are amber, an hour stopped is red', () => d[29].cls === 'some' && d[28].cls === 'bad' && d[27].cls === 'some');
+  check('nas: a log that did not answer draws no clean day', () => F.nxsDays(null, now, '2026-06-10').every((x) => x.cls === 'none'));
+  check('nas: a stop still going on counts up to now', () => F.nxsDays([ev('one', now - 90 * M)], now, '2026-06-10')[29].cls === 'bad');
+  const r = F.nxsRows(evs);
+  check('nas: together is one row, twice in a day is one row, newest first', () => r.length === 3 && r[0].keys.length === 2 && r[2].n === 2);
+  check('nas: durations', () => F.nxsDur(4 * M).join() === '4,min' && F.nxsDur(120 * M).join() === '2,h' && F.nxsDur(5 * 1440 * M).join() === '5,days');
+
+  const T = Date.now(), S = (state, attributes = {}) => ({ state, attributes, last_changed: iso(T), last_updated: iso(T) });
+  const mk = (ct, server) => {
+    const p = Object.create(NX.prototype); p._render = () => {}; p._skW = ''; p._opt = {};
+    p._hass = { states: { 'switch.s_container_one': S(ct, { friendly_name: 'S Container one' }), 'switch.s_container_two': S('on', { friendly_name: 'S Container two' }), 'switch.s_container_old': S('off', { friendly_name: 'S Container old' }), 'switch.vm': S('on', { friendly_name: 'S VM Home' }), 'todo.l': S('1'), 'sensor.cpu': S('12', { unit_of_measurement: '%' }), 'sensor.w': S('90', { unit_of_measurement: 'W' }), 'sensor.n': S('unavailable') } };
+    p._config = { server: { prefix: 's', docker: { containers_prefix: 'switch.s_container_', always: ['one', 'two'], vms: ['switch.vm'] }, log: { entity: 'todo.l', since: '2020-01-01' }, perf: { cpu: 'sensor.cpu', power: { watts: 'sensor.w' } }, notifications: { total: 'sensor.n' }, ...server } };
+    p._nxsL = { at: T, stamp: iso(T), events: [{ key: 'one', boot: false, from: T - 120 * M, to: null }], busy: false };
+    return p;
+  };
+  const page = (p, k) => p[k](p._config.server);
+  check('nas: a stopped one rises with how long and a Start on its own switch', () => { const h = page(mk('off'), '_skSysDocker'); return /Stopped 2 h</.test(h) && /class="nx-do"[^>]*data-sysw="switch.s_container_one"/.test(h) && /<b>2<\/b><small>of 3</.test(h); });
+  check('nas: an unavailable one is not called stopped, nor on', () => { const h = page(mk('unavailable'), '_skSysDocker'); return !/Stopped/.test(h) && /<b>2<\/b><small>of 3</.test(h) && !/data-sysw="switch.s_container_one"/.test(h); });
+  check('nas: the ones meant to be off are a count until opened', () => { const p = mk('on'); const a = page(p, '_skSysDocker'); p._nxsOff = true; const b = page(p, '_skSysDocker'); return !/container_old/.test(a) && /<span>Off<\/span><b>1</.test(a) && /data-sysw="switch.s_container_old"/.test(b); });
+  check('nas: without its keys each page is the one it was', () => { const p = mk('on', { log: undefined }); p._config.server.docker = { ...p._config.server.docker, always: undefined }; return !/Always on/.test(page(p, '_skSysDocker')) && !/Trouble/.test(page(p, '_skSysAlerts')) && !/data-nxsm/.test(page(p, '_skSysPerf')); });
+  check('nas: no log answer is a dash, not no trouble', () => { const p = mk('on'); p._nxsL.events = null; return /Trouble<\/span><span class="sk-ntsv"><b>—</.test(page(p, '_skSysAlerts')); });
+  const g = mk('on');
+  g._nxsS = { cpu: { at: T, rows: [0, 1, 2, 20, 21].map((i) => ({ t: T - 3 * 36e5 + i * 5 * M, v: 10 + i })) }, power: { at: T, rows: [], busy: false } };
+  check('nas: the graph breaks where the record does', () => (page(g, '_skSysPerf').match(/class="l"/g) || []).length === 2);
+  check('nas: sliding over a hole says so', () => /<b>—</.test(g._nxsReadout(0.2, 'nas-perf')) && /<b>10</.test(g._nxsReadout(21 / 24, 'nas-perf')));
+  check('nas: a tapped number takes the graph', () => { g._nxsM = 'power'; return /sk-hn">Power</.test(page(g, '_skSysPerf')) && /data-nxsm="power" aria-pressed="true"/.test(page(g, '_skSysPerf')); });
+  check('nas: bound, routed and watched', () => { const read = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+    return read('88p-sky-next.js').includes('this._nxsBind();') && read('70-shell-core.js').includes('kind.startsWith("nas")') && read('77-shell-systems.js').includes('add((s.log || {}).entity)') && read('88c-sky-pages.js').includes('perf: () => this._skSysPerf(s)'); });
+}
+
 console.log(fail ? `\n${fail} FAILED, ${pass} passed` : `\nALL PASSED (${pass})`);
 process.exit(fail?1:0);
