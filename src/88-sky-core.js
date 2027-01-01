@@ -93,6 +93,8 @@ function skWetWord(cond) {
   return SK_WET.test(String(cond || "")) ? (pcWxText(cond) || "Rain") : "Rain";
 }
 
+/* wxModel's kinds, as the conditions the week rows look their icons up by. */
+const NX_COND = { clear: "sunny", partly: "partlycloudy", cloud: "cloudy", fog: "fog", drizzle: "rainy", rain: "rainy", snow: "snowy", flurries: "snowy", storm: "lightning-rainy" };
 class PurdySkyCard extends PurdyShellCard {
   static getStubConfig() {
     return { weather: "weather.home", sections: [] };
@@ -982,6 +984,23 @@ class PurdySkyCard extends PurdyShellCard {
         <div class="sk-week">${this._skWeekRail()}</div></div>`;
   }
 
+  /* The Weather app's own forecast, so Home, the kitchen iPad and the app cannot disagree. The
+     loader is borrowed whole; the proxy gives it somewhere to keep its answer. */
+  _nxWx() {
+    const k = (this._hass && this._hass.config) || {}, lat = Number(k.latitude), lon = Number(k.longitude);
+    if (k.latitude == null || k.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const self = this, W = PurdyWeatherCard.prototype;
+    const X = this._nxWxSrc || (this._nxWxSrc = { _wx: {}, _load: W._load, _fetch: W._fetch, _render: () => self._render(), get isConnected() { return self.isConnected; } });
+    const S = X._load({ key: "home", lat, lon }), now = Date.now();
+    return S && S.m ? wxAnchor(S.m, pcNum(this._hass, this._config.weather_temp), now) : null;
+  }
+  /* The week, from the same forecast, in the shape the rails already read. The
+     old provider stands in only until the app's own answer arrives. */
+  _nxDays(n) {
+    const m = this._nxWx();
+    if (!m) return (this._wxFc || []).slice(0, n).map((d) => ({ ...d }));
+    return m.days.slice(0, n).map((d, i) => ({ ts: d.t * 1000, lo: d.lo, hi: d.hi, pop: d.pop, condition: NX_COND[d.kind], today: i === 0 }));
+  }
   /* Today's low and high for the hero bar. The yard thermometer sits in the
      sun: on 2026-11-23 it read 52.9° at 8 AM, 79° by noon and 54.9° at 10 PM
      while the NWS station said 52° — so its daily MAX is a reading of the
@@ -990,8 +1009,11 @@ class PurdySkyCard extends PurdyShellCard {
      stands. The high is the forecast's when NWS still publishes today's
      daytime period, else the highest the NWS STATION itself observed today,
      and only with neither does the yard's maximum come back. The live tick
-     stays the yard reading — that is the number the hero prints. */
+     stays the yard reading — that is the number the hero prints. All of it is
+     the stand-in: the Weather app's own day wins once it has answered. */
   _skTodayRange() {
+    const m = this._nxWx(), d = m && m.days[0];
+    if (d) return { ...this._wxTodayRange(), lo: d.lo, hi: d.hi };
     const r = this._wxTodayRange();
     const st = (this._wxStats || []).find((d) => d.partial);
     const fc = (this._wxFc || []).find((d) => d.today);
@@ -1048,7 +1070,7 @@ class PurdySkyCard extends PurdyShellCard {
   /* The first wet day and how likely — a roll-up, so it is allowed a chip.
      The glyph says rain or snow; the words stay on the label. */
   _skWetChip() {
-    const wet = (this._wxFc || []).find((d) => d.pop != null && d.pop >= 50);
+    const wet = this._nxDays(7).find((d) => d.pop != null && d.pop >= 50);
     if (!wet) return "";
     const when = wet.today ? (new Date(this._nowMs()).getHours() >= 17 ? "tonight" : "today") : this._wxDow(wet.ts, false);
     const word = skWetWord(wet.condition), pop = Math.round(wet.pop);
@@ -1111,10 +1133,10 @@ class PurdySkyCard extends PurdyShellCard {
       const wsec = this._weatherSection();
       /* From 1100px the week is in the sky (_skHeroWeek), not a card. */
       if (wsec && !this._skHas("desk")) {
-        const wet = (this._wxFc || []).find((d) => !d.today && d.pop != null && d.pop >= 50);
+        const wet = this._nxDays(7).find((d) => !d.today && d.pop != null && d.pop >= 50);
         /* The hero's chip already names the first wet day. This one only adds
            something when the hero's is TODAY and the week has another. */
-        const heroWet = (this._wxFc || []).find((d) => d.pop != null && d.pop >= 50);
+        const heroWet = this._nxDays(7).find((d) => d.pop != null && d.pop >= 50);
         const weekChip = wet && heroWet && heroWet.today;
         push("week", `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-cool)"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon></span><span class="sk-hn">This week</span>${
             weekChip ? `<span class="ps-chip cool"><span class="ps-dot"></span>${psEsc(skWetWord(wet.condition))} ${psEsc(this._wxDow(wet.ts, false))}</span>` : ""}</div>

@@ -21,8 +21,6 @@ const NX_WORDS = [
 ];
 const NX_LIST_COL = ["#e0567a", "#7f9cff", "#f09a4a", "#7cc79a", "#c9a2f2", "#6fc3d6"];
 
-/* wxModel's kinds, as the conditions the week rows look their icons up by. */
-const NX_COND = { clear: "sunny", partly: "partlycloudy", cloud: "cloudy", fog: "fog", drizzle: "rainy", rain: "rainy", snow: "snowy", flurries: "snowy", storm: "lightning-rainy" };
 const NX_HOUSE = typeof window !== "undefined" && window.PurdyHouse && window.PurdyHouse.tile ? window.PurdyHouse : null;
 
 /* [day, night] */
@@ -295,28 +293,6 @@ class PurdyNextCard extends PurdySkyCard {
   }
 
   _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); this._nxsBind(); }
-
-  /* The Weather app's own forecast, so Home and the app cannot disagree. The
-     loader is borrowed whole; the proxy gives it somewhere to keep its answer. */
-  _nxWx() {
-    const k = (this._hass && this._hass.config) || {}, lat = Number(k.latitude), lon = Number(k.longitude);
-    if (k.latitude == null || k.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const self = this, W = PurdyWeatherCard.prototype;
-    const X = this._nxWxSrc || (this._nxWxSrc = { _wx: {}, _load: W._load, _fetch: W._fetch, _render: () => self._render(), get isConnected() { return self.isConnected; } });
-    const S = X._load({ key: "home", lat, lon }), now = Date.now();
-    return S && S.m ? wxAnchor(S.m, pcNum(this._hass, this._config.weather_temp), now) : null;
-  }
-  /* The week, from the same forecast, in the shape the rails already read. The
-     old provider stands in only until the app's own answer arrives. */
-  _nxDays(n) {
-    const m = this._nxWx();
-    if (!m) return (this._wxFc || []).slice(0, n).map((d) => ({ ...d }));
-    return m.days.slice(0, n).map((d, i) => ({ ts: d.t * 1000, lo: d.lo, hi: d.hi, pop: d.pop, condition: NX_COND[d.kind], today: i === 0 }));
-  }
-  _skTodayRange() {
-    const r = super._skTodayRange(), m = this._nxWx(), d = m && m.days[0];
-    return d ? { ...r, lo: d.lo, hi: d.hi } : r;
-  }
 
   /* The strip is the bell. */
   _skBell() { return ""; }
