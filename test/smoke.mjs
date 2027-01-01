@@ -11892,7 +11892,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const put = (id, state) => { st[id] = { entity_id: id, state: String(state), attributes: {}, last_changed: '', last_updated: '' }; };
     const savedLk = sk._skLk;
     const now = Date.now();
-    sk._config = { ...cfg, lake: { entity: ids[0], name: 'Smith Mountain', full: 795, normal: 794.2, floats: 797, also: [{ entity: ids[1], name: 'Leesville', full: 613 }] } };
+    sk._config = { ...cfg, lake: { entity: ids[0], name: 'Cedar Mountain', full: 795, normal: 794.2, floats: 797, also: [{ entity: ids[1], name: 'Lower Lake', full: 613 }] } };
     try {
       put(ids[0], '791.79'); put(ids[1], '603.57');
       /* No history yet: a number, no arrow, no chip — never a level arrow. */
@@ -11942,10 +11942,10 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const none = sk._skLakeTile() + sk._skLakeSheet();
       return /<b>−3\.2<\/b><small>ft<\/small>/.test(bare) && !/sk-lkdir/.test(bare) && !/sk-lkchip/.test(bareSheet) &&
         /aria-label="No history yet"/.test(bareSheet) &&
-        /data-sheet="lake"/.test(tile) && /sk-lkdir up/.test(tile) && />Lake · rising</.test(tile) && !/sk-tlab">Smith/.test(tile) && /class="full"/.test(tile) && /class="fl"/.test(tile) &&
+        /data-sheet="lake"/.test(tile) && /sk-lkdir up/.test(tile) && />Lake · rising</.test(tile) && !/sk-tlab">Cedar/.test(tile) && /class="full"/.test(tile) && /class="fl"/.test(tile) &&
         /sk-lktile/.test(tiles) && /sk-lkdir down/.test(fell) &&
         /<b>791\.79<\/b>/.test(sheet) && /sk-lkchip/.test(sheet) && />1\.6 ft · 2d/.test(sheet) && /Full 795/.test(sheet) && /Normal 794\.2/.test(sheet) &&
-        /Leesville/.test(sheet) && /−9\.4<small>ft/.test(sheet) && /\+0\.03<small>ft\/h/.test(sheet) && !/\+1\.6 ft/.test(sheet) && /class="ln"/.test(sheet) &&
+        /Lower Lake/.test(sheet) && /−9\.4<small>ft/.test(sheet) && /\+0\.03<small>ft\/h/.test(sheet) && !/\+1\.6 ft/.test(sheet) && /class="ln"/.test(sheet) &&
         /data-sklkr="y" aria-selected="true"/.test(year) && /sk-lkchart wait/.test(year) &&
         /sk-lkbody/.test(via) && !/class="sk-lake[" ]/.test(sheet) && /* the Lakeshore hero owns .sk-lake (absolute, bottom strip) */
         /sk-lkchart wait/.test(allWait) && /data-sklkr="y5"[^>]*>5Y</.test(allWait) && /data-sklkr="all"[^>]*>All</.test(allWait) &&
