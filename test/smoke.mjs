@@ -13253,6 +13253,20 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const ti = ysrc.slice(ysrc.indexOf('  _tiles(F) {'));
       check('weather: what opens nothing is drawn flat, and sits last', /\$\{k \? "card" : "flat"\} tl/.test(ti) && ti.indexOf('T("dl", "", dial(q') > ti.indexOf('"hum"') && ti.indexOf('T("dl", "", dial(q') < ti.indexOf('const d0 = m.days[0], d1'));
       check('weather: places are listed until something is typed, and picking one closes the sheet', /R \? "" : this\._places\(\)\.map\(row\)/.test(ysrc) && /this\._at = el\.dataset\.at;[^\n]*this\._find = false; this\._found = null/.test(ysrc));
+      { /* v1.154.0 */
+        const hd = ysrc.slice(ysrc.indexOf('  _head(F) {'), ysrc.indexOf('  _pWait(F) {')), sb = ysrc.slice(ysrc.indexOf('  _sheet(F) {'), ysrc.indexOf('  _keep() {'));
+        const mk2 = (b, args, env) => new Function(...Object.keys(env), `return function (${args}) {${b.slice(b.indexOf('{') + 1, b.lastIndexOf('}', b.lastIndexOf('\n  }') + 3))}}`)(...Object.values(env));
+        const env = { psEsc: (x) => String(x), wxIco: (x) => `[${x}]`, wxGlyph: (x) => `<svg g="${x}"/>`, pcNum: (h, e) => (h && h[e] != null ? h[e] : null) };
+        const L = [{ key: 'home', name: 'Home' }, { key: 'p0', name: 'Lake' }, { key: 's1,2', name: 'Town', lat: 1, lon: 2, saved: true }];
+        const ctx = (o) => ({ _tab: 'now', _find: true, _warnUp: false, _found: null, _hass: {}, _config: { own: { temp: 't' } }, _saved: [{ lat: 1, lon: 2 }], _warns: () => [], _places: () => L, _load: (p) => (p.key === 'p0' ? { m: { now: { T: 0.2, kind: 'rain', day: true } } } : { m: null }), ...o });
+        const head = mk2(hd, 'F', env), sheet = mk2(sb, 'F', env), h1 = head.call(ctx(), { p: L[1] }), s1 = sheet.call(ctx({ _hass: { t: 61.6 } }), { p: L[1] }), s2 = sheet.call(ctx(), { p: L[1] });
+        check('weather: the place is one big button that opens Places, with no strip to scroll', /data-do="find"[^>]*aria-haspopup="dialog"/.test(h1) && h1.includes('<span>Lake</span>') && h1.split('<button').length === 2 && !/\.plc|class="plc"/.test(ysrc + csrc));
+        check('weather: the Places sheet carries every place with its temperature', s1.split('data-at=').length === 4 && s1.includes('<b>Home</b><em>62°</em>') && s1.includes('<b>Lake</b><em>0°</em>') && s1.includes('g="rain"'));
+        check('weather: a place with no reading shows a dash, never nought', s1.includes('<b>Town</b><em>—</em>') && s2.includes('<b>Home</b><em>—</em>'));
+        check('weather: the place on screen is marked, and only a saved one can be removed', s1.split('aria-current').length === 2 && /aria-current="true"><button[^>]*data-at="p0"/.test(s1) && s1.split('data-drop=').length === 2 && s1.includes('data-drop="0" aria-label="Remove Town"'));
+        check('weather: the place rows, the name and the chart do not share a class', /class="pr plr"/.test(s1) && !/^  \.pl \{[^\n]*border-bottom: 0/m.test(csrc) && ['one', 'nm', 'plr'].every((k) => (ysrc.match(new RegExp(`class="(?:[^"$]* )?${k}[ "]`, 'g')) || []).length === 1));
+        check('weather: opening Places leaves the keyboard down', !/k === "find"[^\n]*focus/.test(ysrc));
+      }
       check('weather: the dock steps aside for a sheet on a phone, and comes back', /style\.display = sheet && !desk && !tab \? "none" : ""/.test(ysrc));
       check('weather: the radar scale says what its colours mean', /class="lgt"><span>Light<\/span><span>Moderate<\/span><span>Heavy<\/span>/.test(zsrc) && /\.lgt/.test(csrc));
       const cond = new Function(psrc.match(/const NX_COND = \{[^}]*\};/)[0] + 'return NX_COND;')(), icons = new Function(rd('05-shared.js').match(/const PC_WX_ICON = \{[\s\S]*?\};/)[0] + 'return PC_WX_ICON;')();

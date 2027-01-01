@@ -25,7 +25,7 @@ const WX_TABS = [
 ];
 const WX_ICO = {
   x: "M6 6l12 12M18 6L6 18", plus: "M12 5v14M5 12h14", minus: "M5 12h14", play: "M8 5l11 7-11 7z", pause: "M8 5v14M16 5v14",
-  pin: "M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", find: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.500 16.500L21 21",
+  pin: "M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z",
   warn: "M12 4l9 16H3zM12 10v4M12 17v.5", down: "M6 9l6 6 6-6",
 };
 const wxIco = (k, c) => `<svg class="ic ${c || ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${WX_ICO[k]}"/></svg>`;
@@ -247,17 +247,17 @@ class PurdyWeatherCard extends HTMLElement {
     if (html === this._last) return;
     /* A fresh reading must not rebuild the map under a thumb. Anything a person
        just asked for (the place picker, a warning, another place) has to. */
-    const rk = [this._find, this._warnUp, this._at, dark, w, this._saved.length, (this._found || []).length, !!this._found].join("|");
+    const rk = [this._find, this._warnUp, this._at, dark, w, this._saved.length, (this._found || []).length, !!this._found, this._find ? sheet : ""].join("|");
     const same = rk === this._rk;
     this._rk = rk;
     if (same && this._tab === "radar" && this._last && this.shadowRoot.querySelector(".map")) { this._last = html; this._navUp(); return; }
     this._last = html;
     const f = this.shadowRoot.activeElement, keep = f && f.id === "wx-q" ? { v: f.value, s: f.selectionStart } : null;
     if (!this._styled) { this.shadowRoot.innerHTML = `<style>${WX_CSS}${wxLakeCss()}</style><div id="r"></div>`; this._styled = true; }
-    const sc = this.shadowRoot.querySelector(".plc"), left = sc ? sc.scrollLeft : 0;
+    const sc = this.shadowRoot.querySelector(".sheet"), top = sc ? sc.scrollTop : 0;
     this.shadowRoot.getElementById("r").innerHTML = html;
-    const s2 = this.shadowRoot.querySelector(".plc");
-    if (s2) s2.scrollLeft = left;
+    const s2 = this.shadowRoot.querySelector(".sheet");
+    if (s2) s2.scrollTop = top;
     if (keep) { const q = this.shadowRoot.getElementById("wx-q"); if (q) { q.value = keep.v; q.focus(); q.setSelectionRange(keep.s, keep.s); } }
     this._bind(F);
     this._navUp();
@@ -279,8 +279,7 @@ class PurdyWeatherCard extends HTMLElement {
 
   _head(F) {
     if (this._tab === "lake") return "";
-    const L = this._places();
-    return `<div class="plc" role="tablist">${L.map((p) => `<button type="button" role="tab" data-at="${psEsc(p.key)}" aria-selected="${p.key === F.p.key}">${p.here ? wxIco("pin") : ""}${psEsc(p.name)}</button>`).join("")}<button type="button" class="add" data-do="find" aria-label="Add a place">${wxIco("find")}</button></div>`;
+    return `<div class="one"><button type="button" class="nm" data-do="find" aria-haspopup="dialog" aria-expanded="${!!this._find}" aria-label="${psEsc(F.p.name)}, change place"><span>${psEsc(F.p.name)}</span>${wxIco("down")}</button></div>`;
   }
 
   _pWait(F) {
@@ -440,7 +439,13 @@ class PurdyWeatherCard extends HTMLElement {
     }
     if (!this._find) return "";
     const R = this._found;
-    const row = (p) => { const i = p.saved ? this._saved.findIndex((s) => `s${s.lat},${s.lon}` === p.key) : -1; return `<div class="pr"><button type="button" class="at" data-at="${psEsc(p.key)}">${p.here ? wxIco("pin") : ""}${psEsc(p.name)}</button>${i < 0 ? "" : `<button type="button" data-drop="${i}" aria-label="Remove ${psEsc(p.name)}">${wxIco("x")}</button>`}</div>`; };
+    /* Opening the sheet asks for each place's forecast; each answer redraws it.
+       Until then the row says so with a dash, never a zero. */
+    const row = (p) => {
+      const i = p.saved ? this._saved.findIndex((s) => `s${s.lat},${s.lon}` === p.key) : -1, S = this._load(p), m = S && S.m;
+      const own = p.key === "home" ? pcNum(this._hass, (this._config.own || {}).temp) : null, T = own != null ? own : m ? m.now.T : null;
+      return `<div class="pr plr"${p.key === F.p.key ? ' aria-current="true"' : ""}><button type="button" class="at" data-at="${psEsc(p.key)}">${m && m.now.kind ? wxGlyph(m.now.kind, !m.now.day) : '<i class="wg"></i>'}<b>${psEsc(p.name)}</b><em>${T == null ? "—" : `${Math.round(T)}°`}</em></button>${i < 0 ? "" : `<button type="button" data-drop="${i}" aria-label="Remove ${psEsc(p.name)}">${wxIco("x")}</button>`}</div>`;
+    };
     return `<div class="scrim" data-do="shut"></div><div class="sheet"><div class="shh"><b>Places</b><button type="button" data-do="shut" aria-label="Close">${wxIco("x")}</button></div>
       <input id="wx-q" type="search" placeholder="Town or city" autocomplete="off" enterkeyhint="search">
       ${R === "bad" ? '<div class="pr"><span>Search did not answer</span></div>' : R && !R.length ? '<div class="pr"><span>Nothing found</span></div>' : (R || []).map((r, i) => `<button type="button" class="pr" data-add="${i}"><b>${psEsc(r.name)}</b><span>${psEsc([r.admin1, r.country_code].filter(Boolean).join(", "))}</span>${wxIco("plus")}</button>`).join("")}
@@ -487,7 +492,7 @@ class PurdyWeatherCard extends HTMLElement {
     on("[data-warn]", (el) => { this._warnUp = Number(el.dataset.warn); this._render(); });
     on("[data-do]", (el) => {
       const k = el.dataset.do;
-      if (k === "find") { this._find = true; this._found = null; this._render(); const q = this.shadowRoot.getElementById("wx-q"); if (q) q.focus(); }
+      if (k === "find") { this._find = true; this._found = null; this._render(); }
       if (k === "shut") { this._find = false; this._warnUp = false; this._render(); }
       if (k === "again" && F.S) { F.S.try = 0; this._render(); }
     });
