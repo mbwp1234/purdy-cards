@@ -18,7 +18,8 @@ const NX_STYLES = `
       .nx-hi { font-size: var(--pc-fs-xl); font-weight: 550; letter-spacing: -.01em; }
       :host([data-nx]) .nx-temp { align-items: center; gap: 22px; margin-top: 2px; }
       .nx-tn { font-size: var(--pc-fs-6xl); font-weight: 600; letter-spacing: -.055em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-      .nx-cond { display: flex; align-items: center; gap: 8px; }
+      .nx-cond, .nx-cond > span { display: flex; align-items: center; gap: 8px; } .nx-cond b { white-space: nowrap; }
+      .nx-cond.two { flex-direction: column; align-items: flex-start; gap: 10px; }
       .nx-cond ha-icon { --mdc-icon-size: 30px; }
       .nx-cond b { font-size: var(--pc-fs-xl); font-weight: 700; }
       .nx-range { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--pc-fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }

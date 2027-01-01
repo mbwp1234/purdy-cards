@@ -220,11 +220,11 @@ class PurdyWeatherCard extends HTMLElement {
     if (!g || !g.station) return null;
     const S = this._gg || (this._gg = { at: 0, busy: false, days: null });
     const now = Date.now();
-    if (!S.busy && now - S.at > 36e5) {
+    if (!S.busy && now - S.at > (S.err ? 3e5 : 36e5)) {
       S.busy = true;
       const d = new Date(now), pv = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-      const u = (x) => fetch(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${encodeURIComponent(g.station)}&network=${encodeURIComponent(g.network)}&year=${x.getFullYear()}&month=${x.getMonth() + 1}`).then((r) => r.json()).then((r) => r.data || []);
-      Promise.all([u(pv), u(d)]).then(([a, b]) => { S.days = [...a, ...b].map((x) => ({ d: x.date, v: wxNum(x.precip) })); }, () => {}).then(() => { S.at = now; S.busy = false; this._render(); });
+      const u = (x) => fetch(`https://iem.weather.im/api/1/daily.json?station=${encodeURIComponent(g.station)}&network=${encodeURIComponent(g.network)}&year=${x.getFullYear()}&month=${x.getMonth() + 1}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((r) => r.data || []);
+      Promise.all([u(pv), u(d)]).then(([a, b]) => { S.days = [...a, ...b].map((x) => ({ d: x.date, v: wxNum(x.precip) })); S.err = false; }, () => { S.err = true; }).then(() => { S.at = now; S.busy = false; this._render(); });
     }
     return S.days;
   }
@@ -235,7 +235,8 @@ class PurdyWeatherCard extends HTMLElement {
     if (this._drag) { this._owed = true; return; }
     const w = this._w || Math.round(this.getBoundingClientRect().width) || 390;
     const desk = w >= 1000, tab = w >= 700;
-    const p = this._place(), S = this._load(p), m = S && S.m, now = Date.now();
+    const p = this._place(), S = this._load(p), now = Date.now();
+    const m = S && p && p.key === "home" ? wxAnchor(S.m, pcNum(this._hass, (this._config.own || {}).temp), now) : S && S.m;
     const kind = m ? m.now.kind : "clear", day = m ? m.now.day : true, dark = this._dark();
     const F = { w, desk, tab, p, S, m, now };
     if (this._nav && this._navDark !== dark) { this._navDark = dark; this._nav.update({ dark }); }
@@ -310,7 +311,7 @@ class PurdyWeatherCard extends HTMLElement {
     if (!r) return { t: F.m.days.length > 6 ? "Dry all week" : "Dry", i: null };
     const s0 = F.m.sn && F.m.sn.storm, st = snLikely(s0) ? s0 : null, few = r.snowy && !st && F.m.sn && r.from < F.now / 1000 + SN_AHEAD;
     const w = few ? "Flurries" : r.snowy ? "Snow" : "Rain", n = r.snowy ? (st ? snIn(st) : wxFlakes(few ? 0 : r.snow)) : wxIn(r.tot);
-    const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
+    const T = (t) => wxWhen(t, F.now / 1000, off);
     return { t: r.on ? `${w} until ${T(r.to)}` : `${w} ${T(r.from)}`, n, i: few ? "flurries" : r.snowy ? "snow" : "rain", dup: r.snowy && !!st };
   }
 
@@ -320,7 +321,7 @@ class PurdyWeatherCard extends HTMLElement {
   _snow(F) {
     const s = F.m.sn && F.m.sn.storm, off = F.m.off;
     if (!s) return "";
-    const T = (t) => `${wxSameDay(t, F.now / 1000, off) ? "" : `${wxDow(t, off)} `}${wxHour(t, off)}`;
+    const T = (t) => wxWhen(t, F.now / 1000, off);
     const when = s.from * 1000 <= F.now ? `Until ${T(s.to)}` : `${T(s.from)}–${wxSameDay(s.from, s.to, off) ? wxHour(s.to, off) : T(s.to)}`;
     return `<div class="card snw"><div class="stk">${snStake(s)}<div><div class="sh">${snLikely(s) ? "Snow" : "Chance of 1″"}</div><div class="sv">${snLikely(s) ? snIn(s) : snPct(s.one)}</div><div class="sh">${when}</div></div></div>${snWho(s, snNws(this._snGrid(F), Math.max(s.from, F.now / 1000), s.to))}</div>`;
   }
@@ -332,11 +333,11 @@ class PurdyWeatherCard extends HTMLElement {
     const old = F.now - F.S.at > 90 * 60000 ? `<span class="old">${Math.round((F.now - F.S.at) / 36e5)}h old</span>` : "";
     return `<div class="hero">
       <div class="hl"><b class="big">${t.T == null ? "—" : Math.round(t.T)}<sup>°</sup></b>
-        <div class="hs"><b>${WX_WORD[m.now.kind] || ""}</b>${t.feels != null && Math.abs(t.feels - t.T) >= 2 ? `<span>feels ${Math.round(t.feels)}°</span>` : ""}${old}</div>
+        <div class="hs"><b>${wxWord(m.now.kind, m.now.day)}</b>${t.feels != null && Math.abs(t.feels - t.T) >= 2 ? `<span>feels ${Math.round(t.feels)}°</span>` : ""}${old}</div>
         ${d ? `<div class="hh"><i style="color:${wxHeat(d.hi)}">▲</i>${Math.round(d.hi)}°<i style="color:${wxHeat(d.lo)}">▼</i>${Math.round(d.lo)}°</div>` : ""}</div>
       ${wxGlyph(m.now.kind, !m.now.day, "hg")}
       <div class="hp">${r.dup ? "" : `<button type="button" class="pill" data-k="rain">${r.i ? wxGlyph(r.i) : wxGlyph("clear")}<b>${r.t}</b>${r.n ? `<span>${r.n}</span>` : ""}</button>`}
-      ${w ? `<div class="pill">${wxArt(w.top)}${w.add.map((a) => wxArt(a)).join("")}<b>${WX_WEAR[w.top]}</b></div>` : ""}</div>
+      ${w ? `<div class="pill wr" role="img" aria-label="Wear: ${WX_WEAR[w.top]}">${wxArt(w.top)}${w.add.map((a) => wxArt(a)).join("")}</div>` : ""}</div>
     </div>`;
   }
 
@@ -350,12 +351,14 @@ class PurdyWeatherCard extends HTMLElement {
     const T = (cls, k, g, n, u, l) => out.push(`<${k ? `button type="button" data-k="${k}"` : "div"} class="card tl ${cls}">${g}<span class="tn"><b>${n}</b>${u ? `<small>${u}</small>` : ""}</span><span class="tk">${l}</span></${k ? "button" : "div"}>`);
     /* Rain: a week that fell, a week that may. */
     const gd = F.p.key === "home" ? this._gauge() : null, today = wxLocal(F.now / 1000, off).toISOString().slice(0, 10);
-    const past = gd ? Array.from({ length: 7 }, (_, i) => { const k = new Date(Date.parse(today) - (7 - i) * 864e5).toISOString().slice(0, 10); const r = gd.find((y) => y.d === k); return r ? r.v : null; }) : [];
+    const ga = F.p.key === "home" && this._gg ? this._gg : null;
+    const past = ga ? Array.from({ length: 7 }, (_, i) => { const k = new Date(Date.parse(today) - (7 - i) * 864e5).toISOString().slice(0, 10); const r = gd && gd.find((y) => y.d === k); return r ? r.v : null; }) : [];
     const next = m.days.slice(0, 7).map((d) => (d.say ? d.rain : 0));
     const mx = Math.max(0.3, ...past.map((v) => v || 0), ...next.map((v) => v || 0));
     const bars = `<span class="rn">${past.map((v) => (v == null ? '<i class="na"></i>' : `<i style="height:${Math.max(3, (v / mx) * 100)}%"></i>`)).join("")}${past.length ? "<u></u>" : ""}${next.map((v) => `<i class="f" style="height:${Math.max(3, ((v || 0) / mx) * 100)}%"></i>`).join("")}</span>`;
     const got = past.filter((v) => v != null), fell = got.reduce((a, b) => a + b, 0), exp = next.reduce((a, b) => a + (b || 0), 0);
     if (got.length) T("rain", "rain", bars, fell < 0.005 ? "0″" : wxIn(fell), "", "Fell in 7 days");
+    else if (ga) T("rain", "rain", bars, "—", "", ga.err ? "No rain gauge" : "Fell in 7 days");
     else T("rain", "rain", bars, exp < 0.005 ? "0″" : wxIn(exp), "", "Next 7 days");
     const tk = Array.from({ length: 24 }, (_, i) => `<path d="M50 6v${i % 6 ? 5 : 9}" transform="rotate(${i * 15} 50 50)"/>`).join("");
     T("wind", "wind", `<svg class="dg cmp" viewBox="0 0 100 100"><g class="tck">${tk}</g><text x="50" y="27">N</text>${x.dir == null ? "" : `<g transform="rotate(${Math.round(x.dir + 180)} 50 50)"><path class="ndl" d="M50 20l11 26-11-6-11 6z"/><path class="tl2" d="M50 44v34"/></g>`}</svg>`, x.wind == null ? "—" : Math.round(x.wind), "mph", x.gust ? `Gusts ${Math.round(x.gust)}` : "Wind");
@@ -391,7 +394,7 @@ class PurdyWeatherCard extends HTMLElement {
   _pNow(F) {
     const t0 = Math.floor(F.now / 36e5) * 3600, hrs = this._hours(F, t0, t0 + (F.desk ? 60 : 36) * 3600, { every: F.tab ? 6 : 6, h: F.desk ? 230 : 150 });
     if (F.desk) return `<div class="g3"><div class="c1">${this._hero(F)}${this._alerts(F)}${this._snow(F)}</div><div class="c2">${hrs}${this._tiles(F)}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
-    return `${this._hero(F)}${this._alerts(F)}${this._snow(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : this._tiles(F)}`;
+    return `${this._hero(F)}${this._alerts(F)}${this._snow(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : `${this._rows(F, 7)}${this._tiles(F)}`}`;
   }
 
   _pDays(F) {
@@ -411,7 +414,7 @@ class PurdyWeatherCard extends HTMLElement {
     const rk = this._skLkR;
     const also = (c.also || []).map((a) => { const av = pcNum(h, a.entity); return `<div class="card tl"><span class="tn"><b>${av == null ? "—" : skLakeFt(av - Number(a.full))}</b><small>ft</small></span><span class="tk">${psEsc(a.name || "")}</span></div>`; }).join("");
     const post = `<svg class="post" viewBox="0 0 60 200"><rect class="pt" x="14" y="4" width="32" height="192" rx="10"/><clipPath id="pc"><rect x="14" y="4" width="32" height="192" rx="10"/></clipPath>${v == null ? "" : `<g clip-path="url(#pc)"><rect class="pw" x="14" width="32" y="${196 - P(v) * 1.92}" height="200"/></g>`}${Number.isFinite(full) ? `<path class="pf" d="M8 ${196 - P(full) * 1.92}h44"/>` : ""}</svg>`;
-    const lev = `<div class="card lev"><div class="lv">${post}<div class="lt"><div data-lkout class="lo"><b class="lb">${gap == null ? "—" : skLakeFt(gap)}<small>ft</small></b><span>${v == null ? "No reading" : `${v.toFixed(2)} ft`}</span></div>${d2 && Math.abs(d2.d) >= 0.05 ? `<em class="${d2.d > 0 ? "up" : "dn"}">${d2.d > 0 ? "▲" : "▼"} ${Math.abs(d2.d).toFixed(1)} in ${this._skLakeSpan(d2.hrs)}</em>` : ""}</div></div></div>`;
+    const lev = `<div class="card lev"><div class="lv">${post}<div class="lt"><div data-lkout class="lo"><b class="lb">${gap == null ? "—" : skLakeFt(gap)}<small>ft</small></b><span>${v == null ? "No reading" : `${v.toFixed(2)} ft`}</span></div>${d2 && Math.abs(d2.d) >= 0.05 ? `<em class="${d2.d > 0 ? "up" : "dn"}">${d2.d > 0 ? "▲" : "▼"} ${Math.abs(d2.d).toFixed(1)} ft · ${wxSpan(d2.hrs)}</em>` : ""}</div></div></div>`;
     const seg = `<div class="seg">${SK_LAKE_TABS.map(([k, l]) => `<button type="button" data-lk="${k}" aria-selected="${k === rk}">${l}</button>`).join("")}</div>`;
     this._skLkW = F.desk ? Math.round((F.w - 190) * .46 - 32) : F.tab ? F.w - 70 : 0;
     this._skLkH = F.desk ? Math.max(230, Math.min(440, (window.innerHeight || 900) - 560)) : F.tab ? 210 : 0;
@@ -420,7 +423,8 @@ class PurdyWeatherCard extends HTMLElement {
     const hrs = this._hours(F, Math.floor(F.now / 36e5) * 3600, Math.floor(F.now / 36e5) * 3600 + (F.desk ? 60 : 36) * 3600, { every: 6, h: F.desk ? 170 : 140 });
     const hd = `<div class="lkh"><b>${psEsc(c.name || "Lake")}</b></div>`;
     if (F.desk) return `${hd}${this._alerts(F)}<div class="gl"><div class="c1">${lev}${wx}<div class="also">${also}</div></div><div class="c2">${chart}${hrs}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
-    return `${hd}${this._alerts(F)}${lev}${chart}${wx}${hrs}${this._rows(F, 7)}`;
+    /* The hours and the week are on Now, one tab over. */
+    return `${hd}${this._alerts(F)}${lev}${chart}${wx}${F.tab ? `${hrs}${this._rows(F, 7)}` : ""}`;
   }
 
   /* ---- places and warnings --------------------------------------------- */
