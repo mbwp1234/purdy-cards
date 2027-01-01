@@ -13240,6 +13240,29 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       check('weather: on a phone the week comes before the tiles', ysrc.includes('`${this._rows(F, 7)}${this._tiles(F)}`'));
       check('next: Home reads the Weather app forecast, and leans it the same way', /_load: W\._load, _fetch: W\._fetch/.test(psrc) && /wxAnchor\(S\.m, pcNum\(this\._hass, this\._config\.weather_temp\)/.test(psrc) && /const nx = m \? this\._nxNextRain\(m\)/.test(psrc));
     }
+    { /* v1.153.0 */
+      const ysrc = rd('89y-weather-card.js'), psrc = rd('88p-sky-next.js'), zsrc = rd('89z-weather-radar.js'), csrc = rd('89yb-weather-styles.js');
+      const X = new Function(rd('89v-snow-odds.js') + rd('89w-weather-data.js') + rd('89x-weather-draw.js') + ';return { wxOdds, wxPlot };')();
+      const pops = [3, 20, null, 48, 10, 0, 30], dm = { ...M, days: pops.map((pop, i) => ({ t: T0 + i * 86400, end: T0 + (i + 1) * 86400, pop })) }, od = X.wxOdds(dm, { h: 150 });
+      check('weather: a dry stretch draws a bar a day and one number, on the likeliest', (od.match(/<i class/g) || []).length === 6 && (od.match(/<b>/g) || []).length === 1 && od.includes('<b>48%</b>'));
+      check('weather: a day with no chance reading is a dash, not an empty bar', (od.match(/<span>–<\/span>/g) || []).length === 1 && /no reading/.test(od) && /0%/.test(od));
+      check('weather: no readings at all draws no bars', X.wxOdds({ ...dm, days: dm.days.map((d) => ({ ...d, pop: null })) }, {}) === '');
+      const dry = { ...dm, H: Array.from({ length: 24 }, (_, i) => ({ t: T0 + i * 3600, T: 40, R: 0, pop: 5 })) }, pl = (o) => X.wxPlot(dry, T0, T0 + 23 * 3600, 'rain', { h: 150, every: 6, ...o });
+      check('weather: the bars stand in only where they are asked for, so a day page still says Dry', pl({ dry: true }).includes('class="pld"') && pl({}).includes('Dry') && !pl({}).includes('pld'));
+      check('weather: Now and Lake ask, and a day page does not', (ysrc.match(/dry: true \}/g) || []).length === 2 && !/_hours\(F, d\.t, d\.end, \{[^}]*dry/.test(ysrc));
+      const ti = ysrc.slice(ysrc.indexOf('  _tiles(F) {'));
+      check('weather: what opens nothing is drawn flat, and sits last', /\$\{k \? "card" : "flat"\} tl/.test(ti) && ti.indexOf('T("dl", "", dial(q') > ti.indexOf('"hum"') && ti.indexOf('T("dl", "", dial(q') < ti.indexOf('const d0 = m.days[0], d1'));
+      check('weather: places are listed until something is typed, and picking one closes the sheet', /R \? "" : this\._places\(\)\.map\(row\)/.test(ysrc) && /this\._at = el\.dataset\.at;[^\n]*this\._find = false; this\._found = null/.test(ysrc));
+      check('weather: the dock steps aside for a sheet on a phone, and comes back', /style\.display = sheet && !desk && !tab \? "none" : ""/.test(ysrc));
+      check('weather: the radar scale says what its colours mean', /class="lgt"><span>Light<\/span><span>Moderate<\/span><span>Heavy<\/span>/.test(zsrc) && /\.lgt/.test(csrc));
+      const cond = new Function(psrc.match(/const NX_COND = \{[^}]*\};/)[0] + 'return NX_COND;')(), icons = new Function(rd('05-shared.js').match(/const PC_WX_ICON = \{[\s\S]*?\};/)[0] + 'return PC_WX_ICON;')();
+      check('next: every kind of weather has an icon in the week', ['clear', 'partly', 'cloud', 'fog', 'drizzle', 'rain', 'snow', 'flurries', 'storm'].every((k) => icons[cond[k]]));
+      const np = Object.create(globalThis.customElements.get('purdy-next-card').prototype);
+      np._wxFc = [{ ts: 1, lo: 26, hi: 46 }]; np._nxWx = () => ({ days: [{ t: T0, lo: 32, hi: 45, pop: 10, kind: 'cloud' }] });
+      check('next: the week reads the Weather app, and the old forecast only without it', () => { const a = np._nxDays(7)[0]; np._nxWx = () => null; const b = np._nxDays(7)[0]; return a.hi === 45 && a.lo === 32 && a.today && a.condition === 'cloudy' && b.hi === 46; });
+      check('next: the live dot never covers the high or the low', () => { const q = Object.create(Object.getPrototypeOf(np)); q._config = {}; q._weatherSection = () => ({}); q._skTodayRange = () => null; q._nxDays = () => [{ ts: 1, today: true, lo: 20, hi: 50 }, { ts: 2, lo: 20, hi: 50 }]; q._wxDow = () => 'Sat'; const px = (live, tag) => { q._wxLive = () => live; return [...q._skHeroWeek().matchAll(new RegExp('<' + tag + ' style="bottom:(-?[0-9]+)px', 'g'))].map((x) => +x[1]); }; const H = px(50, 'b'), L = px(20, 'em'), mid = px(35, 'b'); return H[0] === H[1] + 9 && L[0] === L[1] - 9 && mid[0] === mid[1]; });
+      check('next: both week lists use it', (psrc.match(/this\._nxDays\(/g) || []).length === 2);
+    }
     check('weather: a day more than six days off is named by its date', W.wxWhen(T0 + 5 * 3600, T0, 0) === '5a' && /^[A-Z][a-z]{2} 8p$/.test(W.wxWhen(T0 + 6 * 86400 + 20 * 3600, T0, 0)) && /^[A-Z][a-z]{2} \d+$/.test(W.wxWhen(T0 + 7 * 86400 + 20 * 3600, T0, 0)));
     check('next: no method is written twice in one class, where the later one silently wins', (() => {
       const names = (rd('88p-sky-next.js').match(/^  _\w+(?=\([^)]*\) \{$)/gm) || []), two = names.filter((n, i) => names.indexOf(n) !== i);

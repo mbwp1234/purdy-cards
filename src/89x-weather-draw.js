@@ -45,6 +45,18 @@ const wxPath = (p) => p.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(2)} ${q[1]
 
 /* One measure over a stretch of time. Returns the box, and the hours behind it
    go in the caller's store so a finger can read them back. */
+/* The chance of rain, a bar a day, with the number on the likeliest. A day
+   with no reading is a dash, never an empty bar. No `.pl`: there are no hours
+   here for a finger to read. */
+function wxOdds(m, o) {
+  const D = m.days.slice(0, 10), known = D.filter((d) => d.pop != null);
+  if (!known.length) return "";
+  const top = known.reduce((a, d) => (d.pop > a.pop ? d : a)), mx = Math.max(60, top.pop);
+  const say = D.map((d, i) => `${i ? wxDow(d.t, m.off) : "Today"} ${d.pop == null ? "no reading" : `${Math.round(d.pop)}%`}`).join(", ");
+  return `<div class="pld" role="img" aria-label="Chance of rain: ${say}" style="--ph:${o.h || 150}px;--n:${D.length}"><div class="pdb">${D.map((d) => (d.pop == null ? "<span>–</span>"
+    : `<span>${d === top ? `<b>${Math.round(d.pop)}%</b>` : ""}<i class="${d.pop < 5 ? "z" : ""}" style="height:${Math.max(2, (d.pop / mx) * 84).toFixed(1)}%"></i></span>`)).join("")}</div><div class="pda">${D.map((d) => `<span>${wxDow(d.t, m.off).slice(0, 1)}</span>`).join("")}</div></div>`;
+}
+
 const WX_KEYS = [["temp", "Temp"], ["rain", "Rain"], ["wind", "Wind"], ["hum", "Humidity"], ["uv", "UV"]];
 function wxPlot(m, t0, t1, key, o) {
   const H = m.H.filter((x) => x.t >= t0 && x.t <= t1);
@@ -92,6 +104,9 @@ function wxPlot(m, t0, t1, key, o) {
     });
     const top = H.reduce((a, x) => ((x.R || 0) > (a.R || 0) ? x : a), H[0]);
     if (any && top.R >= 0.01) tags += tag(X(top.t), HH - Y(top.R) - 4, `${wxIn(top.R)}<small>/h</small>`, "up");
+    /* A dry stretch has nothing to draw by the hour; the days ahead do. */
+    const odds = !any && known && o && o.dry ? wxOdds(m, o) : "";
+    if (odds) return odds;
     if (!any) tags += `<span class="none">${known ? "Dry" : "No reading"}</span>`;
   } else if (key === "wind") {
     const mx = Math.max(20, ...H.map((x) => Math.max(x.gust || 0, x.wind || 0))) * 1.12, Y = (v) => 270 - (v / mx) * 240, hs = H.filter((x) => x.wind != null);

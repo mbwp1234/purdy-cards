@@ -21,6 +21,8 @@ const NX_WORDS = [
 ];
 const NX_LIST_COL = ["#e0567a", "#7f9cff", "#f09a4a", "#7cc79a", "#c9a2f2", "#6fc3d6"];
 
+/* wxModel's kinds, as the conditions the week rows look their icons up by. */
+const NX_COND = { clear: "sunny", partly: "partlycloudy", cloud: "cloudy", fog: "fog", drizzle: "rainy", rain: "rainy", snow: "snowy", flurries: "snowy", storm: "lightning-rainy" };
 const NX_HOUSE = typeof window !== "undefined" && window.PurdyHouse && window.PurdyHouse.tile ? window.PurdyHouse : null;
 
 /* [day, night] */
@@ -304,6 +306,13 @@ class PurdyNextCard extends PurdySkyCard {
     const S = X._load({ key: "home", lat, lon }), now = Date.now();
     return S && S.m ? wxAnchor(S.m, pcNum(this._hass, this._config.weather_temp), now) : null;
   }
+  /* The week, from the same forecast, in the shape the rails already read. The
+     old provider stands in only until the app's own answer arrives. */
+  _nxDays(n) {
+    const m = this._nxWx();
+    if (!m) return (this._wxFc || []).slice(0, n).map((d) => ({ ...d }));
+    return m.days.slice(0, n).map((d, i) => ({ ts: d.t * 1000, lo: d.lo, hi: d.hi, pop: d.pop, condition: NX_COND[d.kind], today: i === 0 }));
+  }
   _skTodayRange() {
     const r = super._skTodayRange(), m = this._nxWx(), d = m && m.days[0];
     return d ? { ...r, lo: d.lo, hi: d.hi } : r;
@@ -359,7 +368,7 @@ class PurdyNextCard extends PurdySkyCard {
   /* The desk's week stands up in the sky: one bar a day on one scale. */
   _skHeroWeek() {
     const sec = this._weatherSection();
-    const rows = sec ? (this._wxFc || []).slice(0, 7).map((d) => ({ ...d })) : [];
+    const rows = sec ? this._nxDays(7) : [];
     if (!rows.length) return "";
     const own = this._skTodayRange(), live = this._wxLive(sec);
     rows.forEach((d) => { if (d.today && own) { if (own.lo != null) d.lo = own.lo; if (own.hi != null) d.hi = own.hi; } });
@@ -370,9 +379,11 @@ class PurdyNextCard extends PurdySkyCard {
     return `<button class="nx-week" type="button" ${this._nxWxDoor("days")} aria-label="The week ahead">${rows.map((d) => {
       const has = d.lo != null && d.hi != null, pop = d.pop == null ? null : Math.round(d.pop);
       const b = has ? y(d.lo) : 0, t = has ? Math.max(b + 8, y(d.hi)) : 0;
+      /* The live dot is wider than the end of the bar: near the high or the low, that number moves off it. */
+      const at = has && d.today && live != null ? skClamp((live - d.lo) / Math.max(1, d.hi - d.lo)) : null, off = (gap) => (at == null ? 0 : Math.max(0, 9 - gap * (t - b)));
       return `<span class="nx-wd${d.today ? " today" : ""}"><span class="nx-wb">${has
-        ? `<b style="bottom:${(t + 20).toFixed(0)}px">${Math.round(d.hi)}°</b><i style="bottom:${(b + 20).toFixed(0)}px;height:${(t - b).toFixed(0)}px">${
-          d.today && live != null ? `<u style="bottom:${(skClamp((live - d.lo) / Math.max(1, d.hi - d.lo)) * 100).toFixed(0)}%"></u>` : ""}</i><em style="bottom:${b.toFixed(0)}px">${Math.round(d.lo)}°</em>` : `<em style="bottom:20px">—</em>`
+        ? `<b style="bottom:${(t + 20 + off(1 - at)).toFixed(0)}px">${Math.round(d.hi)}°</b><i style="bottom:${(b + 20).toFixed(0)}px;height:${(t - b).toFixed(0)}px">${
+          at != null ? `<u style="bottom:${(at * 100).toFixed(0)}%"></u>` : ""}</i><em style="bottom:${(b - off(at)).toFixed(0)}px">${Math.round(d.lo)}°</em>` : `<em style="bottom:20px">—</em>`
       }</span><strong>${psEsc(d.today ? "Today" : this._wxDow(d.ts, false))}</strong><small>${pop != null && pop >= 20 ? `${pop}%` : ""}</small></span>`;
     }).join("")}</button>`;
   }
@@ -559,7 +570,7 @@ class PurdyNextCard extends PurdySkyCard {
   /* ---- the Ledger: a week on one temperature scale ---- */
   _skWeekRail(rowsIn) {
     const sec = this._weatherSection();
-    const rows = rowsIn || (this._wxFc || []).slice(0, (sec && sec.days) || 7);
+    const rows = rowsIn || this._nxDays((sec && sec.days) || 7);
     if (!rows.length) return `<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : "Reading the forecast…"}</div>`;
     const vals = rows.flatMap((d) => [d.lo, d.hi]).filter((v) => v != null);
     if (!vals.length) return `<div class="sk-empty">The forecast carried no temperatures</div>`;
