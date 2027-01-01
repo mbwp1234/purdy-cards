@@ -13238,7 +13238,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const ysrc = rd('89y-weather-card.js'), psrc = rd('88p-sky-next.js');
       check('weather: a gauge that did not answer is a dash and is asked again sooner', /else if \(ga\) T\("rain", "rain", bars, "—"/.test(ysrc) && /S\.err \? 3e5 : 36e5/.test(ysrc) && /if \(!r\.ok\) throw/.test(ysrc) && !/mesonet\.agron/.test(ysrc));
       check('weather: on a phone the week comes before the tiles', ysrc.includes('`${this._rows(F, 7)}${this._tiles(F)}`'));
-      check('next: Home reads the Weather app forecast, and leans it the same way', /_load: W\._load, _fetch: W\._fetch/.test(psrc) && /wxAnchor\(S\.m, pcNum\(this\._hass, this\._config\.weather_temp\)/.test(psrc) && /const nx = m \? this\._nxNextRain\(m\)/.test(psrc));
+      check('next: Home reads the Weather app forecast, and leans it the same way', /_load: W\._load, _fetch: W\._fetch/.test(rd('88-sky-core.js')) && /wxAnchor\(S\.m, pcNum\(this\._hass, this\._config\.weather_temp\)/.test(rd('88-sky-core.js')) && /const nx = m \? this\._nxNextRain\(m\)/.test(psrc));
     }
     { /* v1.153.0 */
       const ysrc = rd('89y-weather-card.js'), psrc = rd('88p-sky-next.js'), zsrc = rd('89z-weather-radar.js'), csrc = rd('89yb-weather-styles.js');
@@ -13269,7 +13269,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       }
       check('weather: the dock steps aside for a sheet on a phone, and comes back', /style\.display = sheet && !desk && !tab \? "none" : ""/.test(ysrc));
       check('weather: the radar scale says what its colours mean', /class="lgt"><span>Light<\/span><span>Moderate<\/span><span>Heavy<\/span>/.test(zsrc) && /\.lgt/.test(csrc));
-      const cond = new Function(psrc.match(/const NX_COND = \{[^}]*\};/)[0] + 'return NX_COND;')(), icons = new Function(rd('05-shared.js').match(/const PC_WX_ICON = \{[\s\S]*?\};/)[0] + 'return PC_WX_ICON;')();
+      const cond = new Function(rd('88-sky-core.js').match(/const NX_COND = \{[^}]*\};/)[0] + 'return NX_COND;')(), icons = new Function(rd('05-shared.js').match(/const PC_WX_ICON = \{[\s\S]*?\};/)[0] + 'return PC_WX_ICON;')();
       check('next: every kind of weather has an icon in the week', ['clear', 'partly', 'cloud', 'fog', 'drizzle', 'rain', 'snow', 'flurries', 'storm'].every((k) => icons[cond[k]]));
       const np = Object.create(globalThis.customElements.get('purdy-next-card').prototype);
       np._wxFc = [{ ts: 1, lo: 26, hi: 46 }]; np._nxWx = () => ({ days: [{ t: T0, lo: 32, hi: 45, pop: 10, kind: 'cloud' }] });
@@ -13457,6 +13457,18 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   check('the live reading rides today only', (wx.match(/<i style="left:/g) || []).length === 1);
   q._wxFc = [];
   check('no forecast says so, not an empty card', /Reading the forecast/.test(q._pdWeek()));
+  {
+    const w = Object.create(Object.getPrototypeOf(q));
+    w._hass = q._hass; w._config = q._config || {}; w._weatherSection = () => ({ days: 7 }); w._wxLive = () => 40; w._wxDow = (ts, td) => td ? 'Today' : 'D' + ts; w._nowMs = () => Date.now(); w._wxTodayRange = () => ({ lo: 1, hi: 2 });
+    w._wxFc = [{ ts: 1, today: true, lo: 11, hi: 22, condition: 'sunny', pop: 90 }];
+    w._nxWx = () => ({ days: [{ t: 1, lo: 31, hi: 52, pop: 10, kind: 'cloud' }, { t: 2, lo: null, hi: 47, pop: 70, kind: 'rain' }] });
+    const wk = w._pdWeek(), rg = w._skTodayRange(), rail = w._skWeekRail(), chip = w._skWetChip();
+    check('the iPad week reads the Weather app, not the old forecast', /52°/.test(wk) && /47°/.test(wk) && !/22°/.test(wk) && !/90%/.test(wk));
+    check('and a low the app has not got is a dash', /—/.test(wk));
+    check('the iPad header, rain chip and weather sheet agree with the week card', rg.lo === 31 && rg.hi === 52 && /70%/.test(chip) && !/90%/.test(chip) && />52</.test(rail) && !/>22</.test(rail));
+    w._nxWx = () => null;
+    check('until the app answers, the old forecast stands in', /22°/.test(w._pdWeek()) && /90%/.test(w._skWetChip()));
+  }
   check('Media drops the search and levels: only the player card is kept', /split\("<!--sk-player-end-->"\)\[0\]/.test(src) && /<\/div><!--sk-player-end-->/.test(fs.readFileSync(new URL('../src/88c-sky-pages.js', import.meta.url), 'utf8')));
   check('House carries no server page', !/_skNasCard/.test(src));
   check('idle tabs come home off the existing tick; the ONLY timer is the app watcher, which the card cannot tick from', /PAD_IDLE_MS/.test(src) && (src.match(/setInterval|setTimeout/g) || []).length === 1 && /W\.timer = setInterval/.test(src));

@@ -390,7 +390,7 @@ Object.assign(PurdySkyCard.prototype, {
      Past tab hands it the measured record. */
   _skWeekRail(rowsIn) {
     const sec = this._weatherSection();
-    const rows = rowsIn || (this._wxFc || []).slice(0, (sec && sec.days) || 7);
+    const rows = rowsIn || this._nxDays((sec && sec.days) || 7);
     if (!rows.length) return `<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : "Reading the forecast…"}</div>`;
     /* Calendar dots ride under each day label, on 10px the rail grows by. */
     const cal = !rowsIn && this._skCalCfg && this._skCalCfg() && this._skCalEv;

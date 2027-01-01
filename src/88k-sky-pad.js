@@ -435,7 +435,7 @@ class PurdyPadCard extends PurdySkyCard {
   _pdWeek() {
     const sec = this._weatherSection();
     if (!sec) return "";
-    const rows = (this._wxFc || []).slice(0, Math.min(7, sec.days || 7));
+    const rows = this._nxDays(Math.min(7, sec.days || 7));
     const hd = `<div class="sk-hd"><span class="sk-ico" style="--c:var(--ps-cool)"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon></span><span class="sk-hn">This week</span><ha-icon class="pd-chev" icon="mdi:chevron-right"></ha-icon></div>`;
     const wrap = (body) => `<div class="sk-card sk-pad pd-card pd-wx" id="sk-c-week" data-skc="week" data-sheet="wx" role="button" tabindex="0">${hd}${body}</div>`;
     if (!rows.length) return wrap(`<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : "Reading the forecast…"}</div>`);

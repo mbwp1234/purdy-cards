@@ -104,7 +104,7 @@ Object.assign(PurdySkyCard.prototype, {
     const live = this._wxLive(sec);
     const fcSt = sec.forecast && h.states[sec.forecast];
     const cond = fcSt ? fcSt.state : null;
-    const fc = this._wxFc || [];
+    const fc = this._nxDays(7);
     const wet = fc.find((d) => (d.pop != null && d.pop >= 40) || /rain|pour|lightning|snow|hail|sleet/.test(String(d.condition || "")));
     const chip = wet ? `<span class="ps-chip sk-wxwet"><ha-icon icon="mdi:umbrella"></ha-icon>${psEsc(this._wxDow(wet.ts, wet.today))}${
       wet.pop != null ? ` ${Math.round(wet.pop)}%` : ""}</span>` : "";
