@@ -47,12 +47,9 @@ const WX_CSS = `
   .sk { animation: tw 1.8s infinite; }
   .gone { display: flex; justify-content: space-between; align-items: center; font-size: var(--pc-fs-xl); } .gone button { color: var(--on); font-weight: 700; padding: 10px; }
 
-  .plc { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; flex: none; }
-  .plc::-webkit-scrollbar { display: none; }
-  .plc button { height: 38px; padding: 0 15px; border-radius: var(--pc-r-pill); font-size: var(--pc-fs-lg); font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 5px; color: var(--tx); position: relative; }
-  .plc button::after { content: ""; position: absolute; inset: -4px 0; }
-  .plc button[aria-selected=true] { background: var(--card); border: 1px solid var(--edge); box-shadow: var(--sh); font-weight: 700; }
-  .plc .ic { width: 16px; height: 16px; } .plc .add { padding: 0 11px; margin-left: auto; } .plc .add .ic { width: 20px; height: 20px; }
+  .one { display: flex; min-height: 42px; flex: none; padding-left: 6px; position: relative; z-index: 3; }
+  .nm { display: flex; align-items: center; gap: 5px; min-height: 42px; min-width: 0; font-size: var(--pc-fs-2xl); font-weight: 700; line-height: 1.15; color: var(--tx); text-align: left; position: relative; }
+  .nm::after { content: ""; position: absolute; inset: -4px -12px; } .nm .ic { color: var(--dim); stroke-width: 2.600; }
 
   .hero { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 6px 4px; }
   .big { font-size: var(--wx-hero); line-height: .9; font-weight: 700; letter-spacing: -.055em; display: block; margin-left: -4px; }
@@ -133,14 +130,16 @@ const WX_CSS = `
   .shh { display: flex; justify-content: space-between; align-items: center; font-size: var(--pc-fs-2xl); margin-bottom: 12px; } .shh button, .pr button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
   .sheet input { width: 100%; height: 50px; border-radius: 15px; border: 1px solid var(--edge); background: var(--fill); color: inherit; padding: 0 16px; font: 600 16px inherit; font-family: inherit; }
   .pr { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; font-size: var(--pc-fs-lg); border-bottom: 1px solid var(--edge); } .pr span { color: var(--dim); font-weight: 600; } .pr > :last-child:not(span):not(b) { margin-left: auto; } .pr > .ic { margin-right: 12px; } .pr .at { flex: 1; width: auto; height: 54px; min-width: 0; display: flex; align-items: center; gap: 6px; border-radius: 0; text-align: left; font-weight: 700; }
+  .plr { border-bottom: 0; width: auto; margin: 0 -6px; min-height: 58px; border-radius: var(--pc-r-lg); font-size: var(--pc-fs-xl); } .plr[aria-current] { background: var(--fill); } .sheet input + .plr { margin-top: 10px; }
+  .plr .at { gap: 12px; min-height: 58px; height: auto; padding: 0 12px; } .plr .wg { width: 30px; height: 30px; } .plr b { flex: 1; min-width: 0; font-weight: 600; } .plr[aria-current] b { font-weight: 700; } .plr em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
   .txt { white-space: pre-wrap; font-size: var(--pc-fs-lg); line-height: 1.5; }
 
-  .p-radar { height: 100vh; height: 100dvh; } .p-radar .plc { position: relative; z-index: 3; }
+  .p-radar { height: 100vh; height: 100dvh; } .p-radar .one { padding-left: 0; }
   .map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: #d5dde3; } .dark .map { background: #0e1116; } .map.drag { cursor: grabbing; }
   .map .ti { filter: saturate(.3) contrast(.7) brightness(1.18); } .dark .map .ti { filter: invert(1) grayscale(1) contrast(.62) brightness(.72); }
   .map .ti, .map .ra { position: absolute; max-width: none; pointer-events: none; user-select: none; } .map .ra { opacity: 0; transition: none; } .map .ra.on { opacity: .82; }
   .map .pinp { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--on); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); z-index: 2; pointer-events: none; }
-  .p-radar .plc button { background: var(--solid); box-shadow: 0 2px 10px rgba(10,25,45,.2); } .p-radar .plc button[aria-selected=true] { background: var(--on); color: var(--solid); } .p-radar .plc { justify-content: flex-start; } .p-radar .plc .add { margin-left: 0; }
+  .p-radar .nm { background: var(--solid); padding: 0 12px 0 16px; border-radius: var(--pc-r-pill); box-shadow: 0 2px 10px rgba(10,25,45,.2); font-size: var(--pc-fs-lg); }
   .zm { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 70px); display: grid; border-radius: 16px; background: var(--solid); box-shadow: 0 2px 12px rgba(10,25,45,.22); z-index: 3; } .zm button { width: 46px; height: 46px; display: grid; place-items: center; }
   .rb2 { position: absolute; left: calc(var(--house-l, 0px) + 16px); right: 16px; bottom: calc(var(--house-b, 96px) + 26px); z-index: 3; background: var(--solid); border-radius: 22px; box-shadow: 0 4px 20px rgba(10,25,45,.24); padding: 10px 16px 12px 10px; display: grid; grid-template-columns: 50px 1fr auto; align-items: center; gap: 10px; }
   .desk .rb2, .tab .rb2 { left: 50%; right: auto; width: 560px; margin-left: calc(var(--house-l, 0px) / 2); transform: translateX(-50%); }
@@ -151,7 +150,7 @@ const WX_CSS = `
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
   .tab .hero { grid-template-columns: 1fr auto; }
   .desk { padding-top: 16px; padding-right: 24px; padding-bottom: 24px; padding-left: calc(var(--house-l, 0px) + 24px); gap: 16px; }
-  .desk .plc { margin: 0; padding: 2px 0; }
+  .desk .one { padding-left: 0; }
   .g3 { display: grid; grid-template-columns: minmax(270px, 23fr) minmax(0, 46fr) minmax(320px, 31fr); gap: 16px; flex: 1; min-height: 0; }
   .g3 > div, .gl > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .g3 .hero { grid-template-columns: 1fr; flex: 1; align-content: space-between; } .g3 .hg { width: min(100%, 230px); height: auto; justify-self: center; } .g3 .hp { flex-direction: column; align-items: stretch; } .g3 { --wx-hero: 132px; } .desk .pill { height: 56px; }
