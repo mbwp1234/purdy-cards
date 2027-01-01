@@ -242,7 +242,8 @@ class PurdyWeatherCard extends HTMLElement {
     if (this._nav && this._navDark !== dark) { this._navDark = dark; this._nav.update({ dark }); }
     const page = this._tab === "radar" ? this._pRadar(F) : !m ? this._pWait(F) : this._tab === "days" ? this._pDays(F) : this._tab === "lake" ? this._pLake(F) : this._pNow(F);
     const cls = `w ${dark ? "dark" : "light"} ${desk ? "desk" : tab ? "tab" : "phone"} p-${this._tab} k-${kind || "cloud"} ${day ? "is-day" : "is-night"}`;
-    const html = `<div class="${cls}"><div class="sky" aria-hidden="true">${this._scene(kind, day)}</div>${this._head(F)}${page}${this._sheet(F)}</div>`;
+    const sheet = this._sheet(F);
+    const html = `<div class="${cls}"><div class="sky" aria-hidden="true">${this._scene(kind, day)}</div>${this._head(F)}${page}${sheet}</div>`;
     if (html === this._last) return;
     /* A fresh reading must not rebuild the map under a thumb. Anything a person
        just asked for (the place picker, a warning, another place) has to. */
@@ -260,6 +261,9 @@ class PurdyWeatherCard extends HTMLElement {
     if (keep) { const q = this.shadowRoot.getElementById("wx-q"); if (q) { q.value = keep.v; q.focus(); q.setSelectionRange(keep.s, keep.s); } }
     this._bind(F);
     this._navUp();
+    /* The dock hangs off the page, outside this card, so no z-index here can
+       put a sheet over it. On a phone it steps aside while a sheet is up. */
+    if (this._nav && this._nav.el) this._nav.el.style.display = sheet && !desk && !tab ? "none" : "";
     if (this._tab === "radar") this._radar(F);
   }
 
@@ -348,7 +352,7 @@ class PurdyWeatherCard extends HTMLElement {
 
   _tiles(F) {
     const m = F.m, x = m.now.h || {}, t = this._temp(F), off = m.off, out = [];
-    const T = (cls, k, g, n, u, l) => out.push(`<${k ? `button type="button" data-k="${k}"` : "div"} class="card tl ${cls}">${g}<span class="tn"><b>${n}</b>${u ? `<small>${u}</small>` : ""}</span><span class="tk">${l}</span></${k ? "button" : "div"}>`);
+    const T = (cls, k, g, n, u, l) => out.push(`<${k ? `button type="button" data-k="${k}"` : "div"} class="${k ? "card" : "flat"} tl ${cls}">${g}<span class="tn"><b>${n}</b>${u ? `<small>${u}</small>` : ""}</span><span class="tk">${l}</span></${k ? "button" : "div"}>`);
     /* Rain: a week that fell, a week that may. */
     const gd = F.p.key === "home" ? this._gauge() : null, today = wxLocal(F.now / 1000, off).toISOString().slice(0, 10);
     const ga = F.p.key === "home" && this._gg ? this._gg : null;
@@ -364,12 +368,13 @@ class PurdyWeatherCard extends HTMLElement {
     T("wind", "wind", `<svg class="dg cmp" viewBox="0 0 100 100"><g class="tck">${tk}</g><text x="50" y="27">N</text>${x.dir == null ? "" : `<g transform="rotate(${Math.round(x.dir + 180)} 50 50)"><path class="ndl" d="M50 20l11 26-11-6-11 6z"/><path class="tl2" d="M50 44v34"/></g>`}</svg>`, x.wind == null ? "—" : Math.round(x.wind), "mph", x.gust ? `Gusts ${Math.round(x.gust)}` : "Wind");
     const dial = (v, max, col) => { const C = 2 * Math.PI * 38, a = C * 0.75; return `<svg class="dg" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="52" r="38" stroke-dasharray="${a} ${C}"/><circle cx="50" cy="52" r="38" stroke="${col}" class="vl" stroke-dasharray="${v == null ? 0 : Math.max(0.01, Math.min(1, v / max)) * a} ${C}"/></svg>`; };
     const q = F.S.raw.aqi, qb = q == null ? null : wxBand(WX_AQI, q);
-    T("dl", "", dial(q, 200, qb ? qb[2] : "transparent"), q == null ? "—" : Math.round(q), "", qb ? `Air · ${qb[1]}` : "Air");
     const dn = m.days[0] && m.days[0].uv, un = x.day ? x.uv : null, uv = un != null && un >= 0.5 ? un : null, ub = uv == null ? null : wxBand(WX_UV, uv), nx = m.days[1];
     const late = m.days[0] && m.days[0].set && F.now / 1000 > m.days[0].set - 3600, uu = uv != null ? uv : late && nx ? nx.uv : dn, uw = wxBand(WX_UV, uu == null ? 0 : uu);
     T("dl", "uv", dial(uu, 11, uu == null ? "transparent" : uw[2]), uu == null ? "—" : Math.round(uu), "", uu == null ? "UV" : ub ? `UV · ${ub[1]}` : late ? "UV tomorrow" : "UV peak today");
     const hu = t.hum != null ? t.hum : x.hum;
     T("dl hu", "hum", `<svg class="dg" viewBox="0 0 100 100"><defs><clipPath id="hc"><path d="M50 8C66 32 78 46 78 62a28 28 0 0 1-56 0c0-16 12-30 28-54z"/></clipPath></defs><path class="tr2" d="M50 8C66 32 78 46 78 62a28 28 0 0 1-56 0c0-16 12-30 28-54z"/>${hu == null ? "" : `<rect clip-path="url(#hc)" class="hw" x="20" width="60" y="${90 - hu * 0.82}" height="90"/>`}</svg>`, hu == null ? "—" : `${Math.round(hu)}%`, "", x.dew == null ? "Humidity" : `Dew point ${Math.round(x.dew)}°`);
+    /* Last, and flat: these two open nothing, so they are not drawn as cards. */
+    T("dl", "", dial(q, 200, qb ? qb[2] : "transparent"), q == null ? "—" : Math.round(q), "", qb ? `Air · ${qb[1]}` : "Air");
     const d0 = m.days[0], d1 = m.days[1];
     if (d0 && d0.rise && d0.set) {
       const s = F.now / 1000, f = Math.min(1, Math.max(0, (s - d0.rise) / (d0.set - d0.rise))), up = s > d0.rise && s < d0.set, a = Math.PI * (1 - f), ph = skMoonPhase(F.now);
@@ -392,7 +397,7 @@ class PurdyWeatherCard extends HTMLElement {
   }
 
   _pNow(F) {
-    const t0 = Math.floor(F.now / 36e5) * 3600, hrs = this._hours(F, t0, t0 + (F.desk ? 60 : 36) * 3600, { every: F.tab ? 6 : 6, h: F.desk ? 230 : 150 });
+    const t0 = Math.floor(F.now / 36e5) * 3600, hrs = this._hours(F, t0, t0 + (F.desk ? 60 : 36) * 3600, { every: F.tab ? 6 : 6, h: F.desk ? 230 : 150, dry: true });
     if (F.desk) return `<div class="g3"><div class="c1">${this._hero(F)}${this._alerts(F)}${this._snow(F)}</div><div class="c2">${hrs}${this._tiles(F)}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
     return `${this._hero(F)}${this._alerts(F)}${this._snow(F)}${hrs}${F.tab ? `<div class="g2">${this._tiles(F)}${this._rows(F, 7)}</div>` : `${this._rows(F, 7)}${this._tiles(F)}`}`;
   }
@@ -420,7 +425,7 @@ class PurdyWeatherCard extends HTMLElement {
     this._skLkH = F.desk ? Math.max(230, Math.min(440, (window.innerHeight || 900) - 560)) : F.tab ? 210 : 0;
     const chart = `<div class="card lkc">${seg}<div class="lkp">${this._skLakeChart(rk, c)}</div></div>`;
     const wx = `<div class="card lkw"><b class="t">${x.T == null ? "—" : Math.round(x.T)}°</b>${wxGlyph(F.m.now.kind, !F.m.now.day, "g56")}<div class="lwr"><b>${x.wind == null ? "—" : `${Math.round(x.wind)} mph ${wxPt(x.dir)}`}</b><span>${r.t}${r.n ? ` · ${r.n}` : ""}</span></div></div>`;
-    const hrs = this._hours(F, Math.floor(F.now / 36e5) * 3600, Math.floor(F.now / 36e5) * 3600 + (F.desk ? 60 : 36) * 3600, { every: 6, h: F.desk ? 170 : 140 });
+    const hrs = this._hours(F, Math.floor(F.now / 36e5) * 3600, Math.floor(F.now / 36e5) * 3600 + (F.desk ? 60 : 36) * 3600, { every: 6, h: F.desk ? 170 : 140, dry: true });
     const hd = `<div class="lkh"><b>${psEsc(c.name || "Lake")}</b></div>`;
     if (F.desk) return `${hd}${this._alerts(F)}<div class="gl"><div class="c1">${lev}${wx}<div class="also">${also}</div></div><div class="c2">${chart}${hrs}</div><div class="c3">${this._rows(F, 10)}</div></div>`;
     /* The hours and the week are on Now, one tab over. */
@@ -435,10 +440,11 @@ class PurdyWeatherCard extends HTMLElement {
     }
     if (!this._find) return "";
     const R = this._found;
+    const row = (p) => { const i = p.saved ? this._saved.findIndex((s) => `s${s.lat},${s.lon}` === p.key) : -1; return `<div class="pr"><button type="button" class="at" data-at="${psEsc(p.key)}">${p.here ? wxIco("pin") : ""}${psEsc(p.name)}</button>${i < 0 ? "" : `<button type="button" data-drop="${i}" aria-label="Remove ${psEsc(p.name)}">${wxIco("x")}</button>`}</div>`; };
     return `<div class="scrim" data-do="shut"></div><div class="sheet"><div class="shh"><b>Places</b><button type="button" data-do="shut" aria-label="Close">${wxIco("x")}</button></div>
       <input id="wx-q" type="search" placeholder="Town or city" autocomplete="off" enterkeyhint="search">
       ${R === "bad" ? '<div class="pr"><span>Search did not answer</span></div>' : R && !R.length ? '<div class="pr"><span>Nothing found</span></div>' : (R || []).map((r, i) => `<button type="button" class="pr" data-add="${i}"><b>${psEsc(r.name)}</b><span>${psEsc([r.admin1, r.country_code].filter(Boolean).join(", "))}</span>${wxIco("plus")}</button>`).join("")}
-      ${this._saved.map((p, i) => `<div class="pr"><b>${psEsc(p.name)}</b><button type="button" data-drop="${i}" aria-label="Remove ${psEsc(p.name)}">${wxIco("x")}</button></div>`).join("")}</div>`;
+      ${R ? "" : this._places().map(row).join("")}</div>`;
   }
 
   _keep() {
@@ -458,7 +464,7 @@ class PurdyWeatherCard extends HTMLElement {
   /* ---- fingers --------------------------------------------------------- */
   _bind(F) {
     const R = this.shadowRoot, each = (s, f) => R.querySelectorAll(s).forEach(f), on = (s, f) => each(s, (el) => el.addEventListener("click", (e) => { e.stopPropagation(); f(el, e); }));
-    on("[data-at]", (el) => { this._at = el.dataset.at; this._day = null; this._warnUp = false; this._rd = null; this._last = null; this._render(); });
+    on("[data-at]", (el) => { this._at = el.dataset.at; this._day = null; this._warnUp = false; this._find = false; this._found = null; this._rd = null; this._last = null; this._render(); });
     on("button[data-k]", (el) => {
       this._k = el.dataset.k;
       /* The rain it names can be past the end of the chart: open that day. */

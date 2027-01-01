@@ -18,7 +18,7 @@ Object.assign(PurdyWeatherCard.prototype, {
   _pRadar() {
     return `<div class="map" aria-label="Radar map"></div>
       <div class="zm"><button type="button" data-z="1" aria-label="Zoom in">${wxIco("plus")}</button><button type="button" data-z="-1" aria-label="Zoom out">${wxIco("minus")}</button><button type="button" data-z="0" aria-label="Back to the place">${wxIco("pin")}</button></div>
-      <div class="rb2"><button type="button" class="go" aria-label="Play">${wxIco("play")}</button><input type="range" min="0" max="${WX_FRAMES - 1}" value="${WX_FRAMES - 1}" aria-label="Time"><b></b><i class="lg"></i></div>
+      <div class="rb2"><button type="button" class="go" aria-label="Play">${wxIco("play")}</button><input type="range" min="0" max="${WX_FRAMES - 1}" value="${WX_FRAMES - 1}" aria-label="Time"><b></b><i class="lg"></i><span class="lgt"><span>Light</span><span>Moderate</span><span>Heavy</span></span></div>
       <span class="att">USGS · NWS</span>`;
   },
 
