@@ -22,8 +22,7 @@
  *   bed     19:30   (dark) Baby · Climate · room lights
  *   night   22:00   black, a dim clock; a tap shows the bed face for a minute
  *   nanny           black; a tap shows Climate · the week · room lights for
- *                   two minutes. NO Baby anywhere on it.
- *
+ *                   two minutes. Nothing from the nursery section on it.
  *
  * A full-black screen on the 12.9" mini-LED panel switches its dimming zones
  * off, so "black" reads as off. iPadOS lets no app turn the panel off.

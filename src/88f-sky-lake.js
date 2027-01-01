@@ -9,7 +9,7 @@
  * thing a dock owner does arithmetic with. The elevation is on the sheet.
  *
  * THE SOURCE is a scrape config entry against the dam operator's own feed
- * (example.invalid/lake-level — the JSON behind its public lake-level page),
+ * (the JSON behind its public lake-level page),
  * not the card: the feed sends no CORS headers, so a browser cannot read it,
  * and the history has to live in the recorder anyway. The sensors carry
  * `state_class: measurement`, so long-term statistics accrue from the day
@@ -179,7 +179,7 @@ Object.assign(PurdySkyCard.prototype, {
     const floats = c.floats == null ? null : Number(c.floats);
     const high = v != null && floats != null && v >= floats;
     /* The tile names it in one short word: beside the post there is room
-       for "Lake · rising" and not for "Cedar Mountain", which wrapped
+       for "Lake · rising" and not for a two-word lake name, which wrapped
        mid-word. The sheet carries the full name. */
     const name = c.short || "Lake";
     const word = dir === "up" ? "rising" : dir === "down" ? "falling" : dir === "flat" ? "steady" : "";

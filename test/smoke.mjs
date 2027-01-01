@@ -10973,6 +10973,12 @@ check('desk2 rejects a stage slot drawing the wrong type BY NAME', (() => {
   const c = d2Base(); c.stage.side = ['baby'];
   try { new D2().setConfig(c); return false; } catch (e) { return /cannot draw a 'nursery'/.test(e.message); }
 })());
+check('desk2: a slot by another name that points at the nursery section is the baby slot', (() => {
+  const c = d2Base(); const sec = c.sections.find((s) => s.type === 'nursery');
+  const was = sec.key; sec.key = 'kiddo'; delete c.stage.baby; c.stage.kiddo = 'kiddo';
+  const d = new D2(); d.setConfig(c); sec.key = was;
+  return d._config.stage.baby === 'kiddo' && !('kiddo' in d._config.stage);
+})());
 check('desk2 rejects an unknown stage slot', (() => {
   const c = d2Base(); c.stage.dock = 'now';
   try { new D2().setConfig(c); return false; } catch (e) { return /unknown stage slot 'dock'/.test(e.message); }
@@ -12024,6 +12030,13 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       try { s3._skFromHash(); } finally { globalThis.location = was; }
       return s3._skTab === 'home';
     })());
+    check("the nursery tab opens by its key and by the configured name", ['#baby', '#kiddo'].every((hash) => {
+      const c = skCfg(); c.sections = c.sections.map((x) => x.type === 'nursery' ? { ...x, name: 'Kiddo' } : x);
+      const s4 = new SK(); s4.setConfig(c); s4._hass = d2Hass(); s4._skTab = 'home';
+      const was = globalThis.location; globalThis.location = { hash };
+      try { s4._skFromHash(); } finally { globalThis.location = was; }
+      return s4._skTab === 'baby';
+    }));
     check('without app: the Climate tab and its Home link are unchanged', /data-sktab="climate"/.test(sk._skDock('home')) && /id="sk-c-clim"[^>]*data-sktab="climate"/.test(sk._skHome([]).html));
   }
   /* Scroll effects never render: the frame writes styles, never calls _render. */

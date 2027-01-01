@@ -25,7 +25,6 @@
  *
  * The kitchen iPad picks its tiles by key and does not pick this one.
  *
- *
  * `tonie: {entity, name, image, battery: [now, last known]}`
  * ========================================================================== */
 

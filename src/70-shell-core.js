@@ -947,8 +947,8 @@ class PurdyShellCard extends PcBaseCard {
           ${/* Presence used to be a section: two rows reading "Home · 80% ·
                 3,805", 105px, with nothing to tap and nothing to decide. It is
                 ambient, so it belongs in the chrome. The avatars also supersede
-                the occupancy WORD — house_occupancy is Home / Away / Alex Only
-                / Sam Only, which is per-person presence spelled out, and two
+                the occupancy WORD — house_occupancy is Home / Away / One Parent
+                / Other Parent, which is per-person presence spelled out, and two
                 rings say which without being read. Occupancy still prints when
                 no people: is configured. */""}
           <div class="ps-d"><span>${now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}

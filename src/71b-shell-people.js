@@ -24,7 +24,7 @@
  * WHY THE PHONE SENSORS AND NOT APPLE HEALTH. `hae.*` is Alex's alone, is a
  * raw REST push with no history, and is empty for days at a time. The companion
  * step counters exist for both people, survive a restart, and are in the
- * recorder — so this is the only version of "Alex and Sam stats" that can
+ * recorder — so this is the only version of "both parents' stats" that can
  * be built for both of them today. The Body mode is untouched.
  * ==========================================================================*/
 
