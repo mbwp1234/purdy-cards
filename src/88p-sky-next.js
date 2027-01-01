@@ -23,6 +23,13 @@ const NX_LIST_COL = ["#e0567a", "#7f9cff", "#f09a4a", "#7cc79a", "#c9a2f2", "#6f
 
 const NX_HOUSE = typeof window !== "undefined" && window.PurdyHouse && window.PurdyHouse.tile ? window.PurdyHouse : null;
 
+/* [day, night] */
+const NX_SKY = {
+  clear: ["mdi:weather-sunny", "mdi:weather-night"], partly: ["mdi:weather-partly-cloudy", "mdi:weather-night-partly-cloudy"],
+  cloud: ["mdi:weather-cloudy", "mdi:weather-cloudy"], fog: ["mdi:weather-fog", "mdi:weather-fog"], drizzle: ["mdi:weather-rainy", "mdi:weather-rainy"],
+  rain: ["mdi:weather-pouring", "mdi:weather-pouring"], snow: ["mdi:weather-snowy", "mdi:weather-snowy"], storm: ["mdi:weather-lightning-rainy", "mdi:weather-lightning-rainy"],
+};
+
 class PurdyNextCard extends PurdySkyCard {
   /* ---- config: borrowed from Skylight's own dashboard ---- */
   setConfig(config) {
@@ -287,10 +294,37 @@ class PurdyNextCard extends PurdySkyCard {
 
   _skBind() { super._skBind(); this._nxBind(); this._nxHomeBind(); this._nxShBind(); this._nxnBind(); this._nxsBind(); }
 
+  /* The Weather app's own forecast, so Home and the app cannot disagree. The
+     loader is borrowed whole; the proxy gives it somewhere to keep its answer. */
+  _nxWx() {
+    const k = (this._hass && this._hass.config) || {}, lat = Number(k.latitude), lon = Number(k.longitude);
+    if (k.latitude == null || k.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const self = this, W = PurdyWeatherCard.prototype;
+    const X = this._nxWxSrc || (this._nxWxSrc = { _wx: {}, _load: W._load, _fetch: W._fetch, _render: () => self._render(), get isConnected() { return self.isConnected; } });
+    const S = X._load({ key: "home", lat, lon }), now = Date.now();
+    return S && S.m ? wxAnchor(S.m, pcNum(this._hass, this._config.weather_temp), now) : null;
+  }
+  _skTodayRange() {
+    const r = super._skTodayRange(), m = this._nxWx(), d = m && m.days[0];
+    return d ? { ...r, lo: d.lo, hi: d.hi } : r;
+  }
+
   /* The strip is the bell. */
   _skBell() { return ""; }
 
-  /* ---- the hero: greeting, faces, one temperature, one rain chance ---- */
+  _nxNextRain(m) {
+    const now = Date.now() / 1000, r = wxRain(m, now * 1000), soon = m.soon.filter((x) => x.t > now - 900), i = soon.findIndex((x) => x.v >= 0.004);
+    if (i > 0 && !(r && r.on)) {
+      const n = Math.max(5, Math.round((soon[i].t - now) / 300) * 5), sn = r && r.snowy;
+      return { i: sn ? "mdi:weather-snowy" : "mdi:weather-rainy", t: `${n} min`, say: `${sn ? "snow" : "rain"} in ${n} minutes` };
+    }
+    if (!r) return null;
+    const t = r.on ? r.to : r.from;
+    const at = wxWhen(t, now, m.off);
+    return { i: r.snowy ? "mdi:weather-snowy" : "mdi:weather-rainy", t: r.on ? `Until ${at}` : at, say: `${r.snowy ? "snow" : "rain"} ${r.on ? "until" : "from"} ${at}` };
+  }
+
+  /* ---- the hero: greeting, faces, one temperature, the next rain ---- */
   _skHero(now, faults) {
     const h = this._hass, c = this._config;
     const sky = this._skClock(now), band = this._skBand(sky);
@@ -306,14 +340,18 @@ class PurdyNextCard extends PurdySkyCard {
       const x = t == null || top <= lo ? null : skClamp((t - lo) / (top - lo)) * 100;
       bar = `<span class="nx-range"><span>${Math.round(r.lo)}°</span><span class="nx-track">${x == null ? "" : `<i style="left:${x.toFixed(1)}%"></i>`}</span><span>${Math.round(r.hi)}°</span></span>`;
     }
-    const wet = pop != null && pop >= 20;
+    const m = this._nxWx();
+    const wet = !m && pop != null && pop >= 20;
     const icon = wet ? "mdi:weather-rainy" : pcWxIcon(st);
-    const side = `<span class="nx-cond"><ha-icon icon="${psEsc(icon)}"></ha-icon><b>${wet ? `${pop}%` : psEsc(pcWxText(st) || "")}</b></span>`;
+    /* The sky now, and under it the next rain. No rain, no second line. */
+    const nx = m ? this._nxNextRain(m) : null;
+    const side = m ? `<span class="nx-cond two"><span><ha-icon icon="${NX_SKY[m.now.kind] ? NX_SKY[m.now.kind][m.now.day ? 0 : 1] : psEsc(icon)}"></ha-icon><b>${wxWord(m.now.kind, m.now.day) || psEsc(pcWxText(st) || "")}</b></span>${nx ? `<span><ha-icon icon="${nx.i}"></ha-icon><b>${nx.t}</b></span>` : ""}</span>`
+      : `<span class="nx-cond"><ha-icon icon="${psEsc(icon)}"></ha-icon><b>${wet ? `${pop}%` : psEsc(pcWxText(st) || "")}</b></span>`;
     return `<div class="sk-sky sky-${band}"><div class="sk-stars"></div>${this._skLake(sky)}</div>
       <div class="sk-heroin nx-hero sky-${band}" id="sk-heroin">
         <div class="nx-htop"><div class="sk-greet" id="sk-greet"><div class="nx-hi">${this._skGreeting(now)}${who ? `, ${psEsc(who)}` : ""}</div></div>
           <div class="sk-ppl">${this._hdrPeople({ sky: true })}</div></div>
-        <button class="sk-temp nx-temp" type="button" id="sk-temp" ${this._nxWxDoor()} aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : ""}">
+        <button class="sk-temp nx-temp" type="button" id="sk-temp" ${this._nxWxDoor()} aria-label="Weather${t == null ? "" : `, ${Math.round(t)} degrees`}${wet ? `, ${pop}% rain` : nx ? `, ${nx.say}` : ""}">
           <span class="nx-tn">${t == null ? "—" : `${Math.round(t)}°`}</span>${side}</button>${bar}
         ${this._skHas("desk") ? this._skHeroWeek() : ""}</div>${this._nxLakeMark()}`;
   }

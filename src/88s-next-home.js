@@ -78,8 +78,10 @@ Object.assign(PurdyNextCard.prototype, {
     if (!c) return "";
     this._skLakeLoad();
     const v = pcNum(this._hass, c.entity);
-    const tr = this._skLakeDelta(6, 3);
-    const dir = v == null || tr == null ? null : Math.abs(tr.rate) < 0.003 ? "right" : tr.rate > 0 ? "up" : "down";
+    /* Two days, not six hours: a lake that fell half a foot is not "rising"
+       because it ticked up since lunch. The same span its page prints. */
+    const tr = this._skLakeDelta(48, 6);
+    const dir = v == null || tr == null ? null : Math.abs(tr.d) < 0.05 ? "right" : tr.d > 0 ? "up" : "down";
     const word = { up: ", rising", down: ", falling", right: ", steady" }[dir] || "";
     return `<button class="nx-lkm" type="button" data-sheet="lake" aria-label="${psEsc(`Lake level ${v == null ? "not reading" : `${v.toFixed(1)} feet${word}`}`)}"><ha-icon icon="mdi:waves"></ha-icon><b>${v == null ? "—" : v.toFixed(1)}</b><small>ft</small>${dir ? `<ha-icon class="dir ${dir}" icon="${{ up: "mdi:arrow-up", down: "mdi:arrow-down", right: "mdi:arrow-right" }[dir]}"></ha-icon>` : ""}</button>`;
   },

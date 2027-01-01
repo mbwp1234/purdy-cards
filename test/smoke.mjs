@@ -11911,6 +11911,12 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       const sheet = sk._skLakeSheet();
       sk._skLkR = 'y';
       const year = sk._skLakeSheet();
+      /* Down half a foot over two days, up a hair since lunch: falling. */
+      const keepLk = sk._skLk, dn = [];
+      for (let k = 72; k >= 1; k--) dn.push({ t: now - k * 36e5, v: k > 6 ? 792.2 - (72 - k) / 66 * 0.6 : 791.6 + (6 - k) * 0.03 });
+      sk._skLk = { at: now, busy: false, hr: dn, day: [], err: null };
+      const fell = sk._skLakeTile();
+      sk._skLk = keepLk;
       /* The long views: nothing loaded yet waits (it is fetched on demand),
          loaded draws a min-max band labelled by year from the first point. */
       sk._skLkR = 'all';
@@ -11937,14 +11943,14 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
       return /<b>−3\.2<\/b><small>ft<\/small>/.test(bare) && !/sk-lkdir/.test(bare) && !/sk-lkchip/.test(bareSheet) &&
         /aria-label="No history yet"/.test(bareSheet) &&
         /data-sheet="lake"/.test(tile) && /sk-lkdir up/.test(tile) && />Lake · rising</.test(tile) && !/sk-tlab">Cedar/.test(tile) && /class="full"/.test(tile) && /class="fl"/.test(tile) &&
-        /sk-lktile/.test(tiles) &&
-        /<b>791\.79<\/b>/.test(sheet) && /sk-lkchip/.test(sheet) && />1\.6 ft · 2d/.test(sheet) && /FULL 795/.test(sheet) && /NORMAL 794\.2/.test(sheet) &&
+        /sk-lktile/.test(tiles) && /sk-lkdir down/.test(fell) &&
+        /<b>791\.79<\/b>/.test(sheet) && /sk-lkchip/.test(sheet) && />1\.6 ft · 2d/.test(sheet) && /Full 795/.test(sheet) && /Normal 794\.2/.test(sheet) &&
         /Lower Lake/.test(sheet) && /−9\.4<small>ft/.test(sheet) && /\+0\.03<small>ft\/h/.test(sheet) && !/\+1\.6 ft/.test(sheet) && /class="ln"/.test(sheet) &&
         /data-sklkr="y" aria-selected="true"/.test(year) && /sk-lkchart wait/.test(year) &&
         /sk-lkbody/.test(via) && !/class="sk-lake[" ]/.test(sheet) && /* the Lakeshore hero owns .sk-lake (absolute, bottom strip) */
         /sk-lkchart wait/.test(allWait) && /data-sklkr="y5"[^>]*>5Y</.test(allWait) && /data-sklkr="all"[^>]*>All</.test(allWait) &&
-        /class="ar band"/.test(all) && /data-scrub="lake"><div class="ps-cross" hidden>/.test(all) && /viewBox="0 -4 326 176"/.test(all) && /class="tk"/.test(all) && /sk-lkrefs[^]*FULL 795/.test(all) &&
-        (all.match(/class="ax"/g) || []).length <= 8 && /data-readout="lake"/.test(sheet) && /FULL 795/.test(sheet) &&
+        /class="ar band"/.test(all) && /data-scrub="lake"><div class="ps-cross" hidden>/.test(all) && /viewBox="0 -4 326 176"/.test(all) && /class="tk"/.test(all) && /sk-lkrefs[^]*Full 795/.test(all) &&
+        (all.match(/class="ax"/g) || []).length <= 8 && /data-readout="lake"/.test(sheet) && /Full 795/.test(sheet) &&
         /* The readout: the nearest REAL point (not the thinned line), with its span and an ≈ before the estimate ended. */
         (() => { sk._lakeData = { rk: 'all', t0: mo[0].t, t1: now, pts: mo, est: now, band: true };
           const r0 = sk._skLakeReadout(0), r1 = sk._skLakeReadout(1);
@@ -13200,7 +13206,7 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   { /* v1.146.0: the weather app */
     const WX = defined['purdy-weather-card'];
     check('weather: the card is registered', !!WX);
-    const wsrc = rd('89v-snow-odds.js') + rd('89w-weather-data.js'), W = new Function(wsrc + ';return { snRead, snIn, snPct, snOdds, snStake, snLikely, snGrid, snNws, snWho, wxModel, wxRain, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
+    const wsrc = rd('89v-snow-odds.js') + rd('89w-weather-data.js'), W = new Function(wsrc + ';return { snRead, snIn, snPct, snOdds, snStake, snLikely, snGrid, snNws, snWho, wxModel, wxRain, wxAnchor, wxWord, wxBand, wxSpan, wxWhen, WX_UV, wxKind, wxWear, wxMean, wxNum, WX_MODELS };')();
     const T0 = 1800000000 - (1800000000 % 86400), hrs = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
     const mk = (f) => hrs.map(f), wave = (i) => 40 + 10 * Math.sin(i / 24 * 2 * Math.PI);
     const A = { utc_offset_seconds: 0, current: { temperature_2m: 41, weather_code: 3, is_day: 1 },
@@ -13217,6 +13223,29 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
     const r = W.wxRain(M, now);
     check('weather: the next rain has its start and its total', r && r.from === T0 + 30 * 3600 && Math.abs(r.tot - 0.3) < 0.01 && !r.snowy && !r.on);
     check('weather: dry is null, not nought', W.wxRain(W.wxModel(A, { hourly: { time: hrs } }, null, now), now) === null);
+    { /* v1.152.0 */
+      const nw = T0 * 1000 + 10 * 36e5 + 6e5, m0 = W.wxModel(A, B, null, nw), snap = JSON.stringify(m0), T = m0.days[0].hi + 9, a = W.wxAnchor(m0, T, nw), at = (m, i) => m.H.find((x) => x.t === T0 + i * 3600);
+      check('weather: the big number never stands above the day it is in', m0.days[0].hi < T && a.days[0].hi === T && a.now.T === T && Math.abs(at(a, 10).T - T) < 1e-9);
+      check('weather: and never below it', W.wxAnchor(m0, -5, nw).days[0].lo === -5);
+      check('weather: the lean fades out over six hours and leaves tomorrow alone', Math.abs(at(a, 13).T - at(m0, 13).T - (T - at(m0, 10).T) / 2) < 1e-9 && at(a, 16) === at(m0, 16) && a.days[1] === m0.days[1] && at(a, 9) === at(m0, 9));
+      check('weather: the chart and the day read the same hours', a.days[0].hs.every((x) => a.H.includes(x)));
+      check('weather: leaning returns a copy, and no reading changes nothing', JSON.stringify(m0) === snap && W.wxAnchor(m0, null, nw) === m0 && W.wxAnchor(null, 50, nw) === null);
+      const A2 = JSON.parse(JSON.stringify(A)); A2.hourly.is_day = mk((_, i) => (i % 24 >= 7 && i % 24 < 18 ? 1 : 0)); A2.hourly.weather_code = mk((_, i) => (i < 10 ? 3 : i < 18 ? 0 : 3));
+      check('weather: today wears the sky it has left, not the morning it had', W.wxModel(A2, B, null, nw).days[0].kind === 'clear' && W.wxModel(A2, B, null, T0 * 1000 + 20 * 36e5).days[0].kind === 'cloud');
+      check('weather: clear is Sunny by day and Clear by night', W.wxWord('clear', true) === 'Sunny' && W.wxWord('clear', false) === 'Clear' && W.wxWord('partly', true) === 'Partly cloudy' && W.wxWord(null, true) === '');
+      check('weather: the UV word goes by the number printed', W.wxBand(W.WX_UV, 2.6)[1] === 'Medium' && W.wxBand(W.WX_UV, 2.4)[1] === 'Low' && W.wxBand(W.WX_UV, 10.6)[1] === 'Extreme');
+      check('weather: the lake span is spelled out', W.wxSpan(48) === '2 days' && W.wxSpan(12) === '12 hours' && W.wxSpan(1) === '1 hour');
+      const ysrc = rd('89y-weather-card.js'), psrc = rd('88p-sky-next.js');
+      check('weather: a gauge that did not answer is a dash and is asked again sooner', /else if \(ga\) T\("rain", "rain", bars, "—"/.test(ysrc) && /S\.err \? 3e5 : 36e5/.test(ysrc) && /if \(!r\.ok\) throw/.test(ysrc) && !/mesonet\.agron/.test(ysrc));
+      check('weather: on a phone the week comes before the tiles', ysrc.includes('`${this._rows(F, 7)}${this._tiles(F)}`'));
+      check('next: Home reads the Weather app forecast, and leans it the same way', /_load: W\._load, _fetch: W\._fetch/.test(psrc) && /wxAnchor\(S\.m, pcNum\(this\._hass, this\._config\.weather_temp\)/.test(psrc) && /const nx = m \? this\._nxNextRain\(m\)/.test(psrc));
+    }
+    check('weather: a day more than six days off is named by its date', W.wxWhen(T0 + 5 * 3600, T0, 0) === '5a' && /^[A-Z][a-z]{2} 8p$/.test(W.wxWhen(T0 + 6 * 86400 + 20 * 3600, T0, 0)) && /^[A-Z][a-z]{2} \d+$/.test(W.wxWhen(T0 + 7 * 86400 + 20 * 3600, T0, 0)));
+    check('next: no method is written twice in one class, where the later one silently wins', (() => {
+      const names = (rd('88p-sky-next.js').match(/^  _\w+(?=\([^)]*\) \{$)/gm) || []), two = names.filter((n, i) => names.indexOf(n) !== i);
+      if (two.length) console.log('    twice: ' + two.join(' '));
+      return names.length > 20 && !two.length;
+    })());
     check('weather: no answer at all is no forecast', W.wxModel(null, B, null, now) === null && W.wxNum(null) === null && W.wxMean([]) === null);
     { /* v1.147.0: snow odds */
       const E = (fam) => { const h = { time: hrs }; Object.entries(fam).forEach(([f, L]) => L.forEach((v, n) => { h[n ? `snowfall_member${String(n).padStart(2, '0')}_${f}` : `snowfall_${f}`] = mk((_, i) => (v == null ? null : i >= 30 && i < 34 ? v / 4 : 0)); })); return { utc_offset_seconds: 0, hourly: h }; };

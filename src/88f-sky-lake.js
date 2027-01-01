@@ -174,8 +174,8 @@ Object.assign(PurdySkyCard.prototype, {
     const v = pcNum(h, c.entity);
     const full = Number(c.full == null ? 795 : c.full);
     const gap = v == null ? null : v - full;
-    const tr = this._skLakeDelta(6, 3);
-    const dir = tr == null ? null : Math.abs(tr.rate) < 0.003 ? "flat" : tr.rate > 0 ? "up" : "down";
+    const tr = this._skLakeDelta(48, 6);
+    const dir = tr == null ? null : Math.abs(tr.d) < 0.05 ? "flat" : tr.d > 0 ? "up" : "down";
     const floats = c.floats == null ? null : Number(c.floats);
     const high = v != null && floats != null && v >= floats;
     /* The tile names it in one short word: beside the post there is room
@@ -300,13 +300,13 @@ Object.assign(PurdySkyCard.prototype, {
       refl.push(`<span class="${cls}" style="top:${pct(Y(x) + (cls === "norm" ? 5 : -5))}%">${label}</span>`);
       return `<line class="${cls}" x1="0" x2="${W}" y1="${Y(x).toFixed(1)}" y2="${Y(x).toFixed(1)}"/>`;
     };
-    const refs = ref(full, "full", `FULL ${full}`) + (normal != null && Y(normal) - Y(full) >= 16 ? ref(normal, "norm", `NORMAL ${normal}`) : "")
-      + (floats != null && floats <= hi ? ref(floats, "flt", `LIFTS FLOAT ${floats}`) : "");
+    const refs = ref(full, "full", `Full ${full}`) + (normal != null && Y(normal) - Y(full) >= 16 ? ref(normal, "norm", `Normal ${normal}`) : "")
+      + (floats != null && floats <= hi ? ref(floats, "flt", `Lifts float ${floats}`) : "");
     /* Ticks: a year on the long views, a month on Y, a week on M; the week
        view keeps its two ends. Each label sits right of its tick. */
     const ticks = [];
     if (rk === "w") {
-      ticks.push(`<text class="ax" x="0" y="${H + 18}">${psEsc(new Date(ser.t0).toLocaleDateString([], { weekday: "short" }).toUpperCase())}</text>`);
+      ticks.push(`<text class="ax" x="0" y="${H + 18}">${psEsc(new Date(ser.t0).toLocaleDateString([], { weekday: "short" }))}</text>`);
     } else {
       const d = new Date(ser.t0);
       d.setHours(0, 0, 0, 0);
@@ -314,14 +314,14 @@ Object.assign(PurdySkyCard.prototype, {
       let lastX = -99;
       for (let i = 0; i < 400 && d.getTime() < ser.t1; i++) {
         const x = X(d.getTime());
-        const lbl = rk === "m" ? d.toLocaleDateString([], { month: "short", day: "numeric" }).toUpperCase()
-          : rk === "y" ? d.toLocaleDateString([], { month: "short" }).toUpperCase() + (d.getMonth() === 0 ? ` ${d.getFullYear()}` : "")
+        const lbl = rk === "m" ? d.toLocaleDateString([], { month: "short", day: "numeric" })
+          : rk === "y" ? d.toLocaleDateString([], { month: "short" }) + (d.getMonth() === 0 ? ` ${d.getFullYear()}` : "")
           : String(d.getFullYear());
         if (W - x > 74 && x - lastX >= 46) lastX = x, ticks.push(`<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${P}" y2="${H}"/><text class="ax" x="${(x + 4).toFixed(1)}" y="${H + 18}">${psEsc(lbl)}</text>`);
         if (rk === "m") d.setDate(d.getDate() + 7); else if (rk === "y") d.setMonth(d.getMonth() + 1); else d.setFullYear(d.getFullYear() + 1);
       }
     }
-    ticks.push(`<text class="ax" x="${W}" y="${H + 18}" text-anchor="end">NOW</text>`);
+    ticks.push(`<text class="ax" x="${W}" y="${H + 18}" text-anchor="end">Now</text>`);
     const defs = `<defs><pattern id="sk-lkh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0,0 V6"/></pattern></defs>`;
     const wrap = (svg, label, scrub) => `<div class="sk-lkwrap"${scrub ? ` data-scrub="lake"` : ""}>${scrub ? `<div class="ps-cross" hidden></div>` : ""}
           <svg class="sk-lkchart" viewBox="0 -4 ${W} ${VH}" role="img" aria-label="${psEsc(label)}">${defs}${svg}</svg>

@@ -122,7 +122,7 @@ function wxPlot(m, t0, t1, key, o) {
     ax += `<i class="${hr ? "" : "d"}" style="left:${px.toFixed(2)}%">${hr ? wxHour(x.t, off) : wxDow(x.t, off)}</i>`;
     if (hr === 0) body += `<path class="md" d="M${sx(x.t).toFixed(1)} 0V${HH}"/>`;
     const dir = key === "wind" && x.dir != null ? `<svg class="wg ar" viewBox="0 0 64 64" style="transform:rotate(${Math.round(x.dir + 180)}deg)"><path d="M32 12l13 38-13-9-13 9z"/></svg>` : "";
-    gl += `<i style="left:${px.toFixed(2)}%">${key === "wind" ? dir : wxGlyph(wxKind(x.code), !x.day)}</i>`;
+    gl += `<i style="left:${px.toFixed(2)}%">${key === "wind" ? dir : m.now.h && x.t === m.now.h.t && m.now.kind ? wxGlyph(m.now.kind, !m.now.day) : wxGlyph(wxKind(x.code), !x.day)}</i>`;
   });
   return `<div class="pl" data-k="${key}" data-t0="${t0}" data-t1="${t1}" style="--ph:${(o && o.h) || 150}px">
     <div class="pg">${gl}</div>

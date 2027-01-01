@@ -38,6 +38,8 @@ function wxKind(c) {
   return "rain";
 }
 const WX_WORD = { clear: "Clear", partly: "Partly cloudy", cloud: "Cloudy", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow", storm: "Storms" };
+/* "Clear" is a night word. */
+const wxWord = (kind, day) => (kind === "clear" && day ? "Sunny" : WX_WORD[kind] || "");
 
 const wxMean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const wxNum = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -45,6 +47,12 @@ const wxNum = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? nul
 /* Raw answers in, one forecast out. `B` and `N` may be null: a source that
    did not answer is left out of the average and out of the count, never
    averaged in as nothing. */
+/* The commonest sky over the hours still to come, in daylight while any is left. */
+function wxRest(hs, now) {
+  const left = hs.filter((x) => x.t > now / 1000 - 3600 && x.code != null), lit = left.filter((x) => x.day), by = {};
+  (lit.length ? lit : left).forEach((x) => { const k = wxKind(x.code), d = /^(clear|partly|cloud|fog)$/.test(k) ? k : "cloud"; by[d] = (by[d] || 0) + 1; });
+  return Object.keys(by).reduce((a, k) => (a == null || by[k] > by[a] ? k : a), null);
+}
 function wxModel(A, B, N, now, E) {
   if (!A || !A.hourly || !Array.isArray(A.hourly.time)) return null;
   const off = A.utc_offset_seconds || 0;
@@ -109,6 +117,9 @@ function wxModel(A, B, N, now, E) {
     if (snLikely(sd)) kind = "snow";
     else if (sd || (held && snowy && kind === "snow")) kind = "flurries";
     else if (kind === "snow" && !snowy) kind = "rain";
+    /* Today's dry picture is the rest of today's daylight, not the worst hour
+       of a day that is mostly over. */
+    if (t0 <= now / 1000 && now / 1000 < t1 && /^(clear|partly|cloud|fog)$/.test(kind || "")) kind = wxRest(hs, now) || kind;
     const uv = hs.map((x) => x.uv).filter((v) => v != null);
     return {
       t: t0, end: t1, hs, by, n: S.length, kind,
@@ -128,6 +139,31 @@ function wxModel(A, B, N, now, E) {
     now: { T: near ? near.T : wxNum(c.temperature_2m), feels: near && near.feels != null && near.T != null ? near.feels - near.T : null, kind: wxKind(wxNum(c.weather_code)), day: c.is_day !== 0, h: near },
     soon: ((A.minutely_15 || {}).precipitation || []).map((v, i) => ({ t: A.minutely_15.time[i], v: wxNum(v) })),
   };
+}
+
+/* The house's own thermometer and the forecast are different instruments, so the
+   big number could stand above the day's high. Lean the next six hours toward
+   the reading, fading out, and let today's high and low include it. Returns a
+   copy: the model is shared and re-read every tick. */
+function wxAnchor(m, T, now) {
+  if (!m || T == null) return m;
+  const t0 = Math.floor(now / 36e5) * 3600, h0 = m.H.find((x) => x.t === t0);
+  if (!h0 || h0.T == null) return m;
+  const gap = T - h0.T, by = new Map(), add = (v, d) => (v == null ? v : v + d);
+  const H = m.H.map((x) => {
+    const k = (x.t - t0) / 3600;
+    if (k < 0 || k >= 6) return x;
+    const d = gap * (1 - k / 6), y = { ...x, T: x.T + d, hi: add(x.hi, d), lo: add(x.lo, d), feels: add(x.feels, d) };
+    by.set(x, y);
+    return y;
+  });
+  const days = m.days.map((d) => {
+    if (!d.hs.some((x) => by.has(x))) return d;
+    const hs = d.hs.map((x) => by.get(x) || x), ts = hs.map((x) => x.T);
+    if (t0 >= d.t && t0 < d.end) ts.push(T);
+    return { ...d, hs, hi: Math.max(...ts), lo: Math.min(...ts) };
+  });
+  return { ...m, H, days, now: { ...m.now, T, h: by.get(m.now.h) || m.now.h } };
 }
 
 /* The next stretch of rain: first wet hour, run on while the gaps stay under
@@ -160,7 +196,13 @@ function wxClock(t, off) {
   return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}${h < 12 ? "a" : "p"}`;
 }
 const wxDow = (t, off) => WX_DOW[wxLocal(t, off).getUTCDay()];
+/* A weekday names one day only inside a week: nine days out, "Sun" reads as this
+   Sunday, so from the sixth day on it is the date. */
+const wxWhen = (t, now, off) => (wxSameDay(t, now, off) ? wxHour(t, off)
+  : Math.floor((t + off) / 86400) - Math.floor((now + off) / 86400) > 6 ? wxLocal(t, off).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+    : `${wxDow(t, off)} ${wxHour(t, off)}`);
 const wxSameDay = (a, b, off) => Math.floor((a + off) / 86400) === Math.floor((b + off) / 86400);
+const wxSpan = (h) => { const d = h >= 36, n = Math.round(d ? h / 24 : h); return `${n} ${d ? "day" : "hour"}${n === 1 ? "" : "s"}`; };
 const wxIn = (v) => (v == null ? "—" : `${v < 0.995 && v >= 0.1 ? v.toFixed(1) : v < 0.1 ? v.toFixed(2) : v.toFixed(1)}″`);
 
 /* What to put on, from what the next twelve hours will feel like while people
@@ -185,6 +227,7 @@ const WX_WEAR = { coat: "Heavy coat", jacket: "Jacket", sweater: "Long sleeves",
 
 const WX_AQI = [[50, "Good", "#37B36B"], [100, "Fair", "#E2B828"], [150, "Sensitive", "#F08A24"], [200, "Bad", "#DE4634"], [300, "Very bad", "#9B4FC4"], [1e9, "Hazard", "#7A2338"]];
 const WX_UV = [[3, "Low", "#37B36B"], [6, "Medium", "#E2B828"], [8, "High", "#F08A24"], [11, "Very high", "#DE4634"], [1e9, "Extreme", "#9B4FC4"]];
-const wxBand = (T, v) => T.find((x) => (T === WX_AQI ? v <= x[0] : v < x[0]));
+/* The word goes by the number that is printed: 2.6 shows as 3, and 3 is Medium. */
+const wxBand = (T, v) => T.find((x) => (T === WX_AQI ? v <= x[0] : Math.round(v) < x[0]));
 const WX_PTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wxPt = (d) => (d == null ? "" : WX_PTS[Math.round(d / 45) % 8]);
