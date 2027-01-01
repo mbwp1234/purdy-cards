@@ -916,7 +916,9 @@ class PurdySkyCard extends PurdyShellCard {
     if (h === "nas" && this._sysCfg && this._sysCfg()) { this._skTab = "house"; this._mode = "systems"; return; }
     /* The app drawer inside an app opens the notification log here. */
     if (h === "notifications") { this._sheet = "notifications"; return; }
-    const tab = this._skTabs().find((x) => x.key === h);
+    /* The nursery tab answers to its configured name as well as its key, so a
+       link written with the child's own name still lands. */
+    const tab = this._skTabs().find((x) => x.key === h || String(this._skTabName(x.key)).toLowerCase() === h.toLowerCase());
     if (tab) { this._skTab = tab.key; this._mode = null; }
   }
 
@@ -1090,7 +1092,7 @@ class PurdySkyCard extends PurdyShellCard {
       if (jsec) {
         const N = this._skNurse();
         const n = N && N.m.nightSession;
-        push("baby", this._skBabyHome(), { icon: "mdi:weather-night", text: n ? psHM(n.asleepMinutes).replace(" ", "") : "Baby", tab: "baby", color: "var(--ps-deep)" }, "sk-pad sk-tap");
+        push("baby", this._skBabyHome(), { icon: "mdi:weather-night", text: n ? psHM(n.asleepMinutes).replace(" ", "") : this._skTabName("baby"), tab: "baby", color: "var(--ps-deep)" }, "sk-pad sk-tap");
       }
       const C = this._skClim();
       if (C) push("clim", this._skClimateHome(), { icon: "mdi:thermostat", text: C.cur == null ? "Climate" : `${C.cur.toFixed(1)}°`, tab: "climate", color: "var(--ps-heat)" }, "sk-pad sk-tap");

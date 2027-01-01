@@ -141,7 +141,7 @@ Object.assign(PurdySkyCard.prototype, {
     if (manualNap) { status = `Asleep ${psHM(manualNap.asleepMinutes)}`; scls = "deep"; }
     else if (away && !live) { status = m.stats.wakeWindowMin != null ? `Awake ${psHM(m.stats.wakeWindowMin)}` : this._awayLabel(sec); scls = ""; }
     const pill = this._awayStore(sec)
-      ? `<button class="sk-jplace ${away ? "away" : ""}" type="button" data-jaway="${psEsc(m.todayKey)}" aria-label="Where Baby is: ${away ? "away" : "home"}. Tap to change">
+      ? `<button class="sk-jplace ${away ? "away" : ""}" type="button" data-jaway="${psEsc(m.todayKey)}" aria-label="Where ${psEsc(this._skTabName("baby"))} is: ${away ? "away" : "home"}. Tap to change">
           <ha-icon icon="mdi:map-marker-outline"></ha-icon>${away ? "Away" : "Home"}</button>` : "";
     const head = `<div class="sk-ttl"><h1>${psEsc(name)}</h1>${status ? `<span class="sk-status big ${scls}">${psEsc(status)}</span>` : ""}</div>`;
     const P = {};
@@ -223,7 +223,7 @@ Object.assign(PurdySkyCard.prototype, {
     const guard = !!m.playing;
     const armed = guard && this._skArmed === "nl";
     const act = guard ? `data-skarm="nl" data-sktog="${psEsc(sec.light)}"` : `data-sktoggle="${psEsc(sec.light)}"`;
-    return `<button class="sk-bigbtn ${on ? "lit" : ""} ${armed ? "armed" : ""}" type="button" ${act} aria-label="Night light${guard ? ", Baby is asleep" : ""}">
+    return `<button class="sk-bigbtn ${on ? "lit" : ""} ${armed ? "armed" : ""}" type="button" ${act} aria-label="Night light${guard ? `, ${psEsc(this._skTabName("baby"))} is asleep` : ""}">
         <ha-icon icon="mdi:lightbulb-night-outline"></ha-icon>${armed ? (on ? "Turn it off?" : "Turn it on?") : "Night light"}</button>`;
   },
 

@@ -76,7 +76,13 @@ class PurdyDesk2Card extends PurdyShellCard {
   setConfig(config) {
     const c = config || {};
     const sections = Array.isArray(c.sections) ? c.sections : [];
-    const stage = c.stage || {};
+    /* A slot by any other name that points at the nursery section is the baby
+       slot: a config may call it after the child. */
+    const stage = {};
+    Object.keys(c.stage || {}).forEach((slot) => {
+      const sec = PD2_STAGE[slot] ? null : sections.find((s) => s && s.key && s.key === c.stage[slot]);
+      stage[sec && sec.type === "nursery" ? "baby" : slot] = c.stage[slot];
+    });
     Object.keys(stage).forEach((slot) => {
       const allowed = PD2_STAGE[slot];
       if (!allowed) {
@@ -93,7 +99,7 @@ class PurdyDesk2Card extends PurdyShellCard {
         }
       });
     });
-    super.setConfig({ ...c, sections });
+    super.setConfig({ ...c, sections, stage });
     /* viewport_offset pins the offset by hand; left out, _pd2Fit measures it. */
     const off = Number(c.viewport_offset);
     this._pd2Fixed = c.viewport_offset != null && Number.isFinite(off);
@@ -472,7 +478,7 @@ class PurdyDesk2Card extends PurdyShellCard {
        bare "Awake" with nothing to add is dropped for the same reason. */
     const chipOk = !!m.chipTxt && m.chipTxt !== "Awake" && !(live && !live.night);
 
-    return `<div class="pd2-jbtn" data-pd2baby="1" role="button" tabindex="0" aria-label="Open Baby">
+    return `<div class="pd2-jbtn" data-pd2baby="1" role="button" tabindex="0" aria-label="Open ${psEsc(sec.title || "Baby")}">
         <div class="pd2-lblrow"><span class="pd2-lbl">${psEsc(sec.title || "Baby")}</span>
           ${chipOk ? `<span class="ps-chip ${m.chipCls}">${psEsc(m.chipTxt)}</span>` : ""}</div>
         <div class="pd2-jtop">
