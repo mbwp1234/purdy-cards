@@ -1001,6 +1001,12 @@ class PurdySkyCard extends PurdyShellCard {
     if (!m) return (this._wxFc || []).slice(0, n).map((d) => ({ ...d }));
     return m.days.slice(0, n).map((d, i) => ({ ts: d.t * 1000, lo: d.lo, hi: d.hi, pop: d.pop, condition: NX_COND[d.kind], today: i === 0 }));
   }
+  /* The next 24 hours from the same forecast, starting with the hour we are in. */
+  _nxHrs() {
+    const m = this._nxWx(), t0 = Math.floor(Date.now() / 36e5) * 3600;
+    const hs = ((m && m.H) || []).filter((x) => x.t >= t0 && x.T != null).slice(0, 24);
+    return hs.length < 2 ? this._wxHrs : hs.map((x) => ({ ts: x.t * 1000, t: x.T, pop: x.pop }));
+  }
   /* Today's low and high for the hero bar. The yard thermometer sits in the
      sun: on 2026-11-23 it read 52.9° at 8 AM, 79° by noon and 54.9° at 10 PM
      while the NWS station said 52° — so its daily MAX is a reading of the

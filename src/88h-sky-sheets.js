@@ -170,10 +170,10 @@ Object.assign(PurdySkyCard.prototype, {
 
   /* The next 24 hours as one line, rain as bars along the foot, the high and
      the low labelled where they fall. Midnight takes the weekday. */
-  _skWxHours() {
-    const hrs = (this._wxHrs || []).filter((x) => x && Number.isFinite(x.t));
+  _skWxHours(run = this._nxHrs()) {
+    const hrs = (run || []).filter((x) => x && Number.isFinite(x.t));
     if (hrs.length < 2) {
-      return `<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : this._wxHrs ? "No hourly forecast" : "Reading the forecast…"}</div>`;
+      return `<div class="sk-empty">${this._wxFcErr ? "The forecast would not load" : run ? "No hourly forecast" : "Reading the forecast…"}</div>`;
     }
     const W = SK_LT_W, H = 96, n = hrs.length;
     const ts = hrs.map((x) => x.t);

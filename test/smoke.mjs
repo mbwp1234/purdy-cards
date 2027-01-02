@@ -13606,6 +13606,22 @@ const { lightBand: plBand, lightFx: plFx, lightByte: plByte, treeStars: plTreeSt
   const hrs = [{ ts: 1, t: 33 }, { ts: 2, t: 39 }, { ts: 3, t: 20 }];
   p._wxHrs = hrs;
   check('next: the hourly line starts at the reading in the headline, and the forecast is not altered', () => /24 hours, 20° to 40°/.test(p._skWxHours()) && p._wxHrs === hrs && hrs[0].t === 33);
+  {
+    const t0 = Math.floor(Date.now() / 36e5) * 3600;
+    const H = Array.from({ length: 40 }, (_, i) => ({ t: t0 + (i - 2) * 3600, T: i < 2 ? 99 : 50 + Math.min(i - 2, 10), pop: i === 7 ? 80 : 0 }));
+    const PAD = globalThis.customElements.get('purdy-pad-card');
+    [['next', p], ['iPad', Object.create(PAD.prototype)]].forEach(([n, c]) => {
+      c._wxHrs = Array.from({ length: 24 }, (_, i) => ({ ts: (t0 + i * 3600) * 1000, t: 20, pop: 90 }));
+      c._nxWx = () => ({ H });
+      check(`${n}: the hourly chart reads the Weather app from this hour on, not the old forecast`, () => { const h = c._skWxHours(); return h.includes(n === 'next' ? '24 hours, 40° to 60°' : '24 hours, 50° to 60°') && (h.match(/class="rn"/g) || []).length === 1; });
+      c._nxWx = () => null;
+      check(`${n}: the old hours stand in until the app answers`, () => (c._skWxHours().match(/class="rn"/g) || []).length === 24);
+    });
+    p._nxWx = () => ({ H });
+    check('next: the rain line reads the same hours as the chart', () => p._nxRain().startsWith('Rain at '));
+    p._nxWx = () => null;
+    check('next: and the old ones only without the app', () => p._nxRain() === 'Rain all day');
+  }
   p._skSec = () => null; p._skVehCfgs = () => [];
   check('next: one low battery is not "batteries"', () => p._nxNeeds([{ title: '1 low batteries', tag: '1' }])[0].title === 'Low battery' && p._nxNeeds([{ title: '2 low batteries', tag: '2' }])[0].title === '2 low batteries');
 }
