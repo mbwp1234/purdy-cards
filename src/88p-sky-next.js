@@ -590,17 +590,13 @@ class PurdyNextCard extends PurdySkyCard {
 
   /* The dot at the left edge is NOW, so it sits on the reading in the headline, not on the hour's forecast. */
   _skWxHours() {
-    const sec = this._weatherSection(), live = sec ? this._wxLive(sec) : null, was = this._wxHrs;
-    if (live == null || !was || !was.length) return super._skWxHours();
-    try {
-      this._wxHrs = [{ ...was[0], t: live }, ...was.slice(1)];
-      return super._skWxHours();
-    } finally { this._wxHrs = was; }
+    const sec = this._weatherSection(), live = sec ? this._wxLive(sec) : null, run = this._nxHrs();
+    return super._skWxHours(live == null || !run || !run.length ? run : [{ ...run[0], t: live }, ...run.slice(1)]);
   }
 
   /* When the wet spell that is on (or next) starts or ends, off the hourly run. */
   _nxRain() {
-    const hrs = (this._wxHrs || []).filter((x) => x && x.ts);
+    const hrs = (this._nxHrs() || []).filter((x) => x && x.ts);
     const wet = (x) => x.pop != null && x.pop >= 40;
     const hour = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").replace(/M$/i, "").toLowerCase();
     const i = hrs.findIndex(wet);
